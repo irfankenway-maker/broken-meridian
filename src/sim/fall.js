@@ -1,5 +1,5 @@
 // The Long Fall: pieces of the ring falling into the sun, one after another. On each there is one thing to do, a crate, an hour to borrow, and two ways on. It has no end; you have three tethers.
-import { Zone } from './zone.js'; import { Job } from './jobs.js'; import { offer } from './hours.js'; import { dice, clamp } from '../rng.js'; import { ORDER } from './maps/fall.js';
+import { Zone } from './zone.js'; import { Job, STEP } from './jobs.js'; import { offer } from './hours.js'; import { dice, clamp } from '../rng.js'; import { ORDER } from './maps/fall.js';
 export const TETHERS = 3;
 export const WORK = { fight: ['Break them all', 'skull'], rift: ['Close the rift', 'rift'], hold: ['Hold the light', 'beacon'], hunt: ['Break the one with a name', 'skull'], star: ['Free the crate', 'chestbox'], glazier: ['The Glazier', 'skull'], manifold: ['Manifold', 'skull'] };
 export const GIFTS = { guns: ['Two guns', 'gun'], suit: ['Armour', 'chest'], rare: ['A Rare find', 'star'], glass: ['Glass', 'glass'], hour: ['A second hour', 'ult'], tether: ['A new tether', 'tether'], crown: ['The best crate', 'chestbox'] };
@@ -9,6 +9,9 @@ export const DONE = { fight: 'All of them, broken', rift: 'The rift is closed', 
 export const boss = (n) => n % 5 === 0;
 // A run: how deep you are, what you borrowed, what still holds you.
 export const begin = (seed, level) => ({ seed, depth: 1, hours: {}, tethers: TETHERS, level, keep: null, score: null, finds: [], way: { work: 'fight', gift: 'guns', look: 'road', twist: null }, looks: ['road'] });
+// What the crate behind a glass mark holds.
+export const glassAt = (depth) => 20 + Math.min(20, depth) * 5;
+export const giftOf = (way, depth) => (way.gift === 'glass' ? `${glassAt(depth)} glass` : GIFTS[way.gift][0]);
 // How strong the hunters are. It grows faster and faster, so every run ends somewhere. What you find grows too, but not for ever: then it is time for a higher danger.
 export const strengthAt = (run) => { const n = run.depth - 1; return Math.round((run.level + n + n * n * 0.1) * 10) / 10; };
 export const haulAt = (run) => run.level + Math.min(6, (run.depth - 1) * 0.6);
@@ -24,7 +27,9 @@ export class Fall extends Zone {
   constructor(o) { super({ ...o, hours: o.run.hours, level: strengthAt(o.run), twist: o.run.way.twist }); }
   begin() {
     const M = this.land.map, run = (this.run = this.opt.run), K = run.keep; Object.assign(this, { zone: true, fall: true, place: 0, state: 'roam', packs: [], think: 0, event: null, nextEvent: 1e9, streak: 0, bag: [], roam: false, spots: [], caches: 0, burning: [], held: [], pool: [], doors: [], altar: null, picks: 0 }); if (run.score) this.score = run.score; else run.score = this.score; const p = this.p;
-    if (K) { Object.assign(p, K, { ammo: { ...K.ammo } }); p.hp = Math.max(p.hp, p.maxHp * 0.6); p.held = { a: this.worn.a.id, b: this.worn.b.id, h: this.worn.h?.id }; p.skips = this.most; } this.job = this.task(run.way, M.field); this.job.step(0);
+    if (K) { const own = { ...p.ammo, spare: p.spare }, G = K.guns ?? {}; const { guns: _, ...R0 } = K; Object.assign(p, R0, { ammo: { ...K.ammo } }); for (const k of 'ab') if (G[k] !== this.worn[k].id) p.ammo[k] = own[k]; if (G.h !== this.worn.h?.id) { p.ammo.h = own.h; p.spare = own.spare; } if (!this.worn.h && p.cur === 'h') p.cur = 'a'; p.hp = Math.min(p.maxHp, Math.max(p.hp, p.maxHp * 0.6)); p.sh = Math.min(p.sh, p.maxSh); p.skips = this.most; } this.job = this.task(run.way, M.field); if (run.at?.depth !== run.depth) run.at = null; if (!run.at) { this.job.step(0); return; }
+    // You left after the work was done: the crate, the hourglass or the tears stand where they stood.
+    const J = this.job, F = M.field; Object.assign(J, { i: J.def.steps.length, over: true, st: { t: 0 }, P: { x: F.x, z: F.z, y: this.land.floor(F.x, F.z), r: F.r } }); if (!run.at.crate) STEP.chest.start.call(J, { kind: 'fall' }); this.settled(1);
   }
   // What a way asks of you.
   task(way, F) {
@@ -41,22 +46,22 @@ export class Fall extends Zone {
   direct(dt) {
     const p = this.p; if (!p.alive || this.over) return; if (!this.job.over) { this.job.step(dt); if (this.job.over) this.settled(); }
     if (this.altar) { const A = this.altar, d = Math.hypot(A.x - p.x, A.z - p.z); A.t += dt; if (A.out) { if (d > 3.2) A.out = 0; } else if (d < 1.7 && A.t > 0.9 && Math.abs(A.y - p.y) < 2.5) { A.out = 1; this.say('use', { who: { id: 'hour', page: 'hours' } }); } }
-    for (const d of this.doors) { d.t += dt; if (d.t > 1 && Math.hypot(d.x - p.x, d.z - p.z) < 1.35 && Math.abs(d.y - p.y) < 2.6) { this.over = true; this.say('plunge', { way: d.way }); return; } } let near = null, best = 6.5; for (const d of this.doors) { const m = Math.hypot(d.x - p.x, d.z - p.z); if (m < best) { best = m; near = d; } } if (near !== this.close) { this.close = near; this.say('door', { d: near }); }
+    const at = this.run.at; if (at && !at.crate && !this.drops.length && this.chests.some((c) => c.kind === 'fall' && c.open > 0.5 && !c.give?.length)) { at.crate = 1; this.say('kept'); } for (const d of this.doors) { d.t += dt; if (d.t > 1 && Math.hypot(d.x - p.x, d.z - p.z) < 1.35 && Math.abs(d.y - p.y) < 2.6) { this.over = true; this.say('plunge', { way: d.way }); return; } } let near = null, best = 6.5; for (const d of this.doors) { const m = Math.hypot(d.x - p.x, d.z - p.z); if (m < best) { best = m; near = d; } } if (near !== this.close) { this.close = near; this.say('door', { d: near }); }
     this.state = this.foes.some((f) => !f.dead && f.seen < 9) ? 'fight' : 'roam'; for (const m of this.marks) { m.flash = Math.max(0, m.flash - dt * 6); if (m.dead) m.dead += dt; } this.marks = this.marks.filter((m) => m.dead < 5);
   }
   // The Glazier is one floor here, not the end.
   won(f) { this.boss = null; for (const q of this.foes) if (!q.dead && q !== f) this.die2(q, { dx: 0, dy: 1, dz: 0, x: q.x, y: q.mid, z: q.z }, 1); this.bolts = []; this.waves = []; this.job.queue = []; this.say('felled', { foe: f }); }
   // The work is done: the crate is there already, now the hour, and after it the ways on.
-  settled() { const c = this.job.st.c ?? this.chests.at(-1), E = this.land.map.doors[1], a = Math.atan2(E.x - c.x, E.z - c.z), s = this.clearing(c.x + Math.sin(a) * 4.5, c.z + Math.cos(a) * 4.5); this.picks = this.run.way.gift === 'hour' ? 2 : 1; this.lay(s); const R = this.run; if (R.way.gift === 'tether') R.tethers = Math.min(TETHERS, R.tethers + 1); if (boss(R.depth)) { R.tethers = Math.min(TETHERS, R.tethers + 1); this.p.hp = this.p.maxHp; } this.say('floor', { depth: R.depth, boss: boss(R.depth), gift: R.way.gift, tethers: R.tethers }); }
+  settled(back) { const F = this.land.map.field, c = this.job.st.c ?? this.chests.at(-1) ?? F, E = this.land.map.doors[1], a = Math.atan2(E.x - c.x, E.z - c.z), s = this.clearing(c.x + Math.sin(a) * 4.5, c.z + Math.cos(a) * 4.5); const R = this.run, big = boss(R.depth), was = R.tethers; if (back) this.picks = R.at.picks; else { if (R.way.gift === 'tether' || big) R.tethers = Math.min(TETHERS, was + 1); if (big) this.p.hp = this.p.maxHp; this.picks = R.way.gift === 'hour' || (big && R.tethers === was) ? 2 : 1; R.at = { depth: R.depth, crate: 0, picks: this.picks }; } if (this.picks > 0) this.lay(s); else this.open(); this.say('floor', { depth: R.depth, boss: big, gift: R.way.gift, tethers: R.tethers, tied: R.tethers > was, back }); }
   lay(s) { this.offer = offer(this.r, this.hours, !!this.worn.h); if (!this.offer.length) return this.open(); this.altar = { x: s.x, y: s.y, z: s.z, t: 0, out: 0 }; }
   // You choose one of the three.
-  pick(k) { if (!this.altar || !this.offer.includes(k)) return; const A = this.altar; this.hours[k] = (this.hours[k] ?? 0) + 1; this.say('hour', { k, n: this.hours[k], x: A.x, y: A.y, z: A.z }); this.p.skips = this.most; this.picks--; if (this.picks > 0) { this.offer = offer(this.r, this.hours, !!this.worn.h); if (this.offer.length) return; } this.altar = null; this.open(); }
+  pick(k) { if (!this.altar || !this.offer.includes(k)) return; const A = this.altar; this.hours[k] = (this.hours[k] ?? 0) + 1; this.say('hour', { k, n: this.hours[k], x: A.x, y: A.y, z: A.z }); this.p.skips = this.most; this.picks--; if (this.run.at) this.run.at.picks = this.picks; if (this.picks > 0) { this.offer = offer(this.r, this.hours, !!this.worn.h); if (this.offer.length) return; } this.altar = null; this.open(); }
   open() { const W = ways(this.run), D = this.land.map.doors, L = W.length === 1 ? [D[1]] : [D[0], D[2]]; this.doors = W.map((way, i) => { const k = this.land.free(L[i].x, L[i].z, 3), s = k >= 0 ? this.land.spot(k) : { ...L[i], y: this.land.floor(L[i].x, L[i].z) }; return { x: s.x, y: s.y, z: s.z, yaw: L[i].yaw, way, t: 0, boss: way.gift === 'crown' }; }); this.say('doors', { doors: this.doors }); }
   // What goes along to the next piece.
-  pack() { const p = this.p, K = {}; for (const k of ['hp', 'sh', 'cur', 'last', 'ammo', 'spare', 'due', 'ult', 'field', 'back', 'eye', 'ember', 'quick']) K[k] = p[k]; return K; }
+  pack() { const p = this.p, W = this.worn, K = { guns: { a: W.a.id, b: W.b.id, h: W.h?.id } }; for (const k of ['hp', 'sh', 'cur', 'last', 'ammo', 'spare', 'due', 'ult', 'field', 'back', 'eye', 'ember', 'quick']) K[k] = p[k]; return K; }
   gifts(kind) {
     if (kind !== 'fall') return super.gifts(kind); const g = this.run.way.gift, D = this.run.depth, up = clamp((D - 1) * 0.08, 0, 1.5), more = this.run.way.twist ? [{ least: 2 }] : []; if (g === 'crown') { const L = [{ least: 2, more: 1.5 }, { least: 2, more: 1.5 }, { rar: 3, more: 2 }, { least: 1 }]; if (this.lucky(0.10 + D * 0.012)) L.push({ base: this.singular(), more: 3 }); return L; }
-    if (g === 'guns') return [{ slot: 'gun', least: 1, more: up }, { slot: 'gun', more: up }, ...more]; if (g === 'suit') { const L = this.r.shuffle(['helm', 'arms', 'chest', 'legs']); return [{ slot: L[0], least: 1, more: up }, { slot: L[1], least: 1, more: up }, ...more]; } if (g === 'rare') return [{ least: 2, more: 1 + up }, ...more]; return [{ least: 1, more: up }, ...more];
+    if (g === 'guns') return [{ slot: 'gun', least: 1, more: up }, { slot: 'gun', more: up }, ...more]; if (g === 'suit') { const L = this.r.shuffle(['helm', 'arms', 'chest', 'legs']); return [{ slot: L[0], least: 1, more: up }, { slot: L[1], least: 1, more: up }, ...more]; } if (g === 'glass') this.say('paid', { n: glassAt(D) }); if (g === 'rare') return [{ least: 2, more: 1 + up }, ...more]; return [{ least: 1, more: up }, ...more];
   }
   // Every time you break, a tether snaps. After the last one you are pulled out.
   again() { const R = this.run; R.tethers--; this.say('snap', { left: R.tethers }); if (R.tethers <= 0) { this.over = true; this.p.gone = -1e9; this.say('lost', { depth: R.depth }); return; } super.again(); }
