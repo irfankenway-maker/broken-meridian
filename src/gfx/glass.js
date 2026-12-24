@@ -34,13 +34,13 @@ void main() {
   vec3 refl = textureLod(uEnv, R, 1.).rgb, in1 = textureLod(uEnv, reflect(T1, normalize(k + N * .4)), 1.5).rgb, in2 = textureLod(uEnv, T2, 2.5).rgb;
   float wide = max(fwidth(vI.x), .0015), edge = 1. - smoothstep(wide * .4, wide * 1.6, vI.x), bev = 1. - smoothstep(.001, .012, vI.x); float crack = clamp(vS, 0., 1.), line = vI.y < 0. ? 0. : 1. - smoothstep(.002, .006 + .010 * crack, vI.y);
   float dE = distance(vP, uEmber.xyz) / uEmber.w; vec3 hot = uEmberC * (1.15 / (1. + dE * dE * .5) + .10 / (1. + dE * .4)) * (1. - smoothstep(0., .5, uDead));
-  vec3 deep = mix(uGlassC, uGlassC * uGlassC, clamp(.35 + .9 * nv * nv, 0., 1.)) * (.55 + .9 * h13(vec3(vI.z, 4., 9.))); vec3 body = deep * (in1 * .60 + in2 * .30) + hot * uGlassC.ggg * (.35 + .9 * h13(vec3(vI.z, 1., 2.))) * (.4 + .6 * nv);
+  vec3 deep = mix(uGlassC, uGlassC * uGlassC, clamp(.35 + .9 * nv * nv, 0., 1.)) * (.55 + .9 * h13(vec3(vI.z, 4., 9.))); vec3 body = deep * (in1 * .42 + in2 * .22) + uGlassC * uGlassC * .05 + hot * uGlassC.ggg * (.35 + .9 * h13(vec3(vI.z, 1., 2.))) * (.4 + .6 * nv);
   vec3 H = normalize(uSun + V); float sp = pow(max(dot(N, H), 0.), 420.) * 7. + pow(max(dot(N, H), 0.), 40.) * .22, thr = pow(max(dot(-V, uSun), 0.), 5.); body += uSunC * uGlassC * thr * .28 * (.5 + j.x);
-  vec3 c = mix(body, refl * 1.15, F) + uSunC * sp;
-  c += (refl * .30 + vec3(.2, .5, .55) * .05 + hot * .25) * bev + (refl * .5 + .06) * edge;                                  // cut edges catch the light
+  vec3 c = mix(body, refl * 1.25, F * .92) + uSunC * sp;
+  c += (refl * .16 + vec3(.2, .5, .55) * .03 + hot * .22) * bev + (refl * .30 + .02) * edge;                                  // cut edges catch the light
   c += (vec3(1., .97, .92) * .9 + hot * .6) * crack * (line * 1.3 + smoothstep(.62, .9, n3(vP * 34. + vI.z)) * .35) + vec3(.35, .8, .85) * line * .035;  // cracked glass turns white along the break
   c += vec3(1., .92, .8) * uFlash * (.5 + F * 1.5);
-  float a = clamp(.60 + F * .5 + bev * .2 + crack * .22 + uFlash * .5, 0., 1.); if (vI.y < 0.) { a *= .8; c += hot * .2; }
+  float a = clamp(.84 + F * .4 + bev * .2 + crack * .22 + uFlash * .5, 0., 1.); if (vI.y < 0.) { a *= .8; c += hot * .2; }
   gl_FragColor = vec4(haze(c, vP, cameraPosition), a * uAlpha);
 }`;
 const CORE_VS = /* glsl */`uniform mat4 uBone[${BONES}]; uniform vec4 uEmber; uniform float uTime, uDead; attribute vec4 fib; varying vec3 vP, vN; varying float vK;
@@ -60,7 +60,7 @@ function geometry(b, kind) {
 export class Glass {
   constructor(b, kind) {
     const v4 = () => ({ value: new THREE.Vector4() }), I = new Float32Array(BONES * 16); for (let i = 0; i < BONES; i++) I[i * 16] = I[i * 16 + 5] = I[i * 16 + 10] = I[i * 16 + 15] = 1;
-    this.own = { bones: { value: I }, piece: { value: new Float32Array(MAXP) }, hit: v4(), push: v4(), floor: { value: 0 }, dead: { value: 0 }, ember: v4(), emberC: { value: new THREE.Color(2.2, 0.72, 0.16) }, flash: { value: 0 }, glassC: { value: new THREE.Color(0.24, 0.72, 0.78) }, alpha: { value: 1 } }; const u = uniforms(this.own), [g, k] = geometry(b, kind);
+    this.own = { bones: { value: I }, piece: { value: new Float32Array(MAXP) }, hit: v4(), push: v4(), floor: { value: 0 }, dead: { value: 0 }, ember: v4(), emberC: { value: new THREE.Color(2.2, 0.72, 0.16) }, flash: { value: 0 }, glassC: { value: new THREE.Color(0.13, 0.52, 0.62) }, alpha: { value: 1 } }; const u = uniforms(this.own), [g, k] = geometry(b, kind);
     const depth = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }', colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }), body = new THREE.ShaderMaterial({ uniforms: u, vertexShader: BODY_VS, fragmentShader: BODY_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide }), core = new THREE.ShaderMaterial({ uniforms: u, vertexShader: CORE_VS, fragmentShader: CORE_FS }); depth.transparent = body.transparent = true;
     this.group = new THREE.Group(); const add = (geo, m, o) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.renderOrder = o; this.group.add(q); return q; }; this.core = add(k, core, 0); this.pre = add(g, depth, 10); this.body = add(g, body, 11);
     const shade = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }', side: THREE.DoubleSide }); this.pre.castShadow = true; this.pre.customDepthMaterial = shade; this.mats = [depth, body, core, shade];

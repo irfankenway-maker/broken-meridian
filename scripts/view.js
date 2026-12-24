@@ -1,5 +1,5 @@
 // A bench for looking at single things: view.html?hunters, ?sky, ?gun=name. Only for making the game, not part of it.
-import * as THREE from 'three'; import { Sky } from '../src/gfx/sky.js'; import { Post } from '../src/gfx/post.js'; import { Glass } from '../src/gfx/glass.js'; import { body } from '../src/glass/bodies.js'; import { pose } from '../src/sim/pose.js'; import { U, SUN } from '../src/gfx/light.js';
+import * as THREE from 'three'; import { Sky } from '../src/gfx/sky.js'; import { Post } from '../src/gfx/post.js'; import { Glass } from '../src/gfx/glass.js'; import { body } from '../src/glass/bodies.js'; import { pose } from '../src/sim/pose.js'; import { Hands, GRIPS, GRIP, Qe, V3 } from '../src/gfx/hands.js'; import { Land } from '../src/sim/land.js'; import { LandView } from '../src/gfx/land.js'; import { U, SUN } from '../src/gfx/light.js';
 const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false }); r.setSize(W, H, false); r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace;
 const sky = new Sky(r), post = new Post(r), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(+Q.get('fov') || 60, W / H, 0.05, 2000); post.size(W, H, 4); scene.environment = sky.soft; scene.fog = new THREE.Fog(0, 1, 2);
 window.V = { THREE, scene, cam, sky, post, r, U, SUN, Glass, body, list: [] };
@@ -10,4 +10,9 @@ V.floor = () => { scene.add(ground); const s = new THREE.DirectionalLight(new TH
 V.hunter = (kind, x, z, yaw = 0, o = {}) => { const b = body(kind), g = new Glass(b, kind); g.e = { kind, x, y: 0, z, yaw, vx: 0, vz: 0, gait: 0, age: 1, id: V.list.length, pitch: 0, ready: 0, ...o }; V.set(g); g.own.push.value.set(0, 0, 0, 1); scene.add(g.group); V.list.push(g); return g; };
 V.set = (g, o = {}) => { Object.assign(g.e, o); const p = pose(g.e, g.own.bones.value); g.own.ember.value.set(...p, body(g.e.kind).ember.r); };
 V.clear = () => { V.list.forEach((g) => g.dispose()); V.list = []; };
+V.gun = async (name, pal, o) => { const h = (V.h ??= await Hands.load('/data/')); V.GRIPS = GRIPS; V.GRIP = GRIP; V.Qe = Qe; V.V3 = V3; const g = h.model(name, pal, o); h.take(g); h.scene.environment = sky.soft; h.sun.position.copy(SUN); h.sun.color.setRGB(1, 0.74, 0.47); h.sun.intensity = 5; return g; };
+V.fp = (fov = 52) => { const c = V.fc ??= new THREE.PerspectiveCamera(fov, W / H, 0.01, 10); c.fov = fov; c.updateProjectionMatrix(); V.h.root.position.copy(cam.position); V.h.root.quaternion.copy(cam.quaternion); c.position.copy(cam.position); c.quaternion.copy(cam.quaternion); return c; };
+V.drawFp = (fov, t = 1) => { const c = V.fp(fov); U.uTime.value = t; r.setRenderTarget(post.main); r.autoClear = true; r.clear(); sky.draw(cam); r.autoClear = false; r.clearDepth(); r.render(scene, cam); r.clearDepth(); r.render(V.h.scene, c); post.run(); };
+V.land = async () => { const t = performance.now(), L = (V.L = new Land()), a = performance.now(); const G = (V.G = await LandView.load(L, '/data/')); scene.add(G.group); V.floor(); scene.remove(ground); G.shade(r); return [a - t, performance.now() - a]; };
+V.stand = (x, z, a, b, c, h = 1.65) => { const y = V.L.floor(x, z); V.look(x, y + h, z, a, b ?? y + h, c); };
 window.ready = 1;

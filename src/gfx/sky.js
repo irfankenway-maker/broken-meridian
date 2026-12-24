@@ -15,15 +15,15 @@ export class Sky {
   }
   // We stand on the ring, the sun hangs in its middle. So from here the ring is a band that starts beside us, goes through the sun and comes back on the other side.
   ring() {
-    const R = 1500, r = dice(9), S = SUN.clone(), up = new THREE.Vector3(-0.62, 0.95, 0.25), T = up.sub(S.clone().multiplyScalar(up.dot(S))).normalize(), A = new THREE.Vector3().crossVectors(S, T).normalize(); // T: along the ring where we stand, A: its axle
+    const R = 1500, r = dice(9), S = SUN.clone(), up = new THREE.Vector3(-1, 0.46, 0.1), T = up.sub(S.clone().multiplyScalar(up.dot(S))).normalize(), A = new THREE.Vector3().crossVectors(S, T).normalize(); // T: along the ring where we stand, A: its axle
     const at = (g, rad, w) => S.clone().multiplyScalar(R - Math.cos(g) * rad).addScaledVector(T, Math.sin(g) * rad).addScaledVector(A, w);
     const pos = [], nor = [], uv = [], kind = [], add = (P, N, W, K) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(P[i].x, P[i].y, P[i].z); nor.push(N[i].x, N[i].y, N[i].z); uv.push(...W[i]); kind.push(K); } };
     const half = 250, thick = 60; let g = 0.2; const end = Math.PI * 2 - 0.3; this.gaps = [];
     while (g < end) {
       const len = Math.min(r.range(0.16, 0.62), end - g), n = Math.max(8, Math.round(len * 60)), m = 10, slip = r.range(-34, 34), tip = r.range(-0.09, 0.09), drop = r.range(-26, 26), jag = [0, 1].map(() => Array.from({ length: m + 1 }, () => r.range(0, 0.05) + (r() < 0.25 ? r.range(0, 0.06) : 0)));
-      const P = (i, j, side) => { const w = (j / m) * 2 - 1, a = g + jag[0][j] + (len - jag[0][j] - jag[1][j]) * (i / n); return at(a, R + drop + (side ? thick * (0.75 + 0.25 * Math.sin(a * 90)) : 0) + tip * w * half, w * half + slip + tip * (a - g) * R * 0.3); };
+      const an = (i, j) => g + jag[0][j] + (len - jag[0][j] - jag[1][j]) * (i / n), P = (i, j, side) => { const w = (j / m) * 2 - 1, a = an(i, j); return at(a, R + drop + (side ? thick * (0.75 + 0.25 * Math.sin(a * 90)) : 0) + tip * w * half, w * half + slip + tip * (a - g) * R * 0.3); };
       const dir = (i, s) => { const a = g + len * (i / n); return S.clone().multiplyScalar(Math.cos(a) * s).addScaledVector(T, -Math.sin(a) * s); };
-      for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) { const W = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [(g + len * a / n) * R, (b / m * 2 - 1) * half]); add([P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 1, 0), P(i, j + 1, 0)], [dir(i, 1), dir(i + 1, 1), dir(i + 1, 1), dir(i, 1)], W, 0); add([P(i, j + 1, 1), P(i + 1, j + 1, 1), P(i + 1, j, 1), P(i, j, 1)], [dir(i, -1), dir(i + 1, -1), dir(i + 1, -1), dir(i, -1)], W, 1); }
+      for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) { const W = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [an(a, b) * R, (b / m * 2 - 1) * half]); add([P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 1, 0), P(i, j + 1, 0)], [dir(i, 1), dir(i + 1, 1), dir(i + 1, 1), dir(i, 1)], W, 0); add([P(i, j + 1, 1), P(i + 1, j + 1, 1), P(i + 1, j, 1), P(i, j, 1)], [dir(i, -1), dir(i + 1, -1), dir(i + 1, -1), dir(i, -1)], W, 1); }
         for (const [j, s] of [[0, -1], [m, 1]]) { const N = A.clone().multiplyScalar(s), W = [[i, 0], [i + 1, 0], [i + 1, 1], [i, 1]].map(([a, b]) => [(g + len * a / n) * R, b * thick]), q = [P(i, j, 0), P(i + 1, j, 0), P(i + 1, j, 1), P(i, j, 1)]; add(s > 0 ? q : [q[1], q[0], q[3], q[2]], [N, N, N, N], W, 2); } }
       for (const [i, s] of [[0, -1], [n, 1]]) for (let j = 0; j < m; j++) { const N = at(g + (s > 0 ? len : 0), R, 0).sub(at(g + (s > 0 ? len : 0) - s * 0.01, R, 0)).normalize(), W = [[j, 0], [j + 1, 0], [j + 1, 1], [j, 1]].map(([a, b]) => [a * 30, b * thick]), q = [P(i, j, 0), P(i, j + 1, 0), P(i, j + 1, 1), P(i, j, 1)]; add(s > 0 ? q : [q[1], q[0], q[3], q[2]], [N, N, N, N], W, 3); }
       g += len; const gap = r.range(0.035, 0.16); this.gaps.push([g, gap]); g += gap;
@@ -43,7 +43,7 @@ export class Sky {
         else { c = vec3(.30, .28, .26); }
         float amb = .10 + .10 * max(dot(N, normalize(-p)), 0.); vec3 o = c * (vec3(1.0, .80, .60) * 1.9 * lit + vec3(.30, .42, .50) * amb * 2.) + e;
         // Air between us and it: a lot near the horizon and by daylight, less above.
-        float far = 1. - exp(-length(p) / 2400.); vec3 sky = air(v); float low = smoothstep(.34, .0, v.y); float m = clamp(.40 + .20 * far + .62 * low, 0., 1.); m = max(m, smoothstep(.985, .9998, dot(v, uSun))); gl_FragColor = vec4(mix(o, sky, m) + sky * .25 * (1. - m), 1.); }` });
+        float far = 1. - exp(-length(p) / 2400.); vec3 sky = air(v); float low = smoothstep(.34, .0, v.y); float m = clamp(.26 + .18 * far + .50 * low, 0., 1.); m = max(m, smoothstep(.985, .9998, dot(v, uSun))); gl_FragColor = vec4(mix(o, sky, m) + sky * .25 * (1. - m), 1.); }` });
     this.scene.add(new THREE.Mesh(geo, mat));
     // Rubble that never drifted away.
     const M = mesh([{ bone: 0, pieces: [gem([0, -1, 0], [0.2, 1, 0], [[0, 0.3, 0.2], [0.4, 0.8, 0.6], [0.8, 0.5, 0.6], [1, 0.1, 0.1]], 6, r, 0.3)] }]), rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); rg.setAttribute('normal', new THREE.BufferAttribute(M.nor, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(M.count * 2), 2)); const n = 700, inst = new THREE.InstancedMesh(rg, mat, n), q = new THREE.Object3D();

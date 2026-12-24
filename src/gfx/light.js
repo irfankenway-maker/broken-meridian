@@ -1,7 +1,7 @@
 // The light every material shares: where the sun is, what the sky looks like in each direction, and how far things fade into it.
 import * as THREE from 'three';
 export const SUN = new THREE.Vector3(0.52, 0.30, -0.80).normalize();
-export const U = { uTime: { value: 0 }, uSun: { value: SUN }, uSunC: { value: new THREE.Color(1.0, 0.74, 0.47).multiplyScalar(5.2) }, uEnv: { value: null }, uFogK: { value: 1 }, uSlow: { value: new THREE.Vector4(0, -999, 0, 0) }, uStop: { value: 0 } };
+export const U = { uTime: { value: 0 }, uSun: { value: SUN }, uSunC: { value: new THREE.Color(1.0, 0.74, 0.47).multiplyScalar(5.2) }, uEnv: { value: null }, uFogK: { value: 1 }, uSlow: { value: new THREE.Vector4(0, -999, 0, 0) }, uStop: { value: 0 }, uShadeT: { value: null }, uShadeM: { value: new THREE.Matrix4() }, uShadeK: { value: 0 }, uShadeP: { value: new THREE.Vector2(1 / 4096, 1 / 2048) } };
 // Colour of the clear sky towards d. Warm near the sun, deep blue-green above, a band of haze along the horizon.
 export const SKY = /* glsl */`
 uniform vec3 uSun, uSunC; uniform float uTime;
@@ -31,6 +31,14 @@ THREE.ShaderChunk.fog_vertex = `
 #else
   vHaze = (modelMatrix * vec4(transformed, 1.)).xyz;
 #endif`;
-THREE.ShaderChunk.fog_pars_fragment = 'varying vec3 vHaze;' + SKY + FOG;
+// The sun never moves, so the shadows of the land and the ruins are drawn once, into one big picture that everything looks up.
+export const SHADE = /* glsl */`
+uniform highp sampler2DShadow uShadeT; uniform mat4 uShadeM; uniform float uShadeK; uniform vec2 uShadeP;
+float landShade(vec3 p) { if (uShadeK < .5) return 1.; vec3 q = (uShadeM * vec4(p, 1.)).xyz * .5 + .5; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1. || q.z > 1.) return 1.; q.z -= .00045; vec2 e = uShadeP * .9;
+  return (texture(uShadeT, vec3(q.xy + e * vec2(-1., -.4), q.z)) + texture(uShadeT, vec3(q.xy + e * vec2(.4, -1.), q.z)) + texture(uShadeT, vec3(q.xy + e * vec2(1., .4), q.z)) + texture(uShadeT, vec3(q.xy + e * vec2(-.4, 1.), q.z))) * .25; }
+`;
+THREE.ShaderChunk.fog_pars_fragment = 'varying vec3 vHaze;' + SKY + FOG + SHADE;
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= landShade( vHaze );');
 THREE.ShaderChunk.fog_fragment = 'gl_FragColor.rgb = haze(gl_FragColor.rgb, vHaze, cameraPosition);';
 export const share = (sh) => { for (const k in U) sh.uniforms[k] = U[k]; };
+THREE.MeshStandardMaterial.prototype.onBeforeCompile = share;

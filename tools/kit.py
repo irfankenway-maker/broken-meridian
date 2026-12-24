@@ -87,7 +87,13 @@ def arrays(o):
     if col: c = np.zeros(nf * 3 * 4, np.float32); col.data.foreach_get('color', c); ao = c.reshape(-1, 4)[:, 0]
     # Smooth the openness over corners that share a place and a direction, otherwise the bake looks speckled.
     m = np.repeat(M, 3); key = np.concatenate([np.round(P[T.ravel()] * 20000), np.round(C * 30), m[:, None]], 1).astype(np.int64); u, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); n = len(u); cnt = np.bincount(inv, minlength=n); first = np.full(n, -1); first[inv[::-1]] = np.arange(len(inv))[::-1]
-    return dict(p=P[T.ravel()][first], n=C[first], ao=np.bincount(inv, ao, n) / cnt, m=m[first] // 2, e=m[first] % 2, i=inv.reshape(-1, 3))
+    a = np.bincount(inv, ao, n) / cnt; I = inv.reshape(-1, 3); E = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]]); hid = a < 0.09
+    # Corners that sit inside another part are black and would smear over the visible face: they take the shade of their neighbours instead.
+    for _ in range(12):
+        ok = ~hid[E[:, 1]]; s = np.bincount(E[ok, 0], a[E[ok, 1]], n); c = np.bincount(E[ok, 0], minlength=n); g = hid & (c > 0)
+        if not g.any(): break
+        a[g] = s[g] / c[g] * 0.86; hid[g] = False
+    return dict(p=P[T.ravel()][first], n=C[first], ao=a, m=m[first] // 2, e=m[first] % 2, i=inv.reshape(-1, 3))
 class Pack:
     """One file of models: 14 bytes a corner (place, direction, openness, material, edge) and 16 or 32 bit triangles."""
     def __init__(s): s.head = {}; s.blob = bytearray()
