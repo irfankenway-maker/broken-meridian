@@ -10,10 +10,11 @@ export class Talk {
   // While the game is paused nobody speaks. The line starts again afterwards.
   hold() { this.paused = true; const id = this.now; this.cut(); if (id) this.q.unshift({ id, told: 1, wait: 0.8 }); }
   stop() { this.paused = false; this.q = []; this.cut(); this.quietT = 0; }
-  cut() { if (this.src) { this.sound.hushVoice(this.src); this.src = null; } if (this.now) { this.now = null; this.hud.talk(null); } }
+  // ended: called with a line that was heard, or nearly.
+  cut() { if (this.now && this.t < this.len * 0.3) this.ended?.(this.now); if (this.src) { this.sound.hushVoice(this.src); this.src = null; } if (this.now) { this.now = null; this.hud.talk(null); } }
   update(dt) {
     if (this.paused) return;
-    this.quietT = Math.max(0, this.quietT - dt); if (this.now) { this.t -= dt; if (this.t > 0) return; this.now = null; this.src = null; this.gap = this.q.length ? 0.28 : 0.9; this.quietT = 7; if (!this.q.length) this.hud.talk(null); return; }
-    if ((this.gap -= dt) > 0) return; const o = this.q[0]; if (!o || (!this.sound.ready(o.id) && (o.wait -= dt) > 0)) return; this.q.shift(); this.now = o.id; const v = this.sound.voice(o.id); this.src = v?.src ?? null; this.t = v?.secs ?? secs(o.id); this.hud.talk(WHO[LINES[o.id][0]], LINES[o.id][1], this.t);
+    this.quietT = Math.max(0, this.quietT - dt); if (this.now) { this.t -= dt; if (this.t > 0) return; this.ended?.(this.now); this.now = null; this.src = null; this.gap = this.q.length ? 0.28 : 0.9; this.quietT = 7; if (!this.q.length) this.hud.talk(null); return; }
+    if ((this.gap -= dt) > 0) return; const o = this.q[0]; if (!o || (!this.sound.ready(o.id) && (o.wait -= dt) > 0)) return; this.q.shift(); this.now = o.id; const v = this.sound.voice(o.id); this.src = v?.src ?? null; this.t = this.len = v?.secs ?? secs(o.id); this.hud.talk(WHO[LINES[o.id][0]], LINES[o.id][1], this.t);
   }
 }

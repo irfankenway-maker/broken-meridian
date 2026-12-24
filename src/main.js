@@ -18,7 +18,7 @@ import { TWISTS } from './sim/world.js';
 import { Zone } from './sim/zone.js';
 import { Station } from './sim/station.js';
 import { Talk } from './talk.js';
-import { MISSIONS, mission, LINES, GREET } from './sim/story.js';
+import { MISSIONS, BEACONS, mission, LINES, GREET } from './sim/story.js';
 import * as gear from './gear.js';
 import { Foe } from './sim/foes.js';
 
@@ -54,9 +54,9 @@ async function travel(map, text) { if (game.land.map.id === map) return; mode = 
 // Where you want to be: a story mission, the open harbour, the Crown.
 async function go(to) { if (mode === 'travel') return; const M = to.job && mission(to.job), map = M?.map ?? to.map; full(); try { await travel(map); } catch (e) { console.error(e); ui.close(); mode = 'title'; ui.tell('The way is blocked', 'This place could not be loaded. Check your connection and try again.', 'Home', () => home()); return; } play({ map, job: to.job ?? null }); }
 function play(to = where) {
-  where = to; const P = prof(), rest = to.map === 'station', M = to.job && mission(to.job), roam = to.map === 'tide', T = M || rest ? null : gear.twistOf(P, P.danger), rule = save.mode === 'free' ? 'easy' : S.rule, danger = M ? 1 : P.danger; const w = game.fresh({ danger, rule, seed: P.seed, first: P.first, worn: P.worn, twist: T, ...(M ? { level: Math.max(M.level, gear.shown(P.worn) - 1) } : {}), ...(roam ? { kind: Zone, mission: M, found: P.moments } : rest ? { kind: Station } : {}) }); w.tale = M; w.found = P.moments; P.runs++; P.seed = (P.seed * 16807 + 11) % 2147483647; store(); won = 0; w.finds = [];
+  where = to; const P = prof(), rest = to.map === 'station', M = to.job && mission(to.job), roam = to.map === 'tide', T = M || rest ? null : gear.twistOf(P, P.danger), rule = save.mode === 'free' ? 'easy' : S.rule, danger = M ? 1 : P.danger; const w = game.fresh({ danger, rule, seed: P.seed, first: P.first, worn: P.worn, twist: T, ...(M ? { level: Math.max(M.level, gear.shown(P.worn) - 1) } : {}), ...(roam ? { kind: Zone, mission: M, found: P.moments } : rest ? { kind: Station } : {}) }); w.tale = M; w.found = P.moments; w.burning = Object.keys(BEACONS).filter((k) => P.story.includes(k)).map((k) => BEACONS[k]); P.runs++; P.seed = (P.seed * 16807 + 11) % 2147483647; store(); won = 0; w.finds = [];
   talk.stop(); hud.found = P.moments.length; ui.close(); input.start(w.p.yaw); game.view.fade = 0; hud.start(w); hud.names(input.dev); full(); take(); hud.say(M ? M.name : rest ? 'Tether Station' : `Danger ${P.danger}`, rest ? 'Home' : M ? `Story ${MISSIONS.indexOf(M) + 1} of ${MISSIONS.length}` : T ? `${TWISTS[T][0]}. ${TWISTS[T][1]}` : roam ? 'The harbour is open' : 'Follow the path to the Steps'); news(); if (M?.says) for (const id of M.says.start) talk.say(id, 1); else if (!M && roam) setTimeout(() => talk.bark('roam'), 3500);
-  hud.tip('move', input.dev === 'touch' ? 'Your left thumb walks, your right thumb looks. Push far up to sprint.' : input.dev === 'pad' ? 'Left stick walks, right stick looks. {run} sprints.' : '<kbd>W A S D</kbd> to walk, the mouse to look, {run} to sprint.'); if (w.chests[0]?.kind === 'supply') hud.tip('crate', 'There is a crate ahead. Walk up to it and it opens.', 6, (q) => !q.chests[0]?.open);
+  hud.tip('move', input.dev === 'touch' ? 'Your left thumb walks, your right thumb looks. Push far up to sprint.' : input.dev === 'pad' ? 'Left stick walks, right stick looks. {run} sprints.' : '<kbd>W A S D</kbd> to walk, the mouse to look, {run} to sprint.'); if (!w.zone && w.chests[0]?.kind === 'supply') hud.tip('crate', 'There is a crate ahead. Walk up to it and it opens.', 6, (q) => !q.chests[0]?.open);
 }
 // After a mission in the harbour you can stay there.
 function stay() { const p = game.w.p, at = { x: p.x, y: p.y, z: p.z, yaw: p.yaw }; play({ map: 'tide', job: null }); const q = game.w.p; Object.assign(q, at); q.safe = { x: at.x, y: at.y, z: at.z }; input.start(at.yaw); }
@@ -82,7 +82,7 @@ game.hear((said, w) => {
   if (w.quiet) return; sound.hear(said, w, game.view); if (bench) return; hud.hear(said, w); const P = prof();
   for (const s of said) {
     if (s.t === 'line') talk.say(s.id, s.told); else if (s.t === 'meet') greet(s.who); else if (s.t === 'use') { stop(); sound.ui('press'); ui.go(s.who.page); return; } else if (s.t === 'event') talk.bark(s.job.kind); else if (s.t === 'jobDone' && s.job.kind !== 'story') { P.events++; talk.bark('done', 0.7); } else if (s.t === 'back') talk.bark('back', 0.6); else if (s.t === 'open' && s.c.kind === 'cache') talk.bark('cache', 0.2); else if (s.t === 'got' && s.item.r > 2) talk.bark(s.item.r > 3 ? 'singular' : 'rare', s.item.r > 3 ? 1 : 0.5); else if (w.tale?.says && s.t === 'enter') { for (const id of w.tale.says[s.place] ?? []) talk.say(id, 1); }
-    if (s.t === 'moment') { if (!P.moments.includes(s.i)) P.moments.push(s.i); const n = P.moments.length, p = w.p; talk.stop(); talk.say(`h${s.i + 1}`, 1); const more = { 1: 'h_first', 4: 'h_four', 8: 'h_all' }[n]; if (more) talk.say(more, 1); if (n === 4 || n === 8) w.drop(w.find(n === 8 ? { base: 'echo', more: 2 } : { rar: 3, more: 1.5 }), p.x - Math.sin(p.yaw) * 2, p.y + 1, p.z - Math.cos(p.yaw) * 2); store(); }
+    if (s.t === 'moment') { if (!P.moments.includes(s.i)) P.moments.push(s.i); const n = P.moments.length, p = w.p; talk.say(`h${s.i + 1}`, 1); const more = { 1: 'h_first', 4: 'h_four', 8: 'h_all' }[n]; if (more) talk.say(more, 1); if (n === 4 || n === 8) w.drop(w.find(n === 8 ? { base: 'echo', more: 2 } : { rar: 3, more: 1.5 }), p.x - Math.sin(p.yaw) * 2, p.y + 1, p.z - Math.cos(p.yaw) * 2); store(); }
     else if (s.t === 'missionDone') { finish(w); }
     if (s.t === 'got') { w.finds.push(s.item); const gone = gear.keep(P, s.item); if (gear.versus(s.item, P.worn) > 0) hud.tip('wear', input.dev === 'touch' ? 'That is better than what you wear. Tap the card to put it on.' : 'That is better than what you wear. {wear} puts it on right away.', 8); if (gone) hud.notice('Bag full: the poorest find became glass'); store(); }
     else if (s.t === 'won' && w.tale) { for (const id of w.tale.says.won) talk.say(id, 1); P.top = Math.max(P.top, 2); P.wins++; finish(w); }
@@ -92,7 +92,9 @@ game.hear((said, w) => {
 });
 
 // What somebody says when you walk up to them: everything new since the last mission once, and now and then one of the old lines.
-function greet(who) { talk.stop(); const P = prof(), n = Math.min(P.story.length, 4), L = GREET[who][n], H = (P.heard ??= []), fresh = L.filter((id) => !H.includes(id)); if (!fresh.length) { if (Math.random() < 0.5) talk.say(L[Math.floor(Math.random() * L.length)], 1); return; } for (const id of fresh) { H.push(id); talk.say(id, 1); } store(); }
+function greet(who) { talk.stop(); const P = prof(), n = Math.min(P.story.length, 4), L = GREET[who][n], H = (P.heard ??= []), fresh = L.filter((id) => !H.includes(id)); if (!fresh.length) { if (Math.random() < 0.5) talk.say(L[Math.floor(Math.random() * L.length)], 1); return; } for (const id of fresh) talk.say(id, 1); }
+// A greeting counts as heard once it has been spoken to the end, so nobody's first words get lost when you walk on.
+talk.ended = (id) => { const H = (prof().heard ??= []); if (id.startsWith('s_') && !H.includes(id)) { H.push(id); store(); } };
 // A mission is done: it counts at once, and the page with the results comes when the crate is empty and everybody has finished talking.
 function finish(w) { const P = prof(), M = w.tale; if (!P.story.includes(M.id)) P.story.push(M.id); P.kills += w.score.kills; ui.result = { w, tale: M, finds: w.finds }; won = 0.001; store(true); }
 

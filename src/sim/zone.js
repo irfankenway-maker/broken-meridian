@@ -5,7 +5,7 @@ const NAMES = [['lancer', 'Ithrin the Patient'], ['warden', 'Korrul the Loud'], 
 export class Zone extends World {
   begin() {
     this.zone = true;
-    const M = this.land.map, o = this.opt; Object.assign(this, { place: 0, state: 'roam', packs: this.places.map(() => ({ foes: [], wait: 0 })), think: 0, job: null, event: null, nextEvent: o.mission ? 1e9 : 22, streak: 0, bag: [], roam: !o.mission, spots: [], caches: 0 }); const got = new Set(o.found ?? []); this.held = (M.moments ?? []).map(([x, y, z], i) => ({ i, x, z, y: this.land.floor(x, z) + 1.25, seen: 0 })).filter((m) => !got.has(m.i));
+    const M = this.land.map, o = this.opt; Object.assign(this, { place: 0, state: 'roam', packs: this.places.map(() => ({ foes: [], wait: 0 })), think: 0, job: null, event: null, nextEvent: o.mission ? 1e9 : 22, streak: 0, bag: [], roam: !o.mission, spots: [], caches: 0, burning: [] }); const got = new Set(o.found ?? []); this.held = (M.moments ?? []).map(([x, y, z], i) => ({ i, x, z, y: this.land.floor(x, z) + 1.25, seen: 0 })).filter((m) => !got.has(m.i));
     this.pool = M.crates ? this.r.shuffle([...M.crates]) : []; for (let i = 0; i < 6; i++) this.hide(); if (o.mission) { const S = o.mission; this.job = new Job(this, { ...S, kind: 'story' }); if (S.crate) this.chest(...S.crate, 'supply'); if (S.start) { const [x, z, yaw] = S.start; Object.assign(this.p, { x, z, yaw, y: this.land.floor(x, z) }); this.p.safe = { x, y: this.p.y, z }; } }
   }
   // Puts one more crate where nobody looks.

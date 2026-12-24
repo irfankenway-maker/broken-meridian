@@ -9,7 +9,7 @@ def hoop(c, r, t, mat, n=24, axis='z'): return moved(tube([(r - t, -t), (r + t, 
 def limb(pts, mat, n=12): return [rod(a[0], b[0], a[1], mat, n, b[1]) for a, b in zip(pts, pts[1:])] + [ball(p, r, mat, n) for p, r in pts[1:-1]]
 def fingers(at, r, mat, s=1): x, y, z = at; return [ball((x, y - r * .3, z), r, mat, 12, 1.15), [rod((x + q * r * .55, y - r * .8, z + r * .3), (x + q * r * .6, y - r * 2.0, z + r * .75), r * .30, mat, 7, r * .22) for q in (-1, -.33, .33, 1)], rod((x - s * r * .8, y - r * .2, z + r * .4), (x - s * r * 1.0, y - r * 1.2, z + r * 1.1), r * .32, mat, 7, r * .24)]
 
-# --- Ilse Varga: a long pale coat, a hood, and a mask with one dark band across it ---
+# --- Ilse Varga: a long pale coat, a scarf, white hair, round goggles ---
 def ilse():
     o = [[limb([((q * .10, .9, 0), .085), ((q * .11, .5, .01), .07), ((q * .115, .12, 0), .06)], DARK) for q in (1, -1)], [box((q * .115, .06, .05), (.12, .13, .29), DARK, .03) for q in (1, -1)]]
     # The coat: open in front from the belt down, a little longer behind.
@@ -26,10 +26,26 @@ def ilse():
     o += [obj(v, f, SHELL, 0), lathe([(0, .95), (.178, .95), (.182, 1.03), (0, 1.03)], GRIP, (0, 0), 24, .80), box((0, .99, .148), (.075, .075, .02), BRASS, .008), [box((q * .15, .93, .085), (.07, .11, .06), GRIP, .012) for q in (1, -1)]]
     # A short cape on one shoulder, a high collar, a chain across the chest.
     o += [lathe([(.10, 1.40), (.235, 1.33), (.262, 1.20), (.25, 1.20), (.222, 1.32), (.10, 1.385)], TRIM, (0, 0), 28, .78), lathe([(.085, 1.42), (.108, 1.45), (.122, 1.56), (.108, 1.56), (.09, 1.46)], TRIM, (0, 0), 20, .95), hoop((.09, 1.31, .155), .032, .007, BRASS, 16), [box((.0, 1.12 + k * .075, .142), (.018, .018, .02), BRASS, .005) for k in range(3)], box((-.11, 1.27, .163), (.07, .022, .012), GLOW, .003, 1)]; return o
+def melt(L, size, mat, rounds=5, keep=.30):
+    """Runs several bodies together into one soft one, like clay."""
+    o = join(L, 0) if len(L) > 1 else L[0]
+    mod(o, 'REMESH', mode='VOXEL', voxel_size=size); mod(o, 'SMOOTH', factor=.5, iterations=rounds); mod(o, 'DECIMATE', ratio=keep)
+    for p in o.data.polygons: p.material_index = mat * 2
+    return o
+def mirror2(fn): return [fn(1), fn(-1)]
+# Ilse's own face: sixty years of weather, white hair tied back, and round working goggles that she never takes off.
 def ilse_h():
-    hood = lathe([(.02, .30), (.10, .285), (.142, .21), (.15, .12), (.135, .03), (.112, -.04), (.098, -.04), (.118, .03), (.132, .12), (.124, .20), (.09, .262), (.02, .278)], TRIM, (0, -.018), 24, 1.05); cut(hood, box((0, .115, .16), (.175, .235, .22), TRIM, .05))
-    o = [hood, ball((0, .12, .0), .108, DARK, 18, 1.22), ball((0, .105, .022), .104, SHELL, 20, 1.18), hoop((0, .115, .046), .118, .009, BRASS, 28)]
-    o += [box((0, .137, .112), (.158, .034, .045), LENS, .012), box((0, .137, .104), (.168, .046, .040), DARK, .012), box((0, .137, .117), (.06, .008, .042), GLOW, .002, 1), [rod((q * .018, .055 - k * .018, .118), (q * .040, .058 - k * .018, .110), .003, DARK, 5) for q in (1, -1) for k in range(3)], box((0, .185, .108), (.012, .06, .04), BRASS, .004)]; return o
+    skin = melt([moved(ball((0, 0, 0), .100, STEEL, 24, 1.16), (0, .135, -.006)), ball((0, .062, .034), .060, STEEL, 20, .92), ball((0, .036, .060), .030, STEEL, 16, .8), *mirror2(lambda q: ball((q * .050, .098, .052), .036, STEEL, 16, .9)), *mirror2(lambda q: ball((q * .037, .186, .066), .030, STEEL, 16, .55)),
+        rod((0, .152, .090), (0, .108, .118), .0115, STEEL, 12, .0165), ball((0, .104, .114), .0165, STEEL, 14, .85), *mirror2(lambda q: ball((q * .0135, .100, .104), .0115, STEEL, 12, .8)), ball((0, .070, .086), .024, STEEL, 14, .55), ball((0, .054, .084), .021, STEEL, 14, .5), rod((0, .05, -.01), (0, -.055, -.018), .050, STEEL, 18, .056), *mirror2(lambda q: moved(ball((0, 0, 0), .024, STEEL, 12, 1.35), (q * .100, .118, -.008)))], .0052, STEEL, 4)
+    o = [skin, [limb([((q * .026, .0585, .0985), .0022), ((q * .011, .0605, .1075), .0030), ((0, .0600, .1090), .0030)], GRIP, 7) for q in (1, -1)], [limb([((q * .014, .190, .098), .0055), ((q * .036, .199, .092), .0065), ((q * .064, .188, .072), .0038)], SHELL, 7) for q in (1, -1)]]
+    # Hair: swept back from the forehead into a knot, a few strands that got away.
+    hair = melt([moved(ball((0, 0, 0), .112, SHELL, 24, 1.10), (0, .150, -.024)), ball((0, .098, -.062), .082, SHELL, 18), *mirror2(lambda q: ball((q * .074, .170, .014), .040, SHELL, 14, 1.1)), *mirror2(lambda q: ball((q * .040, .226, .040), .036, SHELL, 14, .7))], .0060, SHELL, 3); cut(hair, box((0, .080, .108), (.30, .250, .118), SHELL, .02), box((0, .020, .040), (.30, .150, .12), SHELL, .02)); o += [hair]
+    o += [ball((0, .205, -.142), .050, SHELL, 18, .92), hoop((0, .200, -.110), .038, .008, TRIM, 18), rod((-.065, .235, -.150), (.070, .180, -.138), .0045, BRASS, 8), [limb([((q * .086, .185, .030), .0065), ((q * .103, .120, .034), .0050), ((q * .098, .050, .042), .0022)], SHELL, 7) for q in (1, -1)]]
+    # The goggles: dark glass with one thin ring of light inside, and a strap that runs round the back only.
+    for q in (1, -1): o += [turned(pipe(.020, .0365, .068, .112, BRASS, (q * .0415, .146), 26, .003), 'y', q * 9, (0, .146, 0)), turned(tube([(0, .070), (.026, .070), (.026, .101), (.014, .1050), (0, .1062)], DARK, (q * .0415, .146), 24), 'y', q * 9, (0, .146, 0)), turned(pipe(.0125, .0150, .1035, .1068, GLOW, (q * .0415, .146), 22, .0006), 'y', q * 9, (0, .146, 0)), turned(pipe(.0255, .0315, .108, .1165, DARK, (q * .0415, .146), 26, .002), 'y', q * 9, (0, .146, 0))]
+    o += [rod((-.012, .150, .102), (.012, .150, .102), .0055, BRASS, 8), limb([((math.sin(t) * .1135, .148 + .012 * abs(math.cos(t)), -.006 - math.cos(t) * .1135), .0062) for t in [math.radians(k) for k in range(-122, 123, 12)]], GRIP, 7)]
+    # A scarf wound twice round the neck, and the hood hanging down behind.
+    o += [turned(hoop((0, -.030, -.012), .094, .026, TRIM, 30, 'y'), 'x', -7, (0, -.03, 0)), turned(hoop((0, -.066, -.010), .110, .028, TRIM, 30, 'y'), 'x', 6, (0, -.066, 0)), melt([ball((0, -.060, -.120), .072, TRIM, 16, .8), *mirror2(lambda q: ball((q * .070, -.055, -.075), .056, TRIM, 16, .8))], .008, TRIM, 3)]; return o
 def ilse_a(q=1): return [limb([((0, 0, 0), .070), ((q * .055, -.27, .01), .056), ((q * .055, -.49, .075), .044)], SHELL), lathe([(.04, -.47), (.064, -.47), (.060, -.40), (.04, -.40)], TRIM, (q * .055, .062), 14), moved(turned(flat(fingers((0, 0, 0), .040, GRIP, q))[0], 'x', -10, (0, 0, 0)), (q * .055, -.53, .09)), [moved(x, (q * .055, -.53, .09)) for x in flat(fingers((0, 0, 0), .040, GRIP, q))[1:]]]
 
 # --- Bo: a diving suit with a short, round, cheerful person in it ---

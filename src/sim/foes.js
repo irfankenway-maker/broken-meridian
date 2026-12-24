@@ -6,7 +6,7 @@ import { clamp, lerp, smooth, wrap, ease } from '../rng.js';
 export const KIND = {
   splinter: { name: 'Splinter', hp: 42, speed: 7.4, r: 0.45, want: [4, 8], power: 1, eye: 0.6 }, shardling: { name: 'Shardling', hp: 48, speed: 5.6, r: 0.35, want: [6, 13], power: 1, eye: 1.05 }, prism: { name: 'Prism', hp: 135, speed: 4.4, r: 0.42, want: [10, 19], power: 2, eye: 1.55 },
   lancer: { name: 'Lancer', hp: 100, speed: 4.8, r: 0.42, want: [22, 36], power: 3, eye: 1.8 }, warden: { name: 'Warden', hp: 230, speed: 2.7, r: 0.55, want: [6, 9], power: 4, eye: 1.7 }, glazier: { name: 'The Glazier', hp: 5200, speed: 3.0, r: 1.5, want: [9, 16], power: 0, eye: 4.7, boss: 1 },
-  manifold: { name: 'Manifold', body: 'prism', hp: 2300, speed: 3.4, r: 0.42, want: [8, 15], power: 5, eye: 1.55 },
+  manifold: { name: 'Manifold', hp: 2300, speed: 3.4, r: 0.42, want: [8, 15], power: 5, eye: 1.55 },
 };
 let ids = 1;
 export class Foe {
@@ -59,8 +59,8 @@ function shooter(dt, d, near, far, rounds, gap, rest) {
 const BRAIN = {
   prism(dt, d) { shooter.call(this, dt, d, 9, 19, 3, 0.15, 1.9); }, shardling(dt, d) { shooter.call(this, dt, d, 5, 12, 2, 0.13, 1.6); },
   lancer(dt, d) {
-    const w = this.w, p = w.p; if (this.act === 'dash') { this.want = [this.dx, this.dz]; return; } if (this.act === 'stagger') { w.release(this); this.aim = 0; return; } this.ready += ((this.seen < 3 ? 1 : 0) - this.ready) * ease(5, dt);
-    if (this.aim > 0) { this.aim -= dt; const q = [p.x + p.vx * 0.05, p.y + p.eye * 0.8, p.z + p.vz * 0.05]; if (this.aim > 0.28) this.mark = q; if (!this.sees && this.aim > 0.3) { this.lost = (this.lost ?? 0) + dt; if (this.lost > 0.7) { this.aim = 0; this.lost = 0; w.release(this); this.wait = 0.8; this.think = 0; return; } } if (this.aim <= 0) { const h = this.hand(); w.bolt(this, h, { speed: 95, dmg: 44, at: this.mark, kind: 'lance', r: 0.10 }); this.kick = 2.2; w.release(this); this.wait = w.r.range(1.9, 3.2) / w.haste; this.think = 0; this.dash(); } return; }
+    const w = this.w, p = w.p; if (this.act === 'dash') { this.want = [this.dx, this.dz]; return; } if (this.act === 'stagger') { w.release(this); this.aim = this.twice = 0; return; } this.ready += ((this.seen < 3 ? 1 : 0) - this.ready) * ease(5, dt);
+    if (this.aim > 0) { this.aim -= dt; const q = [p.x + p.vx * 0.05, p.y + p.eye * 0.8, p.z + p.vz * 0.05]; if (this.aim > 0.28) this.mark = q; if (!this.sees && this.aim > 0.3) { this.lost = (this.lost ?? 0) + dt; if (this.lost > 0.7) { this.aim = 0; this.lost = 0; w.release(this); this.wait = 0.8; this.think = 0; return; } } if (this.aim <= 0) { const h = this.hand(); w.bolt(this, h, { speed: 95, dmg: 44, at: this.mark, kind: 'lance', r: 0.10 }); this.kick = 2.2; if (this.fury && !this.twice) { this.twice = 1; this.aim = 0.62; this.mark = [p.x, p.y + p.eye * 0.8, p.z]; w.say('charge', { foe: this, secs: this.aim, big: 1 }); return; } this.twice = 0; w.release(this); this.wait = w.r.range(1.9, 3.2) / w.haste * (this.fury ? 0.6 : 1); this.think = 0; this.dash(); } return; }
     if (!this.goal || this.think < 0) { this.goal = this.spot(20, 34); this.path = null; this.think = w.r.range(4, 7); } if (this.follow(this.goal, this.K.speed * w.haste, dt) && !this.sees) this.think = Math.min(this.think, 0.3); if (d < 8 && this.wait > 0.5 && this.act === '') { this.goal = null; this.dash(); }
     if (this.wait < 0 && this.sees && w.take(this)) { this.aim = 1.25 / w.haste; this.lost = 0; this.mark = [p.x, p.y + p.eye * 0.8, p.z]; w.say('charge', { foe: this, secs: this.aim, big: 1 }); }
     if (this.shy > this.max * 0.4 && this.act === '') { this.shy = 0; this.dash(); }

@@ -12,8 +12,8 @@ export class Game {
   constructor(canvas, level) { this.view = new View(canvas, level); this.w = null; this.said = []; this.ears = []; this.lands = {}; }
   map(id) { return (this.lands[id] ??= new Land(MAPS[id])); }
   async load(url, tell, id = 'crown') { this.url = url; this.land = this.map(id); this.fresh({ quiet: true }); await this.view.load(this.land, url, tell); await this.view.warm(this.w); }
-  // Goes to another land. Nothing may be drawn while it is on its way.
-  async travel(id, tell) { const land = this.map(id); if (land === this.land) return; this.away = true; this.land = land; this.fresh({ quiet: true }); try { await this.view.travel(land, this.url, tell); } finally { this.away = false; } }
+  // Goes to another land. The old one stays until everything of the new one has arrived, so a lost connection breaks nothing. Nothing may be drawn while they change places.
+  async travel(id, tell) { const land = this.map(id); if (land === this.land) return; const next = await this.view.fetch(land, this.url, tell); this.away = true; this.land = land; this.fresh({ quiet: true }); try { await this.view.travel(land, next, tell); } finally { this.away = false; } }
   // A new run on the same land. quiet: only something to look at behind the menu.
   fresh({ danger = 1, rule = 'normal', seed = 1, first = {}, worn = prof().worn, twist, quiet = false, kind = World, ...more } = {}) { this.w?.leave(); this.view.stage?.clear(); this.view.reset(); this.w = new kind({ land: this.land, worn, danger, seed, rule, first, twist, ...more }); this.quiet = quiet; return this.w; }
   hear(fn) { this.ears.push(fn); }

@@ -33,7 +33,7 @@ export function pose(e, out) {
   for (const s of [1, -1]) {
     const f = s > 0 ? (p) => p : flip, sh = at(f(J.shoulder)); let hand = add(sh, [s * 0.075 * h, -(l1 + l2) * 0.9, 0.05 * h - s * swing]);
     const gun = add(add(sh, dir, (l1 + l2) * 0.62 - kick), [0.03 * h, -0.05 * h, 0]);
-    if (s < 0) hand = mix(hand, gun, ready); else if (e.kind === 'warden') hand = mix(hand, at([0.14 * h, 0.6 * h, 0.24 * h]), 1); else hand = mix(hand, add(add(sh, dir, (l1 + l2) * 0.75), [-0.17 * h, -0.10 * h, 0]), ready * (e.kind === 'lancer' ? 1 : 0.35));
+    if (s < 0) hand = mix(hand, gun, ready); else if (e.kind === 'warden') hand = mix(hand, at([0.14 * h, 0.6 * h, 0.24 * h]), 1); else hand = mix(hand, add(add(sh, dir, (l1 + l2) * 0.75), [-0.17 * h, -0.10 * h, 0]), ready * (e.kind === 'lancer' || e.kind === 'manifold' ? 1 : 0.35));
     const high = add(sh, [s * 0.06 * h, (l1 + l2) * 0.9, -0.04 * h]), hit = add(sh, [s * -0.03 * h, -(l1 + l2) * 0.72, (l1 + l2) * 0.62]), wide = add(sh, [s * (l1 + l2) * 0.75, (l1 + l2) * 0.4, (l1 + l2) * 0.35]), back = add(sh, [s * 0.10 * h, 0.15 * h, -(l1 + l2) * 0.7]), front = add(sh, [0, 0.0, (l1 + l2) * 0.95]);
     hand = mix(hand, high, wind); hand = mix(hand, hit, down); hand = mix(hand, wide, mend); hand = mix(hand, add(sh, [s * 0.05 * h, -(l1 + l2) * 0.8, 0.12 * h]), kneel * 0.9); if (s < 0) { hand = mix(hand, back, toss); hand = mix(hand, front, tossed); } if (dash) hand = mix(hand, back, dash * 0.7);
     const [el, hd] = bend(sh, hand, l1, l2, [s * 0.7, -0.5, -0.6]), palm = [s * -0.2, 0.2, 1]; put(s > 0 ? B.uarmL : B.uarmR, f(J.shoulder), f(J.elbow), [0, 0, 1], sh, el, [s * 0.2, 0.1, 1]); put(s > 0 ? B.farmL : B.farmR, f(J.elbow), f(J.hand), [0, 0, 1], el, hd, add(palm, dir, ready)); arms.push(hd);
