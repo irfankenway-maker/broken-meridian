@@ -1,10 +1,11 @@
 // Draws the piece of the ring: ground, ruins, grass, rubble, islands beyond the edge and the rain that never finished falling.
 import * as THREE from 'three';
+import { named } from '../files.js';
 import { U, SUN, SKY, FOG, SHADE, share } from './light.js';
 import { pack, paint } from './metal.js';
 import { X0, Z0, NX, NZ, PLACES, edge, fbm2 } from '../sim/land.js';
 import { dice, smooth, clamp } from '../rng.js';
-const tex = (url, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t); }, undefined, no));
+const tex = (url, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load('/' + named(url.slice(1)), (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t); }, undefined, no));
 export class LandView {
   static async load(land, url) { const [P, ...T] = await Promise.all([pack(url + 'land'), ...['moss', 'rock', 'soil'].flatMap((n) => [tex(`${url}${n}_d.webp`, true), tex(`${url}${n}_n.webp`, false)])]); return new LandView(land, P, T); }
   constructor(land, P, T) {
@@ -16,7 +17,7 @@ export class LandView {
       share(sh); Object.assign(sh.uniforms, t); sh.vertexShader = (o.earth ? 'attribute vec2 way; varying vec2 vW;' : '') + 'varying vec3 vN2;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.earth ? 'vW = way; vN2 = normal;' : 'vN2 = normalize(mat3(instanceMatrix) * normal);'}`);
       sh.fragmentShader = (o.earth ? 'varying vec2 vW;' : '') + 'varying vec3 vN2; uniform sampler2D tmd, tmn, trd, trn, tsd, tsn;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `vec3 wp = vHaze, gn = normalize(vN2); float big = n3(wp * .11), mid = n3(wp * .55 + 9.), L = length(cameraPosition - wp);
-          vec2 a = wp.zy * .16, b = wp.xy * .16; float kx = smoothstep(.35, .65, abs(gn.x) / (abs(gn.x) + abs(gn.z) + .001)); vec3 rc = mix(texture2D(trd, b).rgb, texture2D(trd, a).rgb, kx), rm = mix(texture2D(trn, b).rgb, texture2D(trn, a).rgb, kx) * 2. - 1.; rc *= mix(.7, 1.25, n3(wp * vec3(.05, .5, .05)));
+          vec2 a = wp.zy * .16, b = wp.xy * .16; float kx = smoothstep(.35, .65, abs(gn.x) / (abs(gn.x) + abs(gn.z) + .001)); vec3 rc = mix(texture2D(trd, b).rgb, texture2D(trd, a).rgb, kx), rm = mix(texture2D(trn, b).rgb, texture2D(trn, a).rgb, kx) * 2. - 1.; { vec2 far = kx > .5 ? wp.zy : wp.xy; vec3 r2 = texture2D(trd, mat2(.88, .47, -.47, .88) * far * .037).rgb; rc = mix(rc, r2 * 1.05, .52) * mix(.72, 1.22, n3(vec3(wp.x * .06, wp.y * .34 + mid * 1.3, wp.z * .06))); rc *= mix(.62, 1., smoothstep(.12, .42, n3(vec3(wp.x * .42, wp.y * .05, wp.z * .42)))); }
           vec2 u = wp.xz * .21, w = wp.xz * .17; vec3 sc = texture2D(tsd, u).rgb, sm = texture2D(tsn, u).rgb * 2. - 1., mc = texture2D(tmd, w).rgb, mm = texture2D(tmn, w).rgb * 2. - 1.;
           rc = mix(vec3(dot(rc, vec3(.33))), rc, .55) * vec3(.74, .78, .84); sc = sc * vec3(.86, .82, .80); mc = mix(vec3(dot(mc, vec3(.33))), mc, .7) * mix(vec3(.95, .84, .48), vec3(.62, .80, .56), big) * 1.15;
           float up = ${o.earth ? 'smoothstep(.80, .93, gn.y + (mid - .5) * .10)' : 'smoothstep(.62, .92, gn.y + (mid - .5) * .3) * .85'}; float ms = smoothstep(.36, .60, big * .55 + mid * .45 + ${o.earth ? 'clamp(vW.x * .035, -.18, .2)' : '.1'});

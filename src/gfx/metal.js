@@ -1,5 +1,6 @@
 // Loads the models made in tools/ and paints them: one material for guns, gauntlets and ruins, with a small colour table for each.
 import * as THREE from 'three';
+import { named } from '../files.js';
 import { share } from './light.js';
 export const PART = { SHELL: 0, TRIM: 1, DARK: 2, STEEL: 3, GRIP: 4, GLOW: 5, LENS: 6, BRASS: 7 };
 export function unpack(head, buf, flip = false) {
@@ -10,7 +11,7 @@ export function unpack(head, buf, flip = false) {
   const L = I.length, J = I.slice(); let a = 0; for (const last of [false, true]) for (let i = 0; i < L; i += 3) if ((mat[J[i] * 4] === 6) === last) { I[a] = J[i]; I[a + 1] = J[i + 1]; I[a + 2] = J[i + 2]; a += 3; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('mat', new THREE.BufferAttribute(mat, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
-export async function pack(name) { const [head, buf] = await Promise.all([fetch(`${name}.json`).then((r) => r.json()), fetch(`${name}.bin`).then((r) => r.arrayBuffer())]); return { head, buf, get: (k, flip) => unpack(head[k], buf, flip) }; }
+export async function pack(name) { const [head, buf] = await Promise.all([fetch('/' + named(`${name}.json`.slice(1))).then((r) => r.json()), fetch('/' + named(`${name}.bin`.slice(1))).then((r) => r.arrayBuffer())]); return { head, buf, get: (k, flip) => unpack(head[k], buf, flip) }; }
 // Colour, then how rough, for each of the eight kinds of surface.
 export const PAINT = { shell: [0.62, 0.595, 0.54], trim: [0.72, 0.30, 0.10], dark: [0.045, 0.05, 0.056], steel: [0.42, 0.44, 0.46], grip: [0.028, 0.03, 0.033], glow: [0.25, 1.0, 0.92], lens: [0.02, 0.05, 0.06], brass: [0.78, 0.50, 0.20] };
 const ORDER = ['shell', 'trim', 'dark', 'steel', 'grip', 'glow', 'lens', 'brass'], ROUGH = [0.42, 0.46, 0.5, 0.3, 0.84, 0.5, 0.04, 0.32], METAL = [0.04, 0.1, 0.7, 1, 0, 0, 0.2, 1];

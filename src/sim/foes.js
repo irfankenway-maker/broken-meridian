@@ -47,7 +47,7 @@ function shooter(dt, d, near, far, rounds, gap, rest) {
   if (!this.goal || this.think < 0) { this.goal = this.spot(near, far); this.path = null; this.think = w.r.range(2.4, 4.8); }
   const there = this.follow(this.goal, K.speed * fast * (this.burst > 0 ? 0.35 : 1), dt); if (there) this.strafe(K.speed * 0.32 * Math.sin(this.age * 0.8 + this.id)); if (!this.sees && this.seen > 0.8) this.turn = Math.hypot(this.vx, this.vz) > 0.5 ? Math.atan2(this.vx, this.vz) : this.turn;
   if (this.burst > 0) { this.next -= dt; if (this.next <= 0) { this.next = gap; this.burst--; const h = this.hand(); w.bolt(this, h, { speed: 29, dmg: 11, spread: 0.02 }); this.kick = 1; if (!this.burst) { w.release(this); this.wait = rest * w.r.range(0.8, 1.35) / fast; if (w.r() < 0.45) this.think = 0; } } }
-  else if (this.wait < 0 && this.sees && d < 42 && w.take(this)) { this.burst = rounds; this.next = 0.42; w.say('charge', { foe: this, t: 0.42 }); }
+  else if (this.wait < 0 && this.sees && d < 42 && w.take(this)) { this.burst = rounds; this.next = 0.42; w.say('charge', { foe: this, secs: 0.42 }); }
   if (this.shy > this.max * 0.35 && this.act === '') { this.shy = 0; if (w.r() < 0.8) this.dash(); }
 }
 const BRAIN = {
@@ -56,14 +56,14 @@ const BRAIN = {
     const w = this.w, p = w.p; if (this.act === 'dash') { this.want = [this.dx, this.dz]; return; } if (this.act === 'stagger') { w.release(this); this.aim = 0; return; } this.ready += ((this.seen < 3 ? 1 : 0) - this.ready) * ease(5, dt);
     if (this.aim > 0) { this.aim -= dt; const q = [p.x + p.vx * 0.05, p.y + p.eye * 0.8, p.z + p.vz * 0.05]; if (this.aim > 0.28) this.mark = q; if (!this.sees && this.aim > 0.3) { this.lost = (this.lost ?? 0) + dt; if (this.lost > 0.7) { this.aim = 0; this.lost = 0; w.release(this); this.wait = 0.8; this.think = 0; return; } } if (this.aim <= 0) { const h = this.hand(); w.bolt(this, h, { speed: 95, dmg: 44, at: this.mark, kind: 'lance', r: 0.10 }); this.kick = 2.2; w.release(this); this.wait = w.r.range(1.9, 3.2) / w.haste; this.think = 0; this.dash(); } return; }
     if (!this.goal || this.think < 0) { this.goal = this.spot(20, 34); this.path = null; this.think = w.r.range(4, 7); } if (this.follow(this.goal, this.K.speed * w.haste, dt) && !this.sees) this.think = Math.min(this.think, 0.3); if (d < 8 && this.wait > 0.5 && this.act === '') { this.goal = null; this.dash(); }
-    if (this.wait < 0 && this.sees && w.take(this)) { this.aim = 1.25 / w.haste; this.lost = 0; this.mark = [p.x, p.y + p.eye * 0.8, p.z]; w.say('charge', { foe: this, t: this.aim, big: 1 }); }
+    if (this.wait < 0 && this.sees && w.take(this)) { this.aim = 1.25 / w.haste; this.lost = 0; this.mark = [p.x, p.y + p.eye * 0.8, p.z]; w.say('charge', { foe: this, secs: this.aim, big: 1 }); }
     if (this.shy > this.max * 0.4 && this.act === '') { this.shy = 0; this.dash(); }
   },
   warden(dt, d, dx, dz) {
     const w = this.w; this.spin = this.pane > 6 ? 2.6 : 6; if (this.act === 'stagger') { w.release(this); return; } if (this.act === 'bash') { if (this.at > 0.38 && !this.done) { this.done = 1; if (d < 3.2) w.harm(30, this, { x: dx / d * 9, z: dz / d * 9 }); w.say('bash', { foe: this }); } if (this.at > 0.25 && this.at < 0.45) this.want = [dx / d * 9, dz / d * 9]; return; }
     const broke = this.pane < 9; if (d < 2.9 && this.wait < 0.8 && w.r() < dt * 5) { this.play('bash', 1.0); this.wait = 1.6; return; }
     if (this.think < 0 || !this.goal) { this.think = w.r.range(0.9, 1.8); this.goal = this.spot(broke ? 8 : 4.5, broke ? 15 : 8); this.path = null; } if (this.follow(this.goal, this.K.speed * w.haste * (broke ? 1.7 : 1), dt)) this.strafe(0.5 * Math.sin(this.age));
-    if (this.wait < 0 && this.sees && d < 34 && w.take(this)) { this.wait = 2.7 / w.haste; this.shoot = 0.55; w.say('charge', { foe: this, t: 0.55 }); } if (this.shoot > 0) { this.shoot -= dt; if (this.shoot <= 0) { const h = through(this.M, 6, [-this.b.J.hand[0], this.b.J.hand[1], this.b.J.hand[2] + 0.2]); w.bolt(this, h, { speed: 13, dmg: 26, kind: 'orb', r: 0.30, seek: 1.1 }); this.kick = 1; w.release(this); } }
+    if (this.wait < 0 && this.sees && d < 34 && w.take(this)) { this.wait = 2.7 / w.haste; this.shoot = 0.55; w.say('charge', { foe: this, secs: 0.55 }); } if (this.shoot > 0) { this.shoot -= dt; if (this.shoot <= 0) { const h = through(this.M, 6, [-this.b.J.hand[0], this.b.J.hand[1], this.b.J.hand[2] + 0.2]); w.bolt(this, h, { speed: 13, dmg: 26, kind: 'orb', r: 0.30, seek: 1.1 }); this.kick = 1; w.release(this); } }
   },
   splinter(dt, d, dx, dz) {
     const w = this.w, p = w.p; if (this.act === 'coil') { if (this.at > 0.94) { const q = clamp(d / 11.5, 0.32, 0.75), tx = p.x + p.vx * q * 0.45 - this.x, tz = p.z + p.vz * q * 0.45 - this.z; this.vx = tx / q * 1.05; this.vz = tz / q * 1.05; this.vy = 17 * q / 2 + 1.0; this.air = 0.02; this.act = 'leap'; this.at = 0; this.len = 1e9; this.done = 0; this.yaw = Math.atan2(tx, tz); w.say('leap', { foe: this }); } return; }
