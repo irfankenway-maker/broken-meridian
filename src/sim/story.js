@@ -1,7 +1,27 @@
+import { BELLS, LEAD } from './maps/bell.js';
 // Everything that is said, and the story missions it is said in. Voices are made from these lines by tools/voices.py, so change a line here and make the voices again.
 export const WHO = { ilse: ['Ilse Varga', '#9fe6dc'], bo: ['Bo', '#ffc27a'], quill: ['Quill', '#cdbbff'], vael: ['Vael', '#ff8fd0'], held: ['A held voice', '#f2e6c4'], juno: ['Juno', '#a9d4ff'], harrow: ['Harrow', '#b6f0c9'] };
 // id: who says it, and what.
 export const LINES = {
+  // --- The raid: The Last Bell ---
+  r_hail: ['ilse', 'Below that stair hangs the bell that rang the last hour. It never finished the note.'],
+  r_bo: ['bo', 'So we go down there and ask it to be quiet. Politely. With guns.'],
+  r_yard: ['ilse', 'They are pulling on the ropes. Stop them.'],
+  r_bells: ['quill', 'Four small bells. They remember an order. Watch, and then shoot them in the same one.'],
+  r_good: ['quill', 'Yes. That was the order. It wants to know whether you can count further.'],
+  r_open: ['ilse', 'The way down is open. Take what they left, you will need it.'],
+  r_lamp: ['quill', 'I am sending you a light. It walks as long as you walk with it. It is a little shy.'],
+  r_dark: ['bo', "Is something humming down there? Please say it's you."],
+  r_halm: ['ilse', 'Halm holds the last rope. Break him, and the door falls.'],
+  r_see: ['ilse', 'There is the edge. Whatever comes up over it, do not stand still.'],
+  r_toller: ['quill', 'The Toller. When it ends its note, the rest of the ring will fall.'],
+  r_shut: ['quill', 'It is shut, and nothing will hurt it. Ring its own bells back at it, in its own order.'],
+  r_heart: ['ilse', 'Its heart is open. Now!'],
+  r_two: ['bo', "Oh, it felt that! It's angry, so that's good. I think that's good."],
+  r_three: ['quill', 'One more silence, and it ends. It will ring four now.'],
+  r_won: ['ilse', 'The note has stopped. Listen to that. Nothing at all.'],
+  r_won2: ['bo', "Two hundred years of noise, and you turned it off. Drinks are on Ilse!"],
+  r_won3: ['quill', 'I had forgotten what quiet was like. Thank you, salvor.'],
   // --- The Long Fall ---
   f_start: ['ilse', "Pieces of the ring fall into the sun every day. You are standing on one. I have three tethers on you, so please don't get attached to the scenery."],
   f_start2: ['bo', "Clear the piece, find the tear, jump to the next one. Easy! The falling part does itself."],
@@ -152,7 +172,19 @@ export const MISSIONS = [
 ];
 // Which beacon burns after which mission. Bo sees to the one at the Slipway.
 export const BEACONS = { m1: [66, -30], m2: [0, 94], m4: [6, -66] };
-export const mission = (id) => MISSIONS.find((m) => m.id === id);
+// The raid. Unlike a mission it can be done again and again, at any danger.
+export const RAID = { id: 'raid', raid: 1, name: 'The Last Bell', map: 'bell', tale: 'In the hour the ring broke, one bell began to ring and never finished. When it does, the rest of the ring falls. Go down and stop it.', steps: [
+  { do: 'go', at: { x: 6, z: -48, r: 22 }, r: 26, text: 'Go down the Last Stair', lines: ['r_hail', 'r_bo'] },
+  { do: 'fight', at: { x: 6, z: -48, r: 22 }, text: 'Break the hunters in the Rope Yard', lines: ['r_yard'], opens: 1, waves: [{ splinter: 4 }, { prism: 3, lancer: 1 }, { splinter: 5, prism: 1 }, { warden: 1, lancer: 1, prism: 3 }] },
+  { do: 'bells', at: { x: -16, z: -110, r: 23 }, wake: 2, text: 'Shoot the bells in the order in which they ring', lines: ['r_bells'], good: ['r_good'], opens: 2, bells: BELLS.yard, rounds: [2, 3, 4], waves: [{ splinter: 3, prism: 2 }, { lancer: 1, warden: 1, prism: 2 }], bad: { splinter: 2 } },
+  { do: 'chest', at: { x: -15, z: -117, r: 8 }, kind: 'event', wait: 1, text: 'Open the crate', lines: ['r_open'] },
+  { do: 'lead', at: { x: -12, z: -124, r: 9 }, path: LEAD, speed: 1.75, ring: 6, old: 1, keep: 4, every: 2.4, kinds: ['splinter', 'prism', 'splinter', 'lancer', 'prism'], text: 'Walk with the light', lines: ['r_lamp', 'r_dark'] },
+  { do: 'fight', at: { x: 12, z: -178, r: 23 }, text: 'Break the choir in the Dark Nave', waves: [{ prism: 3, splinter: 3 }, { lancer: 2, warden: 1, splinter: 2 }] },
+  { do: 'hunt', at: { x: 12, z: -178, r: 23 }, kind: 'warden', name: 'Halm, Who Holds the Rope', hp: 11, big: 1.7, wake: 6, fury: 1, note: 'Break its pane, or get behind it', note2: 'It is angry now', text: 'Break Halm, Who Holds the Rope', lines: ['r_halm'], opens: 3, adds: { prism: 2, lancer: 1 } },
+  { do: 'chest', at: { x: 11, z: -190, r: 8 }, kind: 'great', wait: 1, text: 'Open the crate' },
+  { do: 'toller', at: { x: 0, z: -252, r: 27 }, stand: [0, -288], rim: [12.5, 8], bells: BELLS.floor, open: 13, keep: 2, every: 5, kinds: ['splinter', 'prism', 'splinter'], text: 'Silence the Toller', lines: ['r_see'], says: ['r_toller', 'r_shut'], heart: 'r_heart', stages: ['r_two', 'r_three'] },
+  { do: 'chest', at: { x: 0, z: -250, r: 8 }, kind: 'raid', wait: 1, text: 'Open the crate', lines: ['r_won', 'r_won2', 'r_won3'] } ] };
+export const mission = (id) => id === 'raid' ? RAID :  MISSIONS.find((m) => m.id === id);
 // Which lines go with what happens in the open harbour. One is picked, never the same twice in a row.
 // The two salvors who come along when you ask them to.
 Object.assign(LINES, {

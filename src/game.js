@@ -5,11 +5,12 @@ import { View } from './gfx/view.js';
 import { crown } from './sim/maps/crown.js';
 import { tide } from './sim/maps/tide.js';
 import { station } from './sim/maps/station.js';
+import { bell } from './sim/maps/bell.js';
 import { piece, whole } from './sim/maps/fall.js';
 import { boss } from './sim/fall.js';
 import { prof } from './save.js';
 
-export const MAPS = { crown, tide, station };
+export const MAPS = { crown, tide, station, bell };
 export class Game {
   constructor(canvas, level) { this.view = new View(canvas, level); this.w = null; this.said = []; this.ears = []; this.lands = {}; }
   map(id) { return typeof id !== 'string' ? id : (this.lands[id] ??= new Land(MAPS[id])); }
