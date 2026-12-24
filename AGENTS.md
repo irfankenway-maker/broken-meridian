@@ -14,6 +14,12 @@ A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.
 - `src/hud.js` (what you see while playing), `src/ui.js` (pages), `src/ui.css`, `src/gear.js` (what you own), `src/save.js`, `src/input.js`, `src/binds.js`, `src/pad.js`, `src/thumbs.js`, `src/sound.js`, `src/pace.js` (frame limit), `src/update.js` (update notice), `src/main.js` (starts everything).
 - `tools/`: makes the models (Blender as a Python module), surfaces and sounds in `public/`. `python3 tools/guns_sound.py RECORDINGS public/audio/guns`, `tools/sounds.py`, `tools/music.py` (run them inside `tools/`).
 
+## How a shot feels
+- `HOLD` in `src/gfx/fp.js`: how far each gun jumps (centimetres back, degrees up), its flash, how fast it settles. `BLOW` in `src/gfx/view.js`: shake, nod, lean and push of the camera; the Screen shake setting turns all of it down. `kick` in `src/sim/arms.js`: the climb you have to hold down; shots always land where the sight points.
+- `SHOVE` and `HURL` in `src/sim/world.js`: what a shot does to the body it hits. `BREAK` in `src/gfx/stage.js`: a kill is the shot, a blink in which the glass stands white and cracked, then the break. `world.halt()` holds only the hunters, never you.
+- After any change film a gun picture by picture with a hunter behind the sight, aimed and from the hip, also at 780x360. A gun once blocked its own sight and nobody noticed.
+- Guns go through a gentle limiter in `src/sound.js`. More echo or a lower threshold flattens the shots into a hum.
+
 ## Rules that must stay true
 - No flat pictures moving around: finds, guns, hunters and effects are real models.
 - Menus stand still and are easy to read. Things move when they arrive or when you press them.
@@ -22,8 +28,14 @@ A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.
 - Big files carry a print of their contents in their built name (`named()` in `src/files.js`), so an update never mixes old models with new code.
 - About 1.1 to 1.7 million triangles and 160 draws per picture. Keep it there: the phone has to stay smooth.
 
+## Steam Deck
+- `desktop/` wraps the built game in Electron as one file that updates itself from the latest GitHub release and puts its own pictures into the Steam library. `cd desktop && npm ci && npm run build` makes `desktop/out/Broken-Meridian-SteamDeck.AppImage`.
+- `node scripts/deck.mjs FILE FOLDER` opens that file on a made-up screen and plays with a made-up controller and Steam folder; with `BM_FEED` it also checks an update from start to restart.
+- `node scripts/steam.mjs [name] [size]` draws the Steam pictures from the game itself (scenes in `scripts/steam.json`).
+- Publishing a GitHub release with the tag `vX.Y.Z` builds the file and attaches it (`.github/workflows/steam-deck.yml`).
+
 ## Releasing
-Raise `version` in `package.json` and `package-lock.json`, or running games will not notice the update. Before going live, a picky critic plays the build and what it finds gets fixed. Pushing to `main` puts it online.
+Raise `version` in `package.json`, `package-lock.json`, `desktop/package.json` and `desktop/package-lock.json`, or running games will not notice the update. Before going live, a picky critic plays the build and what it finds gets fixed. Pushing to `main` puts it online.
 
 ## Credits
 Gun recordings: Free Firearm Sound Library (CC0) by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney. Ground surfaces: see `tools/tex.py`. Fonts: Saira (OFL). Everything else is made by the code in `tools/`.

@@ -71,7 +71,7 @@ game.hear((said, w) => {
   for (const s of said) {
     if (s.t === 'got') { w.finds.push(s.item); const gone = gear.keep(P, s.item); if (gear.versus(s.item, P.worn) > 0) hud.tip('wear', input.dev === 'touch' ? 'That is better than what you wear. Tap the card to put it on.' : 'That is better than what you wear. {wear} puts it on right away.', 8); if (gone) hud.notice('Bag full: the poorest find became glass'); store(); }
     else if (s.t === 'won') { const D = w.danger, t = w.score.time, best = !P.best[D] || t < P.best[D]; if (best) P.best[D] = t; P.wins++; P.top = Math.max(P.top, D + 1); P.kills += w.score.kills; ui.result = { w, best, finds: w.finds }; won = 0.001; store(true); }
-    else if (s.t === 'shot') rumble(...({ grebe: [1, 0.8, 130], heron: [1, 0.7, 130], bittern: [0.9, 0.6, 100], magpie: [0.16, 0.34, 34] }[s.gun.base] ?? [0.26, 0.42, 48])); else if (s.t === 'hurt') rumble(0.55, 0.4, 110); else if (s.t === 'shatter') rumble(s.clean ? 0.7 : 0.45, 0.8, s.boss ? 500 : 95); else if (s.t === 'slam') rumble(0.8, 0.4, 200); else if (s.t === 'stop' || s.t === 'resume') rumble(0.6, 0.6, 180); else if (s.t === 'got' && s.item.r > 2) rumble(0.4, 0.8, 300);
+    else if (s.t === 'shot') rumble(...({ grebe: [1, 0.8, 130], heron: [1, 0.7, 130], bittern: [0.9, 0.6, 100], magpie: [0.16, 0.34, 34] }[s.gun.base] ?? [0.26, 0.42, 48])); else if (s.t === 'hurt') rumble(0.55, 0.4, 110); else if (s.t === 'shatter') setTimeout(() => rumble(s.clean || s.boss ? 1 : 0.6, 1, s.boss ? 600 : 150, true), s.boss ? 200 : 65); else if (s.t === 'slam') rumble(0.8, 0.4, 200); else if (s.t === 'stop' || s.t === 'resume') rumble(0.6, 0.6, 180); else if (s.t === 'got' && s.item.r > 2) rumble(0.4, 0.8, 300);
   }
 });
 
@@ -88,10 +88,10 @@ function frame(t) {
 function step(dt, ms = dt * 1000) {
   const w = game.w; if (S.fps && ms < 1000) { fpsT += ms; if (++fpsN >= 30) { fps.textContent = Math.round(1000 * fpsN / fpsT); fpsT = fpsN = 0; } } else if (!S.fps && fps.textContent) fps.textContent = '';
   if (mode === 'play') {
-    const I = input.read(dt, w); if (mode !== 'play') return; game.step(w.p.stop > 0 ? dt : game.view.pass(dt), I); hud.update(dt, w, input); if (ms < 200) watch(ms); game.show(dt, [input.dx, input.dy]); sound.update(dt, w);
+    const I = input.read(dt, w); if (mode !== 'play') return; input.ease(w.p, I); game.step(dt, I); if (ms < 200) watch(ms); game.show(dt, [input.dx, input.dy]); hud.update(dt, w, input); sound.update(dt, w);
     if (won) { const c = w.chests.find((q) => q.kind === 'crown'); if (c?.open) { won += dt; if (won > 3.4) w.call(); if (won > 4.6 && !w.drops.length && !c.give?.length) { stop(); ui.go('end'); } } }
   } else if (mode === 'bench') {
-    const b = bench, i = b.bot.input(dt); game.step(dt, i); hud.update(dt, w, input); game.show(dt, [i.yaw - b.last[0], i.pitch - b.last[1]]); b.last = [i.yaw, i.pitch]; w.p.hp = w.p.maxHp; if (ms < 1000) b.n.push(ms); b.t += dt; if (b.t > 15) tested();
+    const b = bench, i = b.bot.input(dt); game.step(dt, i); game.show(dt, [i.yaw - b.last[0], i.pitch - b.last[1]]); hud.update(dt, w, input); b.last = [i.yaw, i.pitch]; w.p.hp = w.p.maxHp; if (ms < 1000) b.n.push(ms); b.t += dt; if (b.t > 15) tested();
   } else {
     ui.pads(dt); sound.update(dt, null); if (ui.now === 'gear' && shelf?.rect) shelf.draw(dt, app.colour);
     else if (mode === 'title' && (ui.stack[0] === 'title' && ui.now !== 'set')) { if ((idle = (idle + 1) % 9) === 0) shelf.warm([...Object.values(prof().worn), ...prof().bag].filter(Boolean)); for (const f of w.foes) { f.age += dt; f.set(); } game.view.camera(w, 0); game.view.update(dt, w, [0, 0]); game.view.paint(undefined, false); } else if (dirty) { dirty = false; if (mode === 'pause') game.show(0); }

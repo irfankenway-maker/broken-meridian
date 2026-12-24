@@ -19,7 +19,7 @@ export class Foe {
   play(act, len) { this.act = act; this.at = 0; this.len = len; this.done = 0; }
   step(real) {
     const w = this.w, p = w.p, K = this.K; if (this.form > 0) { this.form -= real * w.flow; this.set(); return; } const drag = this.daze > 0 ? 0.35 : 1; this.daze = Math.max(0, this.daze - real * w.flow); this.slow = w.flow * w.dragAt(this.x, this.y + 1, this.z) * drag; const dt = real * this.slow; this.flash = Math.max(0, this.flash - real * 7); if (dt <= 0) return;
-    this.age += dt; this.hurt = Math.max(0, this.hurt - dt * 4.2); this.kick = Math.max(0, this.kick - dt * 6); if (this.act) { this.at += dt / this.len; if (this.at >= 1) { this.act = ''; this.at = 0; } }
+    this.age += dt; this.hurt = Math.max(0, this.hurt - dt * (K.boss ? 3.5 : 8)); this.kick = Math.max(0, this.kick - dt * 6); if (this.act) { this.at += dt / this.len; if (this.at >= 1) { this.act = ''; this.at = 0; } }
     const dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz); this.d = d; this.think -= dt; this.wait -= dt; if ((this.look = (this.look ?? 0) - dt) < 0) { this.look = 0.18 + w.r() * 0.1; this.sees = p.alive && w.land.sees(this.x, this.y + K.eye, this.z, p.x, p.y + p.eye - 0.1, p.z); if (this.sees) this.seen = 0; } this.seen += dt;
     this.want = [0, 0]; this.turn = Math.atan2(dx, dz); BRAIN[this.kind].call(this, dt, d, dx, dz); this.go(dt);
     this.yaw += clamp(wrap(this.turn - this.yaw), -1, 1) * ease(this.spin ?? 7, dt) * (this.act === 'leap' ? 0 : 1); const ty = p.y + p.eye * 0.75 - (this.y + K.eye); this.pitch += (Math.atan2(ty, Math.max(d, 1)) - this.pitch) * ease(8, dt); this.set();

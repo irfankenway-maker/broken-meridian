@@ -21,12 +21,12 @@ const throwBack = (s, top) => { const go = Math.max(top * 0.45, top - s.x * 0.4)
 const span = (a, b, c, d, t) => smooth(a, b, t) * (1 - smooth(c, d, t));
 // How each gun sits, kicks and loads. kick: how far it jumps back (cm) and up (degrees) when fired from the hip. big: the size of its flash. set: how quickly it settles again.
 const HOLD = {
-  tern: { at: [0.122, -0.148, -0.335], sight: 0.150, kick: [4.2, 4.0], big: 1.25, set: 1000, load: 'mag', racks: true },
-  magpie: { at: [0.112, -0.135, -0.30], sight: 0.150, kick: [2.8, 3.0], big: 1.0, set: 1500, load: 'top', racks: false },
+  tern: { at: [0.122, -0.148, -0.335], sight: 0.150, kick: [5.5, 5.5], big: 1.25, set: 1000, load: 'mag', racks: true },
+  magpie: { at: [0.112, -0.135, -0.30], sight: 0.150, kick: [3.6, 4.0], big: 1.0, set: 1500, load: 'top', racks: false },
   bittern: { at: [0.100, -0.125, -0.36], sight: 0.300, kick: [6.2, 15], big: 1.55, set: 460, load: 'wheel' },
   grebe: { at: [0.122, -0.148, -0.33], sight: 0.400, kick: [8.6, 11], big: 1.8, set: 340, load: 'shells', pump: true },
   heron: { at: [0.128, -0.155, -0.31], sight: 0.120, kick: [8.0, 9.5], big: 1.7, set: 330, load: 'mag', racks: true, cycle: true },
-  echo: { at: [0.122, -0.145, -0.335], sight: 0.150, kick: [4.4, 4.2], big: 1.35, set: 850, load: 'mag', racks: true },
+  echo: { at: [0.122, -0.145, -0.335], sight: 0.150, kick: [5.8, 5.8], big: 1.35, set: 850, load: 'mag', racks: true },
 };
 const LEFT = { off: V3(-0.035, -0.035, 0.055), q: Qe(0.35, -0.75, Math.PI - 0.25), elbow: V3(-0.34, -0.46, -0.02) };
 const LEFT_PISTOL = { off: V3(-0.042, -0.062, 0.050), q: Qe(-0.25, -0.35, Math.PI / 2 + 0.25, 'ZXY'), elbow: V3(-0.30, -0.50, 0.1) };
@@ -93,13 +93,14 @@ export class FP {
   }
   // Keeps only the paintwork of guns that are still being carried.
   tidy(keep) { for (const [id, g] of this.models) if (!keep.has(id) && g !== this.shown) { g.mat.dispose(); this.models.delete(id); } }
+  reset() { for (const s of [this.back, this.up, this.roll, this.side, this.lagX, this.lagY, this.dip, this.lean]) s.x = s.v = 0; this.shot = this.pump = 9; this.load = this.cast = null; this.down = 0; }
   hear(said, w) {
     for (const s of said) {
       const H = HOLD[this.base] ?? HOLD.tern;
       if (s.t === 'shot') {
-        this.shots++; this.shot = 0; this.pump = 0; const a = w.p.ads, k = H.kick, hard = lerp(1, 0.72, a), side = (this.shots % 2 ? 1 : -1) * (0.55 + Math.random() * 0.6);
+        this.shots++; this.shot = 0; this.pump = 0; const a = w.p.ads, k = H.kick, hard = lerp(1, 0.72, a), side = (Math.random() < 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.75), most = 0.8 + Math.random() * 0.4; // no two shots are thrown alike
         // Most of the jump is there in the very first picture after the shot; the spring carries it a little further and then sets the gun back down.
-        this.back.k = H.set; this.back.c = 1.4 * Math.sqrt(H.set); this.up.k = H.set * 0.7; this.up.c = 1.25 * Math.sqrt(this.up.k); throwBack(this.back, k[0] * 0.01 * hard); throwBack(this.up, k[1] * DEG * lerp(1, 0.6, a)); this.roll.v += side * 0.36 * Math.sqrt(k[1]) * hard; this.side.v += side * 0.055 * Math.sqrt(k[0]) * hard;
+        this.back.k = H.set; this.back.c = 1.4 * Math.sqrt(H.set); this.up.k = H.set * 0.7; this.up.c = 1.25 * Math.sqrt(this.up.k); throwBack(this.back, k[0] * 0.01 * hard * most); throwBack(this.up, k[1] * DEG * lerp(1, 0.75, a) * most); this.roll.v += side * 0.36 * Math.sqrt(k[1]) * hard; this.side.v += side * 0.055 * Math.sqrt(k[0]) * hard;
         this.fm.forEach((m) => { m.uniforms.uSeed.value = Math.random() * 50; }); if (this.shown?.at.port && !H.pump && !H.cycle && H.load !== 'wheel') this.eject();
         if (H.load === 'wheel') this.spin -= Math.PI / 3;
       } else if (s.t === 'reload') this.load = { t: 0, len: s.len };

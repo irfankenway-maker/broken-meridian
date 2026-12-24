@@ -34,6 +34,8 @@ export class Input {
     if (DECK) { window.deck.lock?.(); return; }
     try { this.c.requestPointerLock({ unadjustedMovement: true })?.catch?.(() => { try { this.c.requestPointerLock()?.catch?.(() => {}); } catch { /* not allowed now */ } }); } catch { /* not supported */ }
   }
+  // Pulling down against the kick of a gun first takes the kick away, so that you don't end up below the target once the gun has settled.
+  ease(p, I) { if (this.dy <= 0 || p.kp <= 0) return; const take = Math.min(p.kp * Math.PI / 180, this.dy); p.kp -= take * 180 / Math.PI; this.pitch += take; I.pitch = this.pitch; }
   start(yaw) { this.yaw = yaw; this.pitch = 0; this.clear(); }
   clear() { this.held.clear(); this.taps.clear(); this.touchFire = this.aimOn = this.crouched = this.run = false; this.mouse = [0, 0]; this.move = [0, 0]; this.stickAt = this.eye = null; this.after = 0; this.thumb?.(0, 0, false); }
 
