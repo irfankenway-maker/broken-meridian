@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, renameSync, statSync } from 'node:fs';
 const VERSION = process.env.BM_VERSION || JSON.parse(readFileSync('package.json', 'utf8')).version;
 // Writes sw.js. The program itself is kept per version; the big models, surfaces and sounds have a print of their contents in their names, so an update downloads only the ones that changed and never mixes old with new.
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(d + '/' + f).isDirectory() ? walk(d + '/' + f) : [d + '/' + f]));
-const NAMES = Object.fromEntries(['public/data', 'public/audio'].flatMap(walk).sort().map((f) => [f.slice(7), f.slice(7).replace(/(\.[a-z0-9]+)$/, `.${createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 8)}$1`)]));
+const NAMES = Object.fromEntries(['public/data', 'public/audio', 'public/art'].flatMap(walk).sort().map((f) => [f.slice(7), f.slice(7).replace(/(\.[a-z0-9]+)$/, `.${createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 8)}$1`)]));
 const sw = () => ({
   name: 'sw', apply: 'build', closeBundle() { for (const [a, b] of Object.entries(NAMES)) renameSync('dist/' + a, 'dist/' + b); }, generateBundle(_, bundle) {
     const keep = Object.values(NAMES).map((f) => '/' + f), files = Object.keys(bundle).filter((f) => !f.endsWith('.woff') && f !== 'index.html').map((f) => '/' + f).concat('/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'), h = createHash('sha1').update(VERSION); for (const f of Object.values(bundle)) h.update(f.code ?? f.source ?? '');
@@ -15,7 +15,7 @@ self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F
 self.addEventListener('activate',e=>e.waitUntil(old().catch(()=>{}).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||u.pathname==='/version.json')return;
  if(r.mode==='navigate'){e.respondWith(fetch(r).then(x=>{if(x.ok&&!x.redirected){const y=x.clone();caches.open(C).then(c=>c.put('/',y));}return x;}).catch(()=>caches.match('/',{ignoreVary:true})));return;}
- if(/^\\/(data|audio)\\//.test(u.pathname)){e.respondWith(caches.open(D).then(c=>c.match(u.pathname,{ignoreVary:true}).then(m=>m||fetch(r).then(x=>{if(x.status===200){const y=x.clone();e.waitUntil(c.put(u.pathname,y).catch(()=>{}));}return x;}))));return;}
+ if(/^\\/(data|audio|art)\\//.test(u.pathname)){e.respondWith(caches.open(D).then(c=>c.match(u.pathname,{ignoreVary:true}).then(m=>m||fetch(r).then(x=>{if(x.status===200){const y=x.clone();e.waitUntil(c.put(u.pathname,y).catch(()=>{}));}return x;}))));return;}
  e.respondWith(caches.match(r,{ignoreVary:true}).then(m=>m||fetch(r)));});` });
   },
 });

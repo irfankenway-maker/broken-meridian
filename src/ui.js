@@ -11,8 +11,10 @@ import * as gear from './gear.js';
 import { MISSIONS, LINES } from './sim/story.js';
 import { arrow } from './hud.js';
 import { clamp } from './rng.js';
+import { named } from './files.js';
 
 const LOGO = '<div class="logo" role="heading" aria-level="1" aria-label="Broken Meridian"><span class="a">BROKEN</span><span class="b" aria-hidden="true"><span>MERIDIAN</span><span>MERIDIAN</span></span></div>';
+const art = (n) => '/' + named(`art/${n}.webp`);
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const SLOTS = [['a', 'First gun'], ['b', 'Second gun'], ['helm', 'Helm'], ['arms', 'Gauntlets'], ['chest', 'Coat'], ['legs', 'Greaves']];
 
@@ -47,10 +49,10 @@ export class Ui {
     const P = prof(), d = P.danger, T = gear.twistOf(P, d), pw = gear.shown(P.worn), want = gear.wanted(d), M = MISSIONS.find((m) => !P.story.includes(m.id)), old = MISSIONS.filter((m) => P.story.includes(m.id)), n = P.moments.length, there = this.app.at?.();
     const card = (v, pic, head, name, text, foot, first) => `<button class="spot" data-do="go" data-v="${v}" ${first ? 'data-first' : ''}><img alt="" src="${pic}"><span class="h">${head}</span><b>${name}</b><p>${text}</p><small>${foot}</small></button>`, need = (l) => (pw + 1 >= l ? `Power ${pw} is enough` : `Made for power ${l}, you have ${pw}`);
     return `<h2>Where to?</h2><button class="btn close" data-do="back" aria-label="Back">${icon('back')}</button><div class="spots grow">
-      ${M ? card('story', `/art/${M.id}.webp`, `Story ${MISSIONS.indexOf(M) + 1} of ${MISSIONS.length}`, M.name, M.tale, need(M.level), 1) : `<div class="spot told"><img alt="" src="/art/m4.webp"><span class="h">Story</span><b>All told, for now</b><p>Every mission is done. What came after the hour is still out there, and so is the rest of the ring.</p></div>`}
-      ${card('tide', '/art/tide.webp', 'Open harbour', 'The Held Tide', 'Roam. Something happens every minute, crates lie hidden, and voices hang in the air.', `${n} of 8 moments found`, !M)}
-      ${card('crown', '/art/m3.webp', 'The climb', 'The Crown', 'Four fights and the Glazier. Win it to open the next danger.', P.best[d] ? `Best time ${clock(P.best[d])}` : `Danger ${d} is not won yet`)}
-      ${there === 'station' ? '' : card('station', '/art/station.webp', 'Home', 'Tether Station', 'Ilse knows where to go. Bo looks after your guns. Quill keeps what you find.', 'Nobody shoots at you here')}</div>
+      ${M ? card('story', art(M.id), `Story ${MISSIONS.indexOf(M) + 1} of ${MISSIONS.length}`, M.name, M.tale, need(M.level), 1) : `<div class="spot told"><img alt="" src="${art('m4')}"><span class="h">Story</span><b>All told, for now</b><p>Every mission is done. What came after the hour is still out there, and so is the rest of the ring.</p></div>`}
+      ${card('tide', art('tide'), 'Open harbour', 'The Held Tide', 'Roam. Something happens every minute, crates lie hidden, and voices hang in the air.', `${n} of 8 moments found`, !M)}
+      ${card('crown', art('m3'), 'The climb', 'The Crown', 'Four fights and the Glazier. Win it to open the next danger.', P.best[d] ? `Best time ${clock(P.best[d])}` : `Danger ${d} is not won yet`)}
+      ${there === 'station' ? '' : card('station', art('station'), 'Home', 'Tether Station', 'Ilse knows where to go. Bo looks after your guns. Quill keeps what you find.', 'Nobody shoots at you here')}</div>
       <div class="low grow">${this.steps(d, T)}<p>${want > pw + 1 ? `Made for power ${want}, you have ${pw}` : `Power ${pw} is enough`}<small>For the harbour and the Crown</small></p>${old.length ? `<div class="replay"><span>Play again</span>${old.map((m) => `<button class="btn" data-do="go" data-v="${m.id}">${m.name}</button>`).join('')}</div>` : ''}</div>`;
   }
   // --- Quill's shelf: the moments you found ---

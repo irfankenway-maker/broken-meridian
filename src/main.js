@@ -12,6 +12,7 @@ import { icon } from './icons.js';
 import { rumble, mute } from './pad.js';
 import { place, near } from './thumbs.js';
 import { save, prof, store } from './save.js';
+import { gather } from './files.js';
 import { upd, watchUpdates } from './update.js';
 import { TWISTS } from './sim/world.js';
 import { Zone } from './sim/zone.js';
@@ -73,7 +74,7 @@ async function update() { if (window.deck?.update) { window.deck.update(); retur
 near(touchE, () => ui.now === 'move', (b) => { ui.mb = b; ui.draw(); }); const wasBack = ui.back.bind(ui); ui.back = () => { if (ui.now === 'move') moving(false); wasBack(); };
 
 // The quiet land behind the title, with a hunter standing in it.
-const BACK = { station: { x: -0.5, z: 0.4, yaw: -0.16, pitch: 0.075, foes: [] }, crown: { x: 8.5, z: -31, yaw: 0.16, pitch: 0.07, foes: [['prism', 10.1, -34.4, 0.5], ['lancer', 13.9, -39.5, 0.15], ['splinter', 7.6, -38.5, 0.3]] }, tide: { x: 12, z: 58, yaw: 0.10, pitch: 0.16, foes: [['prism', 13.6, 54.6, 0.5], ['lancer', 17.4, 49.5, 0.15], ['splinter', 10.7, 50.5, 0.3]] } };
+const BACK = { station: { x: -0.5, z: 0.4, yaw: -0.16, pitch: 0.075, foes: [] }, crown: { x: 8.5, z: -31, yaw: 0.16, pitch: 0.07, foes: [['prism', 10.1, -34.4, 0.5], ['lancer', 13.9, -39.5, 0.15], ['splinter', 7.6, -38.5, 0.3]] }, tide: { x: 11, z: 60, yaw: 0.22, pitch: 0.13, foes: [['prism', 11.9, 56.2, 0.5], ['lancer', 14.6, 50.5, 0.15], ['splinter', 9.0, 53.4, 0.3]] } };
 function backdrop() { const w = game.fresh({ quiet: true, seed: 5, twist: null, first: {} }), p = w.p, B = BACK[game.land.map.id] ?? BACK.crown; w.quiet = true; p.x = B.x; p.z = B.z; p.y = game.land.floor(p.x, p.z); p.yaw = B.yaw; p.pitch = B.pitch; p.eye = 1.35; for (const [k, x, z, yaw] of B.foes) { const f = new Foe(w, k, x, game.land.floor(x, z), z, {}); f.form = 0; f.wait = 99; f.yaw = Math.atan2(p.x - x, p.z - z) + yaw; w.foes.push(f); } game.view.fade = 1; dirty = true; }
 
 // --- Listening to the fight ---
@@ -124,7 +125,7 @@ function news() { if (upd.ready) hud.notice(`Version ${upd.v} is ready in the me
 
 (async () => {
   ui.loading(0.05); ui.go('load'); requestAnimationFrame(frame); document.fonts?.load?.("700 20px 'Saira Extra Condensed'"); device(); const V = game.view; V.fov = S.fov; V.bright = S.bright; V.shakeK = S.shake;
-  await game.load('/data/', (k, text) => ui.loading(k, text), prof().runs ? 'station' : 'tide'); ui.loading(0.85, 'Your gear'); shelf = await Shelf.load('/data/', V); await sound.load((k) => ui.loading(0.85 + k * 0.13, 'The sounds')); size(); ui.loading(1); home();
+  await game.load('/data/', (k, text) => ui.loading(k, text), prof().runs ? 'station' : 'tide'); ui.loading(0.85, 'Your gear'); shelf = await Shelf.load('/data/', V); await sound.load((k) => ui.loading(0.85 + k * 0.13, 'The sounds')); size(); ui.loading(1); home(); setTimeout(() => gather(() => mode === 'play'), 6000);
   // For tests and pictures: the page can be driven from outside, one step at a time.
   window.bm = { game, ui, hud, talk, go, Zone, input, save, sound, app, clock, step, set hold(v) { S.limit = v ? 0.001 : 60; }, get mode() { return mode; } }; window.ready = 1;
 })().catch((e) => { console.error(e); ui.loading(1, `Something went wrong: ${e.message}. ${AGAIN}`); });
