@@ -57,10 +57,31 @@ for i in range(3):
     e = bang(((('C_25', 'C_28')[j]), i), (('C_39', 'U_15')[j], i), .55, (52, 95, .033, .6), chest=(.42, 300, 82, .055), air=(.12, .10)); t = T(.4); ring = np.sin(2 * np.pi * 311 * t) + .6 * np.sin(2 * np.pi * 466 * t) + .3 * np.sin(2 * np.pi * 622 * t); gun('echo', e, st(flt(ring, 900) * np.exp(-t / .06)) * .4 + power(.4, 1200, 150, .04), .22, .11, .40, 6)
     # The ghost pays the shot back: the same bang, breathed in instead of out, then a soft knock.
     b = flt(e[:int(.16 * SR)][::-1], 1500); z = np.zeros((int(.45 * SR), 2)); put(z, b, 0, .55); put(z, flt(e, 1900)[:int(.28 * SR)], .15, .8); put(z, st(ring * np.exp(-t / .09)), .15, .3); save('ghost', fade(z, .25, .45), .8, 72, 1.6)
+# Air that rushes past: a band of noise that slides from a to b Hz.
+def rush(d, a, b, up, r):
+    t = T(d); x = np.stack([noise(d), noise(d)], 1); y = np.zeros_like(x); n = 10
+    for i in range(n): hz = a * (b / a) ** (i / (n - 1)); w = np.clip(1 - abs(t / d * (n - 1) - i), 0, 1)[:, None]; y += flt(x, (hz * .7, hz * 1.5), 'band') * w
+    return y / abs(y).max() * (np.minimum(1, t / up) * np.exp(-np.maximum(0, t - up) / r))[:, None]
+for i in range(3):
+    j = i % 2
+    # The repeater: the rifle's bang, slower and with far more chest.
+    gun('gannet', bang(((('D_31', 'D_32')[j]), i), (('W_26', 'W_28')[j], i), .55, (46, 95, .034, .7), rate=.80, chest=(.58, 300, 60, .062, 3), air=(.14, .10), want=BIG), power(.3, 1000, 110, .045), .16, .10, .40, 6, hit=.9)
+    # Loud Goodbye: a shotgun in a barrel organ, and glass that falls after it.
+    e = bang(((('O_19', 'O_21')[j]), i), (('O_18', 'O_20')[j], i), 1.2, (38, 90, .06, .82), rate=.76, chest=(.80, 260, 44, .15, 3.6), air=(.34, .30), want=BIG)
+    for k in range(9): d = .10 + .05 * R.random(); t = T(d); hz = 700 + 1500 * R.random(); put(e, st(flt(noise(d), (hz * .8, hz * 1.3), 'band') * np.exp(-t / .018)), .10 + .045 * k + .03 * R.random(), .10, (R.random() - .5) * 1.2)
+    gun('loud', e, power(.5, 480, 60, .12, 1), .18, .26, 1.05, 8, hit=.95)
+for i in range(2):
+    # Launchers: a hollow thump, a kick in the chest, and the round that leaves.
+    e = bang((('O_19', 'O_21')[i], i), (('A_35', 'A_36')[i], i), 1.1, (40, 60, .07, .9), rate=.55, tone=.5, chest=(.9, 190, 42, .16, 3.2), air=(.2, .2), want=(.30, .38, .22, .07, .03)); put(e, rush(.8, 900, 260, .05, .22), .03, .34); gun('skua', e, power(.4, 300, 60, .10), .10, .4, 1.05, 5, hit=.7)
+    e = bang((('O_19', 'O_21')[i], i), (('A_35', 'A_36')[i], i), 1.2, (42, 60, .07, .85), rate=.62, tone=.4, chest=(.8, 200, 46, .15, 3), air=(.2, .2), want=(.30, .40, .22, .06, .02)); put(e, rush(1.0, 300, 1100, .3, .25), .05, .30); t = T(.9); put(e, st((np.sin(2 * np.pi * 174.6 * t) + .6 * np.sin(2 * np.pi * 261.6 * t) + .4 * np.sin(2 * np.pi * 349.2 * t)) * np.minimum(1, t / .02) * np.exp(-t / .22)), .03, .10); gun('rain', e, power(.4, 260, 90, .12), .10, .45, 1.15, 5, hit=.6)
+    # The burst: a crack, a mountain under it, and the cliffs that answer.
+    e = bang((('W_27', 'W_29')[i], i), (('O_18', 'O_20')[i], i), 2.4, (34, 80, .10, 1.0), rate=.46, tone=.9, chest=(1.3, 210, 34, .30, 4), air=(.7, .62), want=(.34, .34, .20, .08, .04)); put(e, roll(2.3, .75, (45, 260)), .05, .5); [put(e, st(flt(noise(.05), (300, 1600), 'band') * np.exp(-T(.05) / .012)), .28 + .11 * k + .06 * R.random(), .10 * .86 ** k, (R.random() - .5) * 1.4) for k in range(10)]; gun('boom', e, power(.5, 220, 40, .2, 1), .14, 1.2, 2.35, 5, hit=.9)
+    e = np.zeros((int(.42 * SR), 2)); put(e, rush(.40, 420, 1500, .30, .05), 0, .8); save('coming', fade(e, .36, .42), .55, 64)
+    e = np.zeros((int(.40 * SR), 2)); put(e, rush(.30, 700, 1700, .06, .08), 0, .6); [put(e, st(flt(noise(.04), (900 + 300 * k, 1700 + 400 * k), 'band') * np.exp(-T(.04) / .010)), .02 + .035 * k, .22, (k % 2 - .5)) for k in range(5)]; save('goodbye', fade(e, .22, .38), .7, 64)
 def steel(k, n, d=.12, hz=700): return fade(squeeze(flt(cut(k, n, d, .002, gap=.35), hz, 'high'), 1.7), d * .5, d)
 def handle(name, k, n, d, at, peak, th=.5, hum=None):  # at: when the loudest knock comes, so that it falls together with the hands
     x = load(k); L = onsets(k, .4, th); i = L[n % len(L)]; a = i - int(at * SR); y = np.pad(x[max(0, a):a + int(d * SR)], ((max(0, -a), 0), (0, 0))); y = y / (abs(y).max(0) + 1e-9); y = squeeze(y, 1.6, 18); y = flt(y * np.clip(T(d)[:len(y)] / .01, 0, 1)[:, None], 90, 'high')
     if hum: t = T(d); put(y, st(np.sin(2 * np.pi * np.cumsum(np.linspace(hum[0], hum[1], len(t))) / SR) * np.exp(-np.maximum(0, t - at) / .06) * (t > at)), 0, hum[2])
     y = .55 * y + .45 * flt(y, 2200); y = flt(y, 5200, 'low', 1); save(name, fade(y, d * .6, d), peak, 64)
 for h in [('magout', 'D_5', 0, .34, .035, .6), ('magin', 'D_4', 0, .34, .1, .8), ('bolt', 'D_13', 0, .3, .055, .85), ('slide', 'X_17', 0, .28, .04, .75), ('dry', 'D_16', 0, .14, .002, .5), ('pump', 'O_4', 0, .28, .07, .8), ('pump', 'O_4', 1, .28, .07, .8), ('pump2', 'O_5', 0, .3, .065, .85), *[('shell', 'O_3', i, .28, .1, .6) for i in range(3)], ('swap', 'D_20', 0, .12, .004, .5)]: handle(*h)
-handle('ready', 'D_20', 0, .22, .01, .5, hum=(180, 360, .5)); report(); pack(OUT)
+handle('rounds', 'D_4', 0, .40, .05, .8); handle('ready', 'D_20', 0, .22, .01, .5, hum=(180, 360, .5)); report(); pack(OUT)

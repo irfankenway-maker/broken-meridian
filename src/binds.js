@@ -7,7 +7,7 @@ export const JOBS = [
   ['fire', 'Fire', B.RT, 'Mouse0'], ['aim', 'Aim', B.LT, 'Mouse2'], ['reload', 'Reload', B.X, 'KeyR'], ['swap', 'Change gun', B.Y, 'KeyX'],
   ['jump', 'Jump. Again in the air for a second jump', B.A, 'Space'], ['crouch', 'Crouch. While sprinting: slide', B.B, 'KeyC'], ['run', 'Sprint', B.L3, 'ShiftLeft'],
   ['dash', 'Skip', B.LB, 'KeyQ'], ['field', 'Slow Field', B.RB, 'KeyE'], ['rewind', 'Rewind', B.R3, 'KeyF'], ['ult', 'Stopped Clock', B.UP, 'KeyV'],
-  ['wear', 'Wear the find on the card', B.DOWN, 'KeyG'], ['gear', 'Open your gear', B.VIEW, 'Tab'],
+  ['heavy', 'Heavy gun', B.RIGHT, 'Digit3'], ['wear', 'Wear the find on the card', B.DOWN, 'KeyG'], ['gear', 'Open your gear', B.VIEW, 'Tab'],
 ];
 const DECK = !!globalThis.window?.deck;
 export const PAD_NAMES = ['A', 'B', 'X', 'Y', ...(DECK ? ['L1', 'R1', 'L2', 'R2'] : ['LB', 'RB', 'LT', 'RT']), 'View', 'Menu', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];
@@ -15,7 +15,9 @@ const WORDS = { Mouse0: 'Left click', Mouse1: 'Wheel click', Mouse2: 'Right clic
 export const keyName = (c) => WORDS[c] ?? c.replace(/^Key|^Digit/, '').replace(/^Arrow/, '').replace(/^Numpad/, 'Num ');
 
 const base = (i) => Object.fromEntries(JOBS.map((j) => [j[0], j[i]]));
-const sane = (q, i, ok) => { const L = base(i); for (const k in L) if (ok(q?.[k])) L[k] = q[k]; const v = Object.values(L); return new Set(v).size === v.length ? L : base(i); };
+// A job that came with an update takes a free button when you already gave its own to something else.
+const SPARE = [[], [], [B.LEFT, B.RIGHT, B.DOWN, B.UP], ['Digit3', 'KeyH', 'KeyB', 'KeyN', 'Digit4']];
+export const sane = (q, i, ok) => { const L = base(i); for (const k in L) if (ok(q?.[k])) L[k] = q[k]; if (q) for (const k in L) if (!(k in q) && Object.keys(L).some((o) => o !== k && L[o] === L[k])) L[k] = SPARE[i].find((v) => !Object.values(L).includes(v)) ?? L[k]; const v = Object.values(L); return new Set(v).size === v.length ? L : base(i); };
 const okPad = (b) => Number.isInteger(b) && b >= 0 && b < 16 && b !== B.MENU, FIXED = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape', 'KeyP', 'Digit1', 'Digit2'], okKey = (c) => typeof c === 'string' && c.length > 0 && !FIXED.includes(c);
 export let map = sane(save.set.pad, 2, okPad), keys = sane(save.set.keys, 3, okKey);
 const give = (m, job, v) => { const other = Object.keys(m).find((k) => m[k] === v), was = m[job], n = { ...m, [job]: v }; if (other && other !== job) n[other] = was; return n; };

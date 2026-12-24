@@ -2,11 +2,10 @@
 import * as THREE from 'three';
 import { pack, paint } from './metal.js';
 import { SUN } from './light.js';
-import { MAKERS, ECHO } from '../sim/arms.js';
+import { MAKERS, GUNS, dyes as colours } from '../sim/arms.js';
 import { ease } from '../rng.js';
 
 const W = 252, H = 140, S = 2, BOX = new THREE.Box3(), V = new THREE.Vector3();
-const colours = (it) => { const M = it.base === 'echo' ? ECHO : MAKERS[it.maker]; return { shell: M.shell, trim: M.trim, glow: M.glow, ...(M.brass ? { brass: M.brass } : it.r >= 2 ? { brass: [0.85, 0.60, 0.25] } : {}) }; };
 export class Shelf {
   static async load(url, view) { return new Shelf(view, await pack(url + 'suit')); }
   constructor(view, suit) {
@@ -23,7 +22,7 @@ export class Shelf {
     else { m = paint(colours(it), { glow: 2, wear: it.r === 0 ? 0.8 : 0.45 }); const q = new THREE.Mesh((this.geo[it.slot] ??= this.suit.get(it.slot)), m); q.frustumCulled = false; g.add(q); }
     m.side = it.slot === 'arms' ? THREE.DoubleSide : THREE.FrontSide; g.updateMatrixWorld(true); BOX.setFromObject(g); const c = BOX.getCenter(new THREE.Vector3()), s = BOX.getSize(V), k = (it.slot === 'gun' ? Math.min(1, 0.70 + 0.38 * s.x) : 1) / Math.max(s.x, s.y * 1.35, s.z * 0.9), o = new THREE.Group(); g.position.sub(c); o.add(g); o.scale.setScalar(k); o.mat = m; return o;
   }
-  key(it) { return it.slot === 'gun' ? `${it.base}${it.base === 'echo' ? '' : it.maker}${it.r >= 2 ? 'b' : it.r ? '' : 'w'}` : `${it.slot}${it.maker}${it.r ? '' : 'w'}`; }
+  key(it) { return it.slot === 'gun' ? `${it.base}${GUNS[it.base].own ? '' : it.maker}${it.r >= 2 ? 'b' : it.r ? '' : 'w'}` : `${it.slot}${it.maker}${it.r ? '' : 'w'}`; }
   // The small picture, drawn once for each look and then kept.
   thumb(it) {
     const key = this.key(it), had = this.kept.get(key); if (had) return had; const r = this.view.r, w = W * S / 2, h = H * S / 2, rt = (this.rt ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })), o = this.build(it), cam = this.cam, pose = it.slot === 'gun' ? [0.10, 0.10] : it.slot === 'arms' ? [0, 0.1] : [2.55, 0.12];
@@ -35,7 +34,7 @@ export class Shelf {
   }
   // Draws one small picture ahead of time, your own finds first, so that neither the gear page nor a pick-up in a fight has to wait for one.
   warm(own) {
-    const L = (this.todo ??= [...own, ...[1, 2, 0].flatMap((r) => MAKERS.flatMap((_, maker) => [...['tern', 'magpie', 'bittern', 'grebe', 'heron'].map((base) => ({ slot: 'gun', base, maker, r })), ...(r > 1 ? [] : ['helm', 'arms', 'chest', 'legs'].map((slot) => ({ slot, maker, r })))])), { slot: 'gun', base: 'echo', maker: 0, r: 4 }]);
+    const L = (this.todo ??= [...own, ...[1, 2, 0].flatMap((r) => MAKERS.flatMap((_, maker) => [...['tern', 'magpie', 'bittern', 'grebe', 'heron', ...(r ? ['skua', 'gannet'] : [])].map((base) => ({ slot: 'gun', base, maker, r })), ...(r > 1 ? [] : ['helm', 'arms', 'chest', 'legs'].map((slot) => ({ slot, maker, r })))])), ...['echo', 'loud', 'rain'].map((base) => ({ slot: 'gun', base, maker: 0, r: 4 }))]);
     while (L.length) { const it = L.shift(); if (!this.kept.has(this.key(it))) { this.thumb(it); return; } }
   }
   // The big one. rect: where it should stand on the screen, in CSS pixels.

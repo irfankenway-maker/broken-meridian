@@ -18,8 +18,8 @@ export const LEVELS = {
 };
 
 // What a shot does to your head: shake, a nod up (degrees), a lean to one side (degrees) and a push outwards (degrees of view). The Screen shake setting turns all of it down.
-const BLOW = { tern: [0.36, 0.60, 0.70, 1.9], magpie: [0.28, 0.38, 0.48, 1.2], bittern: [0.52, 1.1, 1.5, 3.4], grebe: [0.66, 1.7, 1.9, 5.0], heron: [0.58, 1.5, 1.6, 4.2], echo: [0.38, 0.66, 0.78, 2.0] };
-const HEAVY = new Set(['bittern', 'heron']);
+const BLOW = { tern: [0.36, 0.60, 0.70, 1.9], magpie: [0.28, 0.38, 0.48, 1.2], bittern: [0.52, 1.1, 1.5, 3.4], grebe: [0.66, 1.7, 1.9, 5.0], heron: [0.58, 1.5, 1.6, 4.2], echo: [0.38, 0.66, 0.78, 2.0], loud: [0.74, 2.0, 2.1, 5.6], skua: [0.72, 1.7, 1.4, 6.5], rain: [0.72, 1.9, 1.3, 6.5], gannet: [0.46, 0.50, 0.95, 2.4] };
+const HEAVY = new Set(['bittern', 'heron', 'loud']);
 export class View {
   constructor(canvas, level = 'high') {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.r;
@@ -51,6 +51,7 @@ export class View {
       else if (s.t === 'hurt') { this.hurt = Math.min(1, this.hurt + 0.16 + s.dmg / 160); this.shake = Math.min(1, this.shake + 0.15 + s.dmg / 160); const a = Math.atan2(-(s.x - w.p.x), -(s.z - w.p.z)) - w.p.yaw; this.nudge[0] += Math.sin(a) * 2.2; this.nudge[1] += 1.2; }
       else if (s.t === 'shatter') { const d = Math.hypot(s.x - w.p.x, s.z - w.p.z); w.halt(BREAK(s)); this.stage.after(BREAK(s), () => { this.shake = Math.min(1, this.shake + (s.boss ? 0.9 : 0.42 * clamp(1.1 - d / 24))); }); }
       else if (s.t === 'hit') { if (s.ember && HEAVY.has(s.src)) w.halt(0.035); }
+      else if (s.t === 'boom') { const d = Math.hypot(s.x - w.p.x, s.z - w.p.z); w.halt(0.045); this.shake = Math.min(1, this.shake + 0.95 * clamp(1.25 - d / 34)); this.blow.wide.v += 90 * clamp(1.1 - d / 22); }
       else if (s.t === 'slam') this.shake = Math.min(1, this.shake + 0.8 * clamp(1.2 - Math.hypot(s.x - w.p.x, s.z - w.p.z) / 30));
       else if (s.t === 'landed') { if (s.d.item.r > 3) { this.hush = 1; this.shake = Math.min(1, this.shake + 0.35); } } else if (s.t === 'tread') this.shake = Math.min(1, this.shake + (s.hard ? 0.34 : 0.17) * clamp(1.1 - Math.hypot(s.foe.x - w.p.x, s.foe.z - w.p.z) / 26));
       else if (s.t === 'pulled') { this.fade = 0; this.pulse = 1; }
