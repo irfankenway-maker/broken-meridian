@@ -1,7 +1,7 @@
 // Opens the real page like a player and takes a picture after each step: node scripts/shots.mjs OUT "js;;js" [W H] [touch|deck|keys] [url]
 import { createRequire } from 'node:module'; import { createServer } from 'vite'; import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'), [out, steps, W = 1280, H = 720, dev = 'keys', url] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-let at = url, s; if (!url) { const port = 5900 + Math.floor(Math.random() * 500); s = await createServer({ server: { port, hmr: false }, logLevel: 'error' }); await s.listen(); at = `http://localhost:${port}/`; }
+let at = url, s; if (!url) { const port = 7100 + Math.floor(Math.random() * 500); s = await createServer({ server: { port, hmr: false }, logLevel: 'error' }); await s.listen(); at = `http://localhost:${port}/`; }
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: +W, height: +H }, hasTouch: dev === 'touch', isMobile: dev === 'touch' }), p = await c.newPage();
 p.on('pageerror', (e) => console.log('ERR', e.message, e.stack?.split('\n').slice(1, 3).join(' '))); p.on('console', (m) => { if (['error', 'log'].includes(m.type())) console.log(m.type(), m.text().slice(0, 500)); });
 await p.addInitScript((q) => { if (!localStorage.getItem('broken-meridian')) localStorage.setItem('broken-meridian', JSON.stringify({ set: { quality: 'high', ...q } })); }, {}); await p.goto(at); await p.waitForFunction(() => window.ready, null, { timeout: 40000 });

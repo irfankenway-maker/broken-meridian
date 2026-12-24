@@ -27,9 +27,9 @@ export class Foe {
   go(dt) {
     const K = this.K, L = this.w.land; let [ux, uz] = this.want; for (const f of this.w.foes) { if (f === this || f.dead) continue; const ax = this.x - f.x, az = this.z - f.z, m = Math.hypot(ax, az), n = K.r + f.K.r + 0.5; if (m < n && m > 0.01) { ux += ax / m * (n - m) * 3; uz += az / m * (n - m) * 3; } }
     if (this.act === 'leap') { this.vy -= 17 * dt; this.air += this.vy * dt; const nx = this.x + this.vx * dt, nz = this.z + this.vz * dt; if (L.edge(nx, nz) > -0.5 && L.edge(nx, nz) > L.edge(this.x, this.z)) { this.vx = this.vz = 0; } else { this.x = nx; this.z = nz; } const pos = { x: this.x, y: this.y + this.air, z: this.z }; L.push(pos, K.r, 0.6, 0.5); this.x = pos.x; this.z = pos.z; const y = L.floor(this.x, this.z, this.y + this.air + 0.8), a = this.y + this.air - y; this.y = y; this.air = a; if (a <= 0 && this.vy < 0) { this.air = 0; this.act = ''; this.w.say('land', { foe: this }); } return; }
-    const k = ease(this.act === 'dash' ? 20 : K.boss ? 3 : 8, dt); this.vx += (ux - this.vx) * k; this.vz += (uz - this.vz) * k; const sp = Math.hypot(this.vx, this.vz), pos = { x: this.x + this.vx * dt, y: this.y, z: this.z + this.vz * dt }; L.push(pos, K.r, this.b.h, 0.7); if (K.boss || this.fits(pos.x, pos.z) || !this.fits(this.x, this.z)) { this.x = pos.x; this.z = pos.z; } else { this.vx *= 0.2; this.vz *= 0.2; this.stuck = (this.stuck ?? 0) + dt; if (this.stuck > 0.6) { this.path = null; this.goal = null; this.stuck = 0; const f = L.free(this.x, this.z, 2); if (f >= 0) { const s = L.spot(f); this.x += (s.x - this.x) * 0.3; this.z += (s.z - this.z) * 0.3; } } }
+    const k = ease(this.act === 'dash' ? 20 : this.act === 'rush' ? 6 : K.boss ? 3 : 8, dt); this.vx += (ux - this.vx) * k; this.vz += (uz - this.vz) * k; const sp = Math.hypot(this.vx, this.vz), pos = { x: this.x + this.vx * dt, y: this.y, z: this.z + this.vz * dt }; L.push(pos, K.r, this.b.h, 0.7); if (K.boss || this.fits(pos.x, pos.z) || !this.fits(this.x, this.z)) { this.x = pos.x; this.z = pos.z; } else { this.vx *= 0.2; this.vz *= 0.2; this.stuck = (this.stuck ?? 0) + dt; if (this.stuck > 0.6) { this.path = null; this.goal = null; this.stuck = 0; const f = L.free(this.x, this.z, 2); if (f >= 0) { const s = L.spot(f); this.x += (s.x - this.x) * 0.3; this.z += (s.z - this.z) * 0.3; } } }
     if (!K.boss && !this.fits(this.x, this.z)) { this.lost2 = (this.lost2 ?? 0) + dt; if (this.lost2 > 0.5) { const f = L.free(this.x, this.z, 8); if (f >= 0) { const s = L.spot(f), ax = s.x - this.x, az = s.z - this.z, m = Math.hypot(ax, az), v = Math.min(m, 5 * dt); if (m > 0.01) { this.x += ax / m * v; this.z += az / m * v; } if (this.lost2 > 2.5) { this.x = s.x; this.z = s.z; this.y = s.y; this.lost2 = 0; } } this.path = null; this.goal = null; } } else this.lost2 = 0;
-    const y = L.floor(this.x, this.z, this.y + 0.9); this.y += (y - this.y) * ease(14, dt); const h = this.b.h, four = this.b.four, step = clamp(sp * (four ? 0.11 : 0.17), 0, (four ? 0.34 : 0.42) * h); if (step > 0.001) this.gait += Math.PI * sp / (2 * step) * dt * Math.min(1, sp);
+    const y = L.floor(this.x, this.z, this.y + 0.9); this.y += (y - this.y) * ease(14, dt); const h = this.b.h, four = this.b.four, step = clamp(sp * (four ? 0.11 : 0.17), 0, (four ? 0.34 : 0.42) * h); if (step > 0.001) { const was = Math.floor(this.gait / Math.PI); this.gait += Math.PI * sp / (2 * step) * dt * Math.min(1, sp); if (K.boss && Math.floor(this.gait / Math.PI) !== was) this.w.say('tread', { foe: this, hard: this.act === 'rush' }); }
   }
   // Whether it can stand here: walkable ground at its own height, not the top of the ruin above its head.
   fits(x, z) { const L = this.w.land, c = L.cell(x, z); return L.ok[c] && Math.abs(L.W[c] - this.y) < 1.4; }
@@ -40,6 +40,7 @@ export class Foe {
   strafe(sp) { const a = this.turn + Math.PI / 2 * this.side; this.want = [Math.sin(a) * sp, Math.cos(a) * sp]; }
   dash() { this.play('dash', 0.42); const a = this.turn + this.side * this.w.r.range(1.1, 1.9); this.dx = Math.sin(a) * 12.5; this.dz = Math.cos(a) * 12.5; this.side *= -1; this.w.say('skate', { foe: this }); }
   hand() { return through(this.M, 13, muzzle(this.b)); }
+  strike() { this.move = 'slam'; this.play('slam', 1.8 / this.w.haste); this.wait = 2.9 - this.stage * 0.3; this.w.say('rear', { foe: this, slam: 1 }); }
 }
 const mz = new Map(); function muzzle(b) { let m = mz.get(b); if (!m) { let far = -1e9; for (const p of b.M.pieces) if (p.bone === 13 && p.c[2] > far) { far = p.c[2]; m = [p.c[0], p.c[1], p.c[2] + p.size]; } mz.set(b, m ??= [0, b.h * 0.6, 0.4]); } return m; }
 function shooter(dt, d, near, far, rounds, gap, rest) {
@@ -73,11 +74,20 @@ const BRAIN = {
   },
   // The Glazier. Plates cover its ember; it slams, throws spears, and puts broken hunters together again until you break its song.
   glazier(dt, d, dx, dz) {
-    const w = this.w, p = w.p, P = PLACES[4]; this.spin = this.act === 'slam' && this.at > 0.4 ? 0 : 2.4; this.ready = 0; if (this.act === 'stagger') { this.want = [0, 0]; return; }
+    const w = this.w, p = w.p, P = PLACES[4]; this.spin = this.act === 'slam' && this.at > 0.4 ? 0 : this.act === 'rush' ? 5 : 2.4; this.ready = 0; if (this.act === 'stagger') { this.want = [0, 0]; return; }
     if (this.act === 'slam') { if (this.at > 0.56 && !this.done) { this.done = 1; const r = Math.hypot(P.x - this.x, P.z - this.z); w.quake(this.x + Math.sin(this.yaw) * 3.2, this.y, this.z + Math.cos(this.yaw) * 3.2); if (d < 6) w.harm(38, this, { x: dx / d * 12, z: dz / d * 12, y: 5 }); } return; }
     if (this.act === 'throw') { if (this.at > 0.58 && !this.done) { this.done = 1; const h = through(this.M, 6, [-this.b.J.hand[0], this.b.J.hand[1], this.b.J.hand[2]]), n = 3 + this.stage; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.13; w.bolt(this, h, { speed: 27, dmg: 27, kind: 'spear', r: 0.22, fan: a, drop: 0 }); } } return; }
     if (this.act === 'mend') { this.song += dt; if (this.at > 0.62 && !this.done) { this.done = 1; const n = 2 + this.stage, L = w.fallen.splice(0, n); while (L.length < n) L.push({ kind: w.r.pick(['prism', 'splinter', 'splinter', 'shardling']), x: null }); for (const f of L) w.raise(f); } return; }
-    if (this.wait < 0) { this.turns = (this.turns ?? 0) + 1; const adds = w.foes.filter((f) => !f.dead && f !== this).length, c = w.r(); if (d < 8.5 && c < 0.75) { this.play('slam', 1.9 / w.haste); this.wait = 3.0; w.say('rear', { foe: this }); } else if (adds < 2 + this.stage && this.turns > 2 && (c < 0.45 || !adds)) { this.play('mend', 4.2); this.song = 0; this.hush = 0; this.wait = 5.4; w.say('sing', { foe: this }); } else { this.play('throw', 1.55 / w.haste); this.wait = 2.6 - this.stage * 0.35; w.say('rear', { foe: this }); } return; }
+    // Runs at you, and strikes as soon as it is close.
+    if (this.act === 'rush') { if (d < 6.8 || this.at > 0.94) { this.strike(); return; } this.want = [dx / d * 8.4, dz / d * 8.4]; return; }
+    if (this.wait < 0) {
+      this.turns = (this.turns ?? 0) + 1; this.sang = (this.sang ?? 0) + 1; const adds = w.foes.filter((f) => !f.dead && f !== this).length, c = w.r(), was = this.move;
+      if (adds <= this.stage && this.sang > 4 && c < 0.6) { this.move = 'sing'; this.sang = 0; this.play('mend', 4.2); this.song = 0; this.hush = 0; this.wait = 5.0; w.say('sing', { foe: this }); }
+      else if (d < 9 && c < 0.8) this.strike();
+      else if (d >= 9 && d < 26 && this.sees && was !== 'slam' && c < 0.62) { this.move = 'slam'; this.play('rush', 2.0); this.wait = 9; w.say('rush', { foe: this }); }
+      else { this.move = 'throw'; this.play('throw', 1.55 / w.haste); this.wait = 2.5 - this.stage * 0.35; w.say('rear', { foe: this }); }
+      return;
+    }
     if (this.think < 0) { this.think = w.r.range(2, 3.5); const a = w.r() * 6.283, r = w.r() * 13; this.goal = { x: P.x + Math.sin(a) * r, z: P.z + Math.cos(a) * r }; } if (d > 13 && this.goal) { const gx = lerp(this.goal.x, p.x, 0.5) - this.x, gz = lerp(this.goal.z, p.z, 0.5) - this.z, m = Math.hypot(gx, gz); if (m > 1) this.want = [gx / m * 2.8, gz / m * 2.8]; }
   },
 };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Land } from '../src/sim/land.js';
+import { Land, PLACES } from '../src/sim/land.js';
 import { World, scrap } from '../src/sim/world.js';
 import { Foe, KIND } from '../src/sim/foes.js';
 import { START, roll, tuned, body, power } from '../src/sim/arms.js';
@@ -136,3 +136,5 @@ test('a whole run can be won, and nothing gets lost on the way', () => {
   w.leave();
   assert.equal(land.boxes.filter((q) => q.part === 'veil' || q.part === 'chest').length, 0);
 });
+test('falling off the ring costs a quarter of your health and puts you back', () => { const w = new World({ land, worn: START().worn, seed: 3, first: {} }), p = w.p; for (let i = 0; i < 30; i++) w.step(1 / 60, STILL); const at = [p.x, p.z]; p.x = 45; p.z = 0; let back = false; for (let i = 0; i < 400 && !back; i++) { w.step(1 / 60, STILL); back = w.said.some((s) => s.t === 'pulled'); w.said.length = 0; } assert.ok(back); assert.ok(Math.hypot(p.x - at[0], p.z - at[1]) < 3); const lost = p.maxHp + p.maxSh - p.hp - p.sh; assert.ok(Math.abs(lost - p.maxHp * 0.25) < 1, 'lost ' + lost); });
+test('the Glazier never sings twice in a row, and strikes more than it sings', () => { const c = { sing: 0, slam: 0 }; for (const seed of [1, 2, 3]) { const w = new World({ land, worn: START().worn, seed, first: { supply: 1 } }), P = PLACES[4], b = new Bot(w, 0.5); w.lift(3); w.place = 3; w.state = 'walk'; w.p.x = P.x; w.p.z = P.z + P.r * 0.85; w.p.y = land.floor(w.p.x, w.p.z); let was = ''; for (let i = 0; i < 60 * 90 && !w.over; i++) { w.step(1 / 60, b.input(1 / 60)); for (const s of w.said) { if (s.t === 'sing') { assert.notEqual(was, 'sing'); was = 'sing'; c.sing++; } else if (s.t === 'rear' && s.foe.K.boss) { was = 'rear'; if (s.slam) c.slam++; } } w.said.length = 0; } } assert.ok(c.slam > c.sing, JSON.stringify(c)); });

@@ -40,15 +40,19 @@ void main() {
   c += (refl * .16 + vec3(.2, .5, .55) * .03 + hot * .22) * bev + (refl * .30 + .02) * edge;                                  // cut edges catch the light
   c += (vec3(1., .97, .92) * .9 + hot * .6) * crack * (line * 1.3 + smoothstep(.62, .9, n3(vP * 34. + vI.z)) * .35) + vec3(.35, .8, .85) * line * .035;  // cracked glass turns white along the break
   c += vec3(1., .92, .8) * uFlash * (.5 + F * 1.5);
+  float far = smoothstep(9., 24., distance(vP, cameraPosition)) * (1. - smoothstep(0., .3, uDead)); c = mix(c, min(c, vec3(.9)) * (.36 - .24 * pow(1. - nv, 1.5)), far); c += hot * far * .5 * exp(-dE * .5);  // from afar: a darker body around a stronger light
   float a = clamp(.92 + F * .3 + bev * .2 + crack * .22 + uFlash * .5, 0., 1.); if (vI.y < 0.) { a *= .8; c += hot * .2; }
-  gl_FragColor = vec4(haze(c, vP, cameraPosition), a * uAlpha);
+  gl_FragColor = vec4(mix(haze(c, vP, cameraPosition), c, far * .55), a * uAlpha);
 }`;
 const CORE_VS = /* glsl */`uniform mat4 uBone[${BONES}]; uniform vec4 uEmber; uniform float uTime, uDead; attribute vec4 fib; varying vec3 vP, vN; varying float vK;
-void main() { vec3 p = position, n = normal; if (fib.x < 0.) { float b = 1. + .10 * sin(uTime * 7. + p.y * 9.) * sin(uTime * 5.3 + p.x * 11.); p = uEmber.xyz + p * uEmber.w * b; vK = 1.; } else { p = (uBone[int(fib.x + .5)] * vec4(p, 1.)).xyz; n = mat3(uBone[int(fib.x + .5)]) * n; vK = fib.y; } vP = p; vN = normalize(n); gl_Position = uDead > .06 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+void main() { vec3 p = position, n = normal; if (fib.x < 0.) { float b = 1. + .10 * sin(uTime * 7. + p.y * 9.) * sin(uTime * 5.3 + p.x * 11.); p = uEmber.xyz + p * uEmber.w * b * mix(1., 1.4, smoothstep(9., 24., distance(uEmber.xyz, cameraPosition))); vK = 1.; } else { p = (uBone[int(fib.x + .5)] * vec4(p, 1.)).xyz; n = mat3(uBone[int(fib.x + .5)]) * n; vK = fib.y; } vP = p; vN = normalize(n); gl_Position = uDead > .06 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const CORE_FS = SKY + FOG + /* glsl */`uniform vec3 uEmberC; uniform float uFlash; varying vec3 vP, vN; varying float vK; void main() { vec3 V = normalize(cameraPosition - vP); float f = max(dot(normalize(vN), V), 0.); vec3 c; if (vK > .99) { float q = fbm(vN * 3.2 + vec3(0., -uTime * 1.3, uTime * .4)); c = uEmberC * (.7 + 1.9 * f * f) * (.45 + q) + vec3(1., .85, .6) * pow(f, 5.) * 1.5; } else { float w = .6 + .4 * sin(uTime * 3. - vK * 40.); c = uEmberC * (.10 + .55 * w * vK) * (.5 + f); } gl_FragColor = vec4(haze(c * (1. + uFlash * 2.), vP, cameraPosition), 1.); }`;
+// A soft glow around the light, never smaller than a few dots on the screen, so that you can find a hunter across a whole place.
+const HALO_VS = 'uniform vec4 uEmber; uniform float uDead; varying vec2 v; varying float vD; void main() { v = position.xy; vec4 p = viewMatrix * vec4(uEmber.xyz, 1.); vD = -p.z; float r = max(uEmber.w * 2.6, vD * .021); p.xyz += normalize(-p.xyz) * uEmber.w * 1.6; p.xy += v * r; gl_Position = uDead > .06 ? vec4(2., 2., 2., 1.) : projectionMatrix * p; }';
+const HALO_FS = 'uniform vec3 uEmberC; uniform float uAlpha; varying vec2 v; varying float vD; void main() { float d = length(v), k = smoothstep(7., 20., vD); gl_FragColor = vec4(uEmberC * exp(-d * d * 5.) * smoothstep(1., .6, d) * k * .62 * uAlpha, 1.); }';
 const DEPTH_VS = 'invariant gl_Position;\n' + POSE + 'void main() { vec3 p, n, c; float s = place(p, n, c); gl_Position = s > 5. ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }';
 
-const geos = {};
+const geos = {}, QUAD = new THREE.PlaneGeometry(2, 2);
 function geometry(b, kind) {
   if (geos[kind]) return geos[kind]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.M.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.M.nor, 3)); g.setAttribute('core', new THREE.BufferAttribute(b.M.core, 3)); g.setAttribute('info', new THREE.BufferAttribute(b.M.info, 4));
   // Inside: the ember, and thin threads of light that run down every limb.
@@ -63,7 +67,7 @@ export class Glass {
     this.own = { bones: { value: I }, piece: { value: new Float32Array(MAXP) }, hit: v4(), push: v4(), floor: { value: 0 }, dead: { value: 0 }, ember: v4(), emberC: { value: new THREE.Color(2.2, 0.72, 0.16) }, flash: { value: 0 }, glassC: { value: new THREE.Color(0.13, 0.52, 0.62) }, alpha: { value: 1 } }; const u = uniforms(this.own), [g, k] = geometry(b, kind);
     const depth = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }', colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 40 }), body = new THREE.ShaderMaterial({ uniforms: u, vertexShader: BODY_VS, fragmentShader: BODY_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide }), core = new THREE.ShaderMaterial({ uniforms: u, vertexShader: CORE_VS, fragmentShader: CORE_FS }); depth.transparent = body.transparent = true;
     this.group = new THREE.Group(); const add = (geo, m, o) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.renderOrder = o; this.group.add(q); return q; }; this.core = add(k, core, 0); this.pre = add(g, depth, 10); this.body = add(g, body, 11);
-    const shade = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }', side: THREE.DoubleSide }); this.pre.castShadow = true; this.pre.customDepthMaterial = shade; this.mats = [depth, body, core, shade];
+    const shade = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }', side: THREE.DoubleSide }); this.pre.castShadow = true; this.pre.customDepthMaterial = shade; const halo = new THREE.ShaderMaterial({ uniforms: u, vertexShader: HALO_VS, fragmentShader: HALO_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); this.halo = add(QUAD, halo, 12); this.mats = [depth, body, core, shade, halo];
   }
   dispose() { this.mats.forEach((m) => m.dispose()); this.group.removeFromParent(); }
 }

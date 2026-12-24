@@ -22,7 +22,7 @@ const HOLD = {
   tern: { at: [0.122, -0.148, -0.335], sight: 0.150, kick: [1.0, 1.0], load: 'mag', racks: true },
   magpie: { at: [0.112, -0.135, -0.30], sight: 0.150, kick: [0.6, 0.7], load: 'top', racks: false },
   bittern: { at: [0.100, -0.125, -0.36], sight: 0.300, kick: [2.0, 3.6], load: 'wheel' },
-  grebe: { at: [0.122, -0.148, -0.33], sight: 0.170, kick: [3.0, 2.6], load: 'shells', pump: true },
+  grebe: { at: [0.122, -0.148, -0.33], sight: 0.400, kick: [3.0, 2.6], load: 'shells', pump: true },
   heron: { at: [0.128, -0.155, -0.31], sight: 0.120, kick: [2.8, 2.0], load: 'mag', racks: true, cycle: true },
   echo: { at: [0.122, -0.145, -0.335], sight: 0.150, kick: [1.1, 1.0], load: 'mag', racks: true },
 };
@@ -71,7 +71,7 @@ export class FP {
   }
   // The dot in the sight. It hangs in the glass, so it sits on the target wherever the gun swings.
   dot(g, item) {
-    if (g.at.back || g.at.scope) return; const c = item.base === 'echo' ? [3.2, 1.2, 0.35] : [0.5, 3.0, 2.7], q = new THREE.Mesh(new THREE.PlaneGeometry(0.040, 0.040), new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(...c) }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: FLASH_VS, fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 v; void main() { float d = length(v), w = fwidth(d), a = smoothstep(.055 + w, .055, d) * 1.4 + smoothstep(w * 1.4, 0., abs(d - .56) - .006) * .75; float t = min(abs(v.x), abs(v.y)); a += step(.56, d) * step(d, .74) * smoothstep(w * 1.2, 0., t - .006) * .8 + exp(-d * 9.) * .25; gl_FragColor = vec4(uC * a * uA, 1.); }' })); q.position.set(...g.at.sight); q.position.z += 0.006; q.frustumCulled = false; q.renderOrder = 18; g.add(q); g.dot = q;
+    if (g.at.back || g.at.scope) return; const c = item.base === 'echo' ? [3.2, 1.2, 0.35] : [0.4, 2.3, 2.1], q = new THREE.Mesh(new THREE.PlaneGeometry(0.040, 0.040), new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(...c) }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: FLASH_VS, fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 v; void main() { float d = length(v), w = fwidth(d), a = smoothstep(.055 + w, .055, d) * 1.4 + smoothstep(w * 1.4, 0., abs(d - .56) - .006) * .75; float t = min(abs(v.x), abs(v.y)); a += step(.56, d) * step(d, .74) * smoothstep(w * 1.2, 0., t - .006) * .8 + exp(-d * 14.) * .08; gl_FragColor = vec4(uC * a * uA, 1.); }' })); q.position.set(...g.at.sight); q.position.z += 0.006; q.frustumCulled = false; q.renderOrder = 18; g.add(q); g.dot = q;
   }
   // Looking through the long glass: the whole picture becomes the lens.
   scope() { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 }, uAsp: { value: 1.7 }, uOff: { value: new THREE.Vector2() } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `uniform float uA, uAsp; uniform vec2 uOff; varying vec2 v; void main() { vec2 p = v * vec2(uAsp, 1.); vec2 q = p - uOff; float d = length(q), e = length(p - uOff * 1.8), w = fwidth(d); float rim = smoothstep(.84, .90, d), dark = max(smoothstep(.70, .92, e) * .85, rim);
@@ -126,10 +126,12 @@ export class FP {
     const f = p.step * Math.PI, bw = this.walk * lerp(1, 0.12, a), bx = Math.sin(f) * 0.0085 * bw * (1 + this.run * 1.6), by = -Math.abs(Math.cos(f)) * 0.0095 * bw * (1 + this.run * 1.2) + 0.005 * bw, br = Math.sin(this.t * 1.5) * 0.0016 * lerp(1, 0.25, a);
     const back = this.back.step(real), up = this.up.step(real), roll = this.roll.step(real), sx = this.side.step(real);
     // Where the gun sits when you look through its sights.
-    const ironed = g.at.back ? Math.atan2(S[1] - g.at.back[1], g.at.back[2] - S[2]) : 0, ax = -S[0], ay = -S[1] * Math.cos(ironed) + (g.at.back ? 0.0035 : 0), az = -HB.sight - S[2] * (g.at.back ? 0.35 : 1);
+    const ironed = g.at.back ? Math.atan2(S[1] - g.at.back[1], g.at.back[2] - S[2]) : 0, ax = -S[0], ay = -S[1] * Math.cos(ironed) + (g.at.back ? -0.0032 : 0), az = -HB.sight - S[2] * (g.at.back ? 0.35 : 1);
     const pos = V3(lerp(HB.at[0], ax, a), lerp(HB.at[1], ay, a), lerp(HB.at[2], az, a)), rot = V3(-ironed * a, 0.03 * hip, 0);
-    pos.x += bx + this.lagX.x * lerp(1, 0.25, a) + sx * 0.02 * hip; pos.y += by + br + this.lagY.x * lerp(1, 0.25, a) + this.dip.x * 0.10 * lerp(1, 0.35, a) - (p.crouch ? 0.006 : 0) * hip; pos.z += back * lerp(0.050, 0.030, a) + room * 0.09;
-    rot.x += up * 0.030 * lerp(1, 0.16, a) + this.lagY.x * 1.3 * hip + room * 0.35; rot.y += -this.lagX.x * 1.7 * hip + Math.sin(f) * 0.012 * bw * hip; rot.z += roll * 0.012 * lerp(1, 0.5, a) + this.lean.x * lerp(0.8, 0.35, a) + Math.sin(f) * 0.015 * bw * hip;
+    pos.x += bx + this.lagX.x * lerp(1, 0.25, a) + sx * 0.02 * hip; pos.y += by + br + this.lagY.x * lerp(1, 0.25, a) + this.dip.x * 0.10 * lerp(1, 0.35, a) - (p.crouch ? 0.006 : 0) * hip; pos.z += back * lerp(0.56, 0.50, a) + room * 0.09;
+    // The gun climbs around its sight while you look through it, so that the target stays in view.
+    const rise = up * lerp(0.23, 0.13, a); pos.y += S[2] * rise * a * 0.85; pos.z -= S[1] * rise * a * 0.85;
+    rot.x += rise + this.lagY.x * 1.3 * hip + room * 0.35; rot.y += -this.lagX.x * 1.7 * hip + Math.sin(f) * 0.012 * bw * hip; rot.z += roll * 0.030 * lerp(1, 0.45, a) + this.lean.x * lerp(0.8, 0.35, a) + Math.sin(f) * 0.015 * bw * hip;
     // Sprinting, sliding, putting away.
     const R = this.run * hip; pos.x += -0.045 * R; pos.y += -0.045 * R; pos.z += 0.055 * R; rot.x += 0.10 * R; rot.y += 0.72 * R; rot.z += 0.24 * R + Math.sin(f) * 0.05 * R; pos.y += -0.02 * slide * hip; rot.z += 0.30 * slide * hip; pos.y -= away * 0.24; rot.x -= away * 0.75; rot.z += away * 0.35;
     const L = this.reload(dt, g, HB, p); pos.add(L.pos); rot.add(L.rot); this.down += ((p.alive ? 0 : 1) - this.down) * ease(5, dt); pos.y -= this.down * 0.4; rot.x -= this.down * 0.9; const C = this.casting(dt); pos.x += C.k * 0.018; pos.y -= C.k * 0.022; rot.z -= C.k * 0.10;
@@ -140,7 +142,7 @@ export class FP {
     h.R.bend(GRIPS.hold, 1); const trig = this.shot < 0.09 ? 1 - this.shot / 0.09 : 0; h.R.g.i[1] += trig * 0.22; h.R.bend(h.R.g, 0); h.put(h.R, h.gun.matrix, GRIP.p, GRIP.q, RIGHT_ELBOW); this.left(g, L, C, a, away, ease(24, dt));
     if (g.dot) g.dot.material.uniforms.uA.value = 0.25 + 0.75 * a;
     // Light of the shot.
-    this.shot += dt; const fl = this.shot < 0.05 ? 1 - this.shot / 0.05 : 0, big = base === 'grebe' ? 1.6 : base === 'heron' || base === 'bittern' ? 1.35 : base === 'magpie' ? 0.8 : 1; this.fl.visible = fl > 0; this.fl.scale.setScalar(big * (0.75 + (this.shots % 3) * 0.16)); this.fm.forEach((m, i) => { m.uniforms.uA.value = fl * lerp(1, i ? 0.7 : 0.35, a); const T = base === 'echo' ? [3.4, 1.3, 0.35] : [3.2, 1.75, 0.62]; m.uniforms.uC.value.setRGB(...(still ? [0.9, 2.6, 2.6] : T)); });
+    this.shot += dt; const fl = this.shot < 0.05 ? 1 - this.shot / 0.05 : 0, big = base === 'grebe' ? 1.6 : base === 'heron' || base === 'bittern' ? 1.35 : base === 'magpie' ? 0.8 : 1; this.fl.visible = fl > 0; this.fl.scale.setScalar(big * (0.75 + (this.shots % 3) * 0.16)); this.fm.forEach((m, i) => { m.uniforms.uA.value = fl * lerp(1, i ? 0.4 : 0.2, a); const T = base === 'echo' ? [3.4, 1.3, 0.35] : [3.2, 1.75, 0.62]; m.uniforms.uC.value.setRGB(...(still ? [0.9, 2.6, 2.6] : T)); });
     h.flash.intensity = fl * 1.5 * big; h.flash.position.set(...g.at.muzzle).applyMatrix4(h.gun.matrix); this.muzzle = h.flash.position; this.moveCases(dt);
     return this;
   }

@@ -10,7 +10,7 @@ export const GUNS = {
   echo: { name: 'Echo Debt', kind: 'Automatic rifle', auto: 1, rpm: 460, dmg: 18, crit: 1.6, mag: 30, reload: 1.6, near: 28, far: 60, least: 0.55, hip: 1.25, ads: 0.10, bloom: 0.11, kick: [0.46, 0.13], zoom: 1.45, st: [56, 62, 64, 56, 54, 48], own: 'debt', tale: 'It borrows every shot from one second ahead. The ghost beside you is only paying it back.' },
 };
 export const STATS = ['Impact', 'Range', 'Steadiness', 'Handling', 'Reload', 'Magazine'], WEAR = ['Guard', 'Mending', 'Tempo', 'Stride'];
-export const RARITY = ['Common', 'Tuned', 'Rare', 'Prime', 'Singular'], TINT = ['#aeb6ba', '#4fd08a', '#4aa3ff', '#b06cff', '#ffffff'];
+export const RARITY = ['Common', 'Tuned', 'Rare', 'Prime', 'Singular'], TINT = ['#aeb6ba', '#4fd08a', '#52a8ff', '#bd82ff', '#ffb52e'];
 export const PERKS = {
   point: ['Shatterpoint', 'Shattering a hunter gives 25% more damage for 4 seconds.'], hands: ['Quick Hands', 'After you shatter a hunter, your next reload takes half the time.'], overrun: ['Overrun', 'Every third hit on an ember puts a round back.'], cold: ['Cold Start', 'The first shots of a full magazine hit 60% harder.'],
   long: ['Long Glass', 'Reaches 30% further.'], slip: ['Slipstream', 'Skip also reloads the gun in your hands.'], burst: ['Splinterburst', 'Hunters killed through the ember burst and hurt those around them.'], steady: ['Dead Calm', 'Kicks 40% less.'],
@@ -41,7 +41,20 @@ export function tuned(it) {
   const G = GUNS[it.base], d = it.st.map((v, i) => (v - G.st[i]) / 100), has = (k) => it.perks.includes(k); return { ...G, it, base: it.base, dmg: G.dmg * strength(it.power) * (1 + d[0] * 0.8), near: G.near * (1 + d[1] * 1.1) * (has('long') ? 1.3 : 1), far: G.far * (1 + d[1] * 1.1) * (has('long') ? 1.3 : 1), calm: clamp(1 - d[2] * 1.6, 0.45, 1.5) * (has('steady') ? 0.6 : 1), quick: 1 + d[3] * 1.4, reload: G.reload / (1 + d[4] * 1.3), mag: Math.max(2, Math.round(G.mag * (1 + d[5] * 1.1))), perks: it.perks };
 }
 export const strength = (power) => Math.pow(1.05, power - 10);
-// Power of a whole outfit: guns count double. Empty armour counts as nothing worn at power 8.
+// Damage a second with every shot on the glass, the time for loading included. All pellets of a shotgun count.
+export function dps(it) { const G = tuned(it); return G.dmg * (G.pellets || 1) * G.mag / (G.mag * 60 / G.rpm + G.reload) * (it.perks.includes('debt') ? 1.75 : 1); }
+// The one number a find is judged by, and the one the player sees: its power, plus what its stats and perks are worth in power. A find that says 14 is better than one that says 12.
+const WORTH = { point: 2, hands: 1, overrun: 1.2, cold: 1.2, long: 0.8, slip: 1, burst: 1.8, steady: 0.8, debt: 6 }, plain = {};
+export function rate(it) {
+  if (it.slot !== 'gun') return Math.round(it.power + (it.st.reduce((a, b) => a + b, 0) - 26) / 13 * 1.5);
+  const G = GUNS[it.base], base = (plain[it.base] ??= dps({ base: it.base, st: G.st, power: 10, perks: [] })), d = it.st.map((v, i) => (v - G.st[i]) / 100), own = dps({ ...it, power: 10, perks: [] }) / base; return Math.round(it.power + Math.log(own * (1 + d[1] * 0.3) * (1 + d[2] * 0.3) * (1 + d[3] * 0.3)) / Math.log(1.05) + it.perks.reduce((a, k) => a + (WORTH[k] ?? 0), 0));
+}
+export const BARE = 9; // what an empty place counts as
+// The power shown for a whole outfit. Guns count double.
+export function shown(worn) { let s = 0; for (const [k, w] of [['a', 2], ['b', 2], ['helm', 1], ['arms', 1], ['chest', 1], ['legs', 1]]) s += (worn[k] ? rate(worn[k]) : BARE) * w; return Math.round(s / 8); }
+// How much hurt an outfit takes before it breaks.
+export function tough(worn) { const B = body(worn); return (B.shield + B.health) * B.guard; }
+// Power of a whole outfit without its stats: what new finds are made from. Empty armour counts as nothing worn at power 8.
 export function power(worn) { let s = 0, n = 0; for (const [k, w] of [['a', 2], ['b', 2], ['helm', 1], ['arms', 1], ['chest', 1], ['legs', 1]]) { s += (worn[k]?.power ?? 8) * w; n += w; } return Math.round(s / n * 10) / 10; }
 export function body(worn) { const t = [0, 0, 0, 0]; let p = 0; for (const k in ARMOUR) { const i = worn[k]; p += i?.power ?? 8; if (i) i.st.forEach((v, j) => (t[j] += v)); } const guard = strength(p / 4) / strength(8); return { shield: 90 + t[0] * 0.55, health: 110 + t[0] * 0.35, mend: 1 + t[1] * 0.012, tempo: 1 / (1 + t[2] * 0.006), stride: 1 + Math.min(0.12, t[3] * 0.0011), guard, st: t }; }
 export const scrap = (it) => [2, 5, 14, 40, 120][it.r];

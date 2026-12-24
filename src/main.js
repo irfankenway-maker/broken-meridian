@@ -20,7 +20,7 @@ import { Foe } from './sim/foes.js';
 const canvas = document.getElementById('c'), root = document.getElementById('app'), html = document.documentElement, S = save.set, coarse = matchMedia('(pointer: coarse)').matches;
 const pace = new Pace(), LEVELS = ['low', 'medium', 'high'], level = () => (S.quality === 'auto' ? save.auto ?? (coarse ? 'medium' : 'high') : S.quality);
 const game = new Game(canvas, level()), sound = new Sound();
-let mode = 'load', last = 0, slow = { t: 0, n: 0 }, wake = null, bench = null, won = 0, shelf = null, dirty = true;
+let mode = 'load', last = 0, slow = { t: 0, n: 0 }, wake = null, bench = null, won = 0, shelf = null, dirty = true, idle = 0;
 
 // --- The page ---
 const hudE = document.createElement('div'); hudE.id = 'hud'; root.append(hudE);
@@ -43,7 +43,7 @@ function full() { if (input.dev !== 'touch' || document.fullscreenElement || !ht
 function take() { mode = 'play'; input.live = true; hudE.classList.add('on'); if (input.dev === 'keys') input.lock(); mute(); awake(true); sound.scene('play'); slow = { t: 0, n: 0 }; }
 function play() {
   const P = prof(), T = gear.twistOf(P, P.danger), rule = save.mode === 'free' ? 'easy' : S.rule; const w = game.fresh({ danger: P.danger, rule, seed: P.seed, first: P.first, worn: P.worn, twist: T }); P.runs++; P.seed = (P.seed * 16807 + 11) % 2147483647; store(); won = 0; w.finds = [];
-  ui.close(); input.start(0); game.view.fade = 0; hud.start(w); hud.names(input.dev); full(); take(); hud.say(`Danger ${P.danger}`, T ? `${TWISTS[T][0]}. ${TWISTS[T][1]}` : 'Follow the path to the Steps');
+  ui.close(); input.start(0); game.view.fade = 0; hud.start(w); hud.names(input.dev); full(); take(); hud.say(`Danger ${P.danger}`, T ? `${TWISTS[T][0]}. ${TWISTS[T][1]}` : 'Follow the path to the Steps'); news();
   hud.tip('move', input.dev === 'touch' ? 'Your left thumb walks, your right thumb looks. Push far up to sprint.' : input.dev === 'pad' ? 'Left stick walks, right stick looks. {run} sprints.' : '<kbd>W A S D</kbd> to walk, the mouse to look, {run} to sprint.'); hud.tip('crate', 'There is a crate ahead. Walk up to it and it opens.', 6, (q) => !q.chests[0]?.open);
 }
 function pause() { if (mode !== 'play') return; stop(); ui.go('pause'); }
@@ -73,7 +73,7 @@ game.hear((said, w) => {
 });
 
 // --- Smoothness test: a computer player fights while the frames are counted ---
-function test() { const w = game.fresh({ danger: 1, rule: 'easy', seed: 3, first: { supply: 1 }, worn: prof().worn, twist: 'pack' }); bench = { w, bot: new Bot(w, 0.8), t: 0, n: [], from: ui.stack, last: [0, 0] }; mode = 'bench'; hud.start(w); hudE.classList.add('on'); const p = w.p; p.x = 2; p.z = -28; p.y = game.land.floor(p.x, p.z); game.view.fade = 0.4; hud.notice('Smoothness test'); }
+function test() { const w = game.fresh({ danger: 1, rule: 'easy', seed: 3, first: { supply: 1 }, worn: prof().worn, twist: 'pack' }); bench = { w, bot: new Bot(w, 0.8), t: 0, n: [], from: ui.stack, last: [0, 0] }; mode = 'bench'; hud.start(w); hudE.classList.add('on'); const p = w.p; p.x = 2; p.z = -28; p.y = game.land.floor(p.x, p.z); game.view.fade = 0.4; hud.notice('Smoothness test', 0); }
 function tested() { const L = bench.n.slice(20).sort((a, b) => a - b), avg = L.reduce((a, b) => a + b, 0) / L.length, low = L[Math.floor(L.length * 0.99)] ?? avg, f = Math.round(1000 / avg), s = Math.round(1000 / low); bench = null; hud.notice(''); const Lv = game.view.level, i = LEVELS.indexOf(Lv), good = f >= Math.min(S.limit, pace.hz || 60) * 0.93; home(); ui.tell(`${f} pictures per second`, `The slowest moments ran at ${s}. Quality was ${Lv}, the limit is ${S.limit}, and your screen shows up to ${pace.hz || 60}. ${good ? (i < 2 ? 'Smooth. You can try a higher quality.' : 'Smooth. Nothing to change.') : i > 0 ? `Quality ${LEVELS[i - 1]} would run smoother.` : 'A lower frame limit will feel steadier.'}`, 'Settings', () => { ui.tab = 'Picture'; ui.go('title'); ui.go('set', true); }); }
 
 // Auto quality: when pictures keep coming late, draw fewer dots first, then drop a level.
@@ -91,12 +91,13 @@ function step(dt, ms = dt * 1000) {
     const b = bench, i = b.bot.input(dt); game.step(dt, i); hud.update(dt, w, input); game.show(dt, [i.yaw - b.last[0], i.pitch - b.last[1]]); b.last = [i.yaw, i.pitch]; w.p.hp = w.p.maxHp; if (ms < 1000) b.n.push(ms); b.t += dt; if (b.t > 15) tested();
   } else {
     ui.pads(dt); sound.update(dt, null); if (ui.now === 'gear' && shelf?.rect) shelf.draw(dt, app.colour);
-    else if (mode === 'title' && (ui.stack[0] === 'title' && ui.now !== 'set')) { for (const f of w.foes) { f.age += dt; f.set(); } game.view.camera(w, 0); game.view.update(dt, w, [0, 0]); game.view.paint(undefined, false); } else if (dirty) { dirty = false; if (mode === 'pause') game.show(0); }
+    else if (mode === 'title' && (ui.stack[0] === 'title' && ui.now !== 'set')) { if ((idle = (idle + 1) % 9) === 0) shelf.warm([...Object.values(prof().worn), ...prof().bag].filter(Boolean)); for (const f of w.foes) { f.age += dt; f.set(); } game.view.camera(w, 0); game.view.update(dt, w, [0, 0]); game.view.paint(undefined, false); } else if (dirty) { dirty = false; if (mode === 'pause') game.show(0); }
   }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.hush(true); } else sound.hush(false); }); addEventListener('blur', () => { if (input.dev !== 'touch') pause(); });
 addEventListener('pointerdown', () => sound.wake(), true); addEventListener('keydown', () => sound.wake(), true);
-watchUpdates(() => { if (ui.now === 'title' || ui.now === 'pause') ui.draw(); if (upd.ready) hud.notice(`Version ${upd.v} is ready in the menu`); });
+watchUpdates(() => { if (ui.now === 'title' || ui.now === 'pause') ui.draw(); news(); });
+function news() { if (upd.ready) hud.notice(`Version ${upd.v} is ready in the menu`, 9); }
 
 (async () => {
   ui.loading(0.05); ui.go('load'); requestAnimationFrame(frame); document.fonts?.load?.("700 20px 'Saira Extra Condensed'"); device(); const V = game.view; V.fov = S.fov; V.bright = S.bright; V.shakeK = S.shake;

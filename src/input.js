@@ -89,8 +89,8 @@ export class Input {
       const h = pad.hit, M = map; if (h[M.run]) this.run = !this.run; if (-ly < 0.3) this.run = false; I.sprint = this.run || (S.autorun && -ly > 0.92); if (h[M.aim]) this.aimOn = !this.aimOn; I.aim = S.aimHold ? isDown(M.aim) : this.aimOn; I.fire = isDown(M.fire); I.fireHit = !!h[M.fire]; for (const job of ONCE) if (h[M[job]]) T.add(job); if (h[M.crouch]) T.add('crouch'); if (h[B.MENU]) this.onpause();
     } else if (this.dev === 'touch') {
       I.mx = this.move[0]; I.mz = this.move[1]; I.sprint = this.run || (S.autorun && this.move[1] > 0.95); const g = 0.0026 * S.look * zoom * slow; dyaw = -this.mouse[0] * g; dpit = -this.mouse[1] * g * 0.85 * inv;
-      // Fire brings the gun up first, then shoots; it stays up a moment, so that single shots don't make it bob.
-      if (this.touchFire && !this.aimOn && S.fireAims) { this.after = 0.45; if (p.ads > 0.82 || p.reload > 0 || p.swap > 0) this.aimFirst = false; } else this.aimFirst = false;
+      // Fire brings the gun up first, then shoots; it stays up a moment, so that single shots don't make it bob. A shotgun does not wait: it is for hunters right in front of you.
+      if (this.touchFire && !this.aimOn && S.fireAims) { this.after = 0.45; if (p.ads > 0.82 || p.reload > 0 || p.swap > 0 || w.gun.pellets) this.aimFirst = false; } else this.aimFirst = false;
       this.after = Math.max(0, this.after - dt); I.aim = this.aimOn || (S.fireAims && (this.touchFire || this.after > 0)); I.fire = this.touchFire && !this.aimFirst; if (I.fire && this.fresh) { I.fireHit = true; this.fresh = false; this.again = 0.34; }
       // Guns that fire once per press go on by themselves while the button is held.
       if (I.fire && !w.gun.auto && (this.again -= dt) <= 0 && p.cool <= 0) I.fireHit = true;

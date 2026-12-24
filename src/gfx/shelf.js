@@ -33,6 +33,11 @@ export class Shelf {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = ((h - 1 - j) * w + i) * 4, d = (j * w + i) * 4, a = Math.min(1, f(px[s + 3])); if (a <= 0.003) continue; for (let q = 0; q < 3; q++) D[d + q] = film(f(px[s + q]) / a); D[d + 3] = a * 255; }
     x.putImageData(img, 0, 0); const url = c.toDataURL('image/png'); this.kept.set(key, url); return url;
   }
+  // Draws one small picture ahead of time, your own finds first, so that neither the gear page nor a pick-up in a fight has to wait for one.
+  warm(own) {
+    const L = (this.todo ??= [...own, ...[1, 2, 0].flatMap((r) => MAKERS.flatMap((_, maker) => [...['tern', 'magpie', 'bittern', 'grebe', 'heron'].map((base) => ({ slot: 'gun', base, maker, r })), ...(r > 1 ? [] : ['helm', 'arms', 'chest', 'legs'].map((slot) => ({ slot, maker, r })))])), { slot: 'gun', base: 'echo', maker: 0, r: 4 }]);
+    while (L.length) { const it = L.shift(); if (!this.kept.has(this.key(it))) { this.thumb(it); return; } }
+  }
   // The big one. rect: where it should stand on the screen, in CSS pixels.
   show(it, rect) { if (it && this.item !== it) { this.stand.children[0]?.mat?.dispose(); this.stand.clear(); this.stand.add(this.build(it)); this.come = 0; this.yaw = 0; this.pitch = 0; } this.item = it; this.rect = rect; if (!it) { this.stand.children[0]?.mat?.dispose(); this.stand.clear(); } }
   turn(dx, dy) { this.yaw += dx; this.pitch = Math.max(-0.9, Math.min(0.9, this.pitch + dy)); }
