@@ -62,7 +62,7 @@ def quill_r(): return [limb([((0, 0, 0), .030), ((.08, -.40, .02), .026), ((.05,
 # --- Their places ---
 def table():
     """Ilse's map table: a drum with a ring of light. The map itself is drawn by the game."""
-    o = [lathe([(0, 0), (1.05, 0), (1.10, .06), (1.0, .14), (.62, .22), (.55, .70), (.95, .84), (1.18, .88), (1.20, .95), (1.12, .985), (0, .985)], SHELL, (0, 0), 36), lathe([(.84, .975), (1.0, .975), (1.0, 1.0), (.84, 1.0)], GLOW, (0, 0), 36), lathe([(0, .98), (.80, .98), (.80, .996), (0, .996)], DARK, (0, 0), 36), lathe([(1.02, .92), (1.215, .92), (1.215, .965), (1.02, .965)], BRASS, (0, 0), 36), [turned(box((0, .46, .60), (.26, .56, .22), BRASS, .03), 'y', a, (0, 0, 0)) for a in range(0, 360, 60)], [turned(box((.0, .925, 1.17), (.34, .09, .16), DARK, .02), 'y', a, (0, 0, 0)) for a in (20, 140, 260)]]
+    o = [lathe([(0, 0), (1.05, 0), (1.10, .06), (1.0, .14), (.62, .22), (.55, .70), (.95, .84), (1.18, .88), (1.20, .95), (1.12, .985), (0, .985)], SHELL, (0, 0), 36), lathe([(.84, .975), (1.0, .975), (1.0, 1.0), (.84, 1.0), (.84, .975)], GLOW, (0, 0), 36), lathe([(0, .98), (.80, .98), (.80, .996), (0, .996)], DARK, (0, 0), 36), lathe([(1.02, .92), (1.215, .92), (1.215, .965), (1.02, .965), (1.02, .92)], BRASS, (0, 0), 36), [turned(box((0, .46, .60), (.26, .56, .22), BRASS, .03), 'y', a, (0, 0, 0)) for a in range(0, 360, 60)], [turned(box((.0, .925, 1.17), (.34, .09, .16), DARK, .02), 'y', a, (0, 0, 0)) for a in (20, 140, 260)]]
     return o + [lathe([(0, .99), (.05, .99), (.045, 1.08), (.05, 1.09), (0, 1.09)], TRIM, (.92, .5), 14), hoop((.975, 1.04, .5), .024, .006, TRIM, 12)]
 def bench():
     """Bo's bench: a gun in pieces, a lamp on an arm, tools on the wall behind, and a kettle."""
@@ -82,6 +82,9 @@ def shelf():
             u = x + .06
             while u < x + .62: w = r.uniform(.035, .075); q = r.uniform(.7, 1.0) * h; o.append(turned(box((u + w / 2, y0 + q / 2, -.02), (w * .92, q, .34), r.choice((TRIM, SHELL, GRIP, BRASS, TRIM)), .006), 'z', r.choice((0, 0, 0, 5, -4)), (u, y0, 0))); u += w + r.choice((0, 0, .02, .05))
     return o
+def bed():
+    """A round bed for a tree: a stone rim with a brass band, earth inside, a low seat on the outside."""
+    return [lathe([(1.12, -.1), (1.62, -.1), (1.66, .34), (1.60, .40), (1.20, .40), (1.12, .34), (1.12, -.1)], SHELL, (0, 0), 28), lathe([(1.60, .10), (1.665, .10), (1.665, .16), (1.60, .16), (1.60, .10)], BRASS, (0, 0), 28), lathe([(0, .0), (1.16, .0), (1.16, .26), (.5, .32), (0, .34)], GRIP, (0, 0), 24), [turned(box((0, .425, 1.42), (.62, .05, .34), TRIM, .012), 'y', a, (0, 0, 0)) for a in range(0, 360, 60)]]
 def tether():
     """One link of the great cable that holds the station: 12 m long, along y."""
     return [lathe([(0, -6), (.62, -6), (.62, 6), (0, 6)], DARK, (0, 0), 14), [turned(rod((.62, -6, 0), (.62, 6, 0), .17, STEEL, 8), 'y', a, (0, 0, 0)) for a in range(0, 360, 60)], [lathe([(.4, y - .35), (.98, y - .35), (1.08, y - .2), (1.08, y + .2), (.98, y + .35), (.4, y + .35)], BRASS if k % 2 else SHELL, (0, 0), 16) for k, y in enumerate((-4.5, -1.5, 1.5, 4.5))], ring(.6, 1.12, -.06, .06, GLOW, 16, .02)]
@@ -97,7 +100,7 @@ def skiff():
     o = [hull([(-4.2, .55, .5, 1.5), (-3.2, .95, .78, 1.5), (-1.0, 1.10, .85, 1.45), (1.4, .92, .70, 1.4), (3.4, .52, .42, 1.28), (4.9, .14, .12, 1.16)], SHELL), hull([(-.6, .40, .20, 2.18), (.3, .58, .42, 2.05), (1.6, .46, .36, 1.88), (2.7, .20, .14, 1.62)], LENS, .01), hull([(-1.4, .52, .42, 2.0), (-.55, .60, .50, 2.05), (-.45, .60, .50, 2.05), (-.4, .5, .4, 2.05)], TRIM), [box((q * .56, 1.42, 3.0), (.07, .16, 1.9), BRASS, .02) for q in (1, -1)]]
     for q in (1, -1): o += [turned(box((q * 2.15, 1.42, -1.7), (2.4, .11, 1.9), TRIM, .03, 2, (.55, 1)), 'z', q * -9, (q * .9, 1.42, 0)), moved(tube([(0, -1.6), (.34, -1.6), (.42, -1.2), (.42, .7), (.30, 1.15), (.12, 1.35), (0, 1.35)], SHELL, (0, 0), 18), (q * 3.15, 1.22, -1.7)), moved(tube([(0, -1.68), (.29, -1.68), (.29, -1.5), (0, -1.5)], GLOW, (0, 0), 18), (q * 3.15, 1.22, -1.7)), hoop((q * 3.15, 1.22, -1.25), .43, .035, BRASS, 20), box((q * .55, 1.95, -3.2), (.08, 1.3, 1.2), TRIM, .03, 2, (1, .6)), rod((q * .75, .85, 1.4), (q * .95, .12, 1.6), .06, DARK, 8), box((q * .95, .06, 1.6), (.34, .09, .55), DARK, .03), rod((q * .8, .85, -2.4), (q * 1.05, .12, -2.4), .06, DARK, 8), box((q * 1.05, .06, -2.4), (.34, .09, .55), DARK, .03)]
     o += [tube([(0, -4.45), (.42, -4.45), (.50, -4.15), (.3, -4.1), (0, -4.1)], DARK, (0, 1.5), 20), tube([(0, -4.47), (.34, -4.47), (.34, -4.3), (0, -4.3)], GLOW, (0, 1.5), 20), box((0, 2.32, -2.2), (.5, .16, 1.9), DARK, .04), box((0, 2.42, -2.2), (.08, .05, 1.6), GLOW, .01, 1)]; return o
-PARTS = dict(ilse=ilse, ilse_h=ilse_h, ilse_l=lambda: ilse_a(-1), ilse_r=lambda: ilse_a(1), bo=bo, bo_h=bo_h, bo_l=lambda: bo_a(-1), bo_r=lambda: bo_a(1), quill=quill, quill_h=quill_h, quill_l=quill_l, quill_r=quill_r, table=table, bench=bench, shelf=shelf, tether=tether, skiff=skiff)
+PARTS = dict(ilse=ilse, ilse_h=ilse_h, ilse_l=lambda: ilse_a(-1), ilse_r=lambda: ilse_a(1), bo=bo, bo_h=bo_h, bo_l=lambda: bo_a(-1), bo_r=lambda: bo_a(1), quill=quill, quill_h=quill_h, quill_l=quill_l, quill_r=quill_r, table=table, bench=bench, shelf=shelf, bed=bed, tether=tether, skiff=skiff)
 if __name__ == '__main__':
     tmp = '/tmp/station'; only = [n for n in sys.argv[1:] if n in PARTS]
     for n in only or PARTS:

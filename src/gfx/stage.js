@@ -21,7 +21,7 @@ export const BREAK = (s) => (s.boss ? 0.2 : s.src === 'skip' || s.src === 'burst
 export const HUE = [[0.62, 0.70, 0.74], [0.16, 1.15, 0.50], [0.14, 0.62, 1.9], [0.95, 0.28, 2.1], [2.9, 1.35, 0.22]];
 
 // Named hunters are of another glass: light of the ember, then colour of the body. 1: the ones with a name. 2: Manifold.
-const TINTS = [null, [2.6, 0.42, 1.5, 0.42, 0.20, 0.62], [1.5, 1.9, 2.3, 0.62, 0.50, 0.22]];
+const TINTS = [null, [2.6, 0.42, 1.5, 0.42, 0.20, 0.62], [3.0, 1.15, 0.35, 0.10, 0.34, 0.36]];
 
 export class Stage {
   constructor(land, view, { fx = 1, veil = 300 } = {}) {

@@ -4,9 +4,10 @@ import { World } from './sim/world.js';
 import { View } from './gfx/view.js';
 import { crown } from './sim/maps/crown.js';
 import { tide } from './sim/maps/tide.js';
+import { station } from './sim/maps/station.js';
 import { prof } from './save.js';
 
-export const MAPS = { crown, tide };
+export const MAPS = { crown, tide, station };
 export class Game {
   constructor(canvas, level) { this.view = new View(canvas, level); this.w = null; this.said = []; this.ears = []; this.lands = {}; }
   map(id) { return (this.lands[id] ??= new Land(MAPS[id])); }
@@ -18,5 +19,5 @@ export class Game {
   hear(fn) { this.ears.push(fn); }
   // Moves everything on by dt real seconds.
   step(dt, input) { const w = this.w; w.step(dt, input); const said = w.said.splice(0); this.view.hear(w, said); for (const f of this.ears) f(said, w); return said; }
-  show(dt, look = [0, 0]) { if (this.away) return; this.view.update(dt, this.w, look); this.view.paint(); }
+  show(dt, look = [0, 0]) { if (this.away) return; this.view.update(dt, this.w, look); this.view.paint(undefined, !this.w.home); }
 }

@@ -15,8 +15,9 @@ import { save, prof, store } from './save.js';
 import { upd, watchUpdates } from './update.js';
 import { TWISTS } from './sim/world.js';
 import { Zone } from './sim/zone.js';
+import { Station } from './sim/station.js';
 import { Talk } from './talk.js';
-import { MISSIONS, mission } from './sim/story.js';
+import { MISSIONS, mission, LINES, GREET } from './sim/story.js';
 import * as gear from './gear.js';
 import { Foe } from './sim/foes.js';
 
@@ -31,7 +32,7 @@ const touchE = document.createElement('div'); touchE.id = 'touch'; const dial = 
 touchE.innerHTML = `<div id="stick"><i></i></div>${['swap', 'fire', 'aim', 'jump', 'crouch', 'reload', 'pause', 'gear'].map(plain).join('')}${['dash', 'field', 'rewind', 'ult'].map(dial).join('')}`;
 const app = { save, get shelf() { return mode === 'play' ? null : shelf; }, thumb: (it) => shelf.thumb(it), sound: (k) => sound.ui(k), play, resume, home, test, update, dressed, go, again: () => play(where), world: () => game.w, at: () => game.land?.map.id, stay, hearAgain: (id) => { talk.stop(); talk.say(id, 1); }, moving, changed, sized: (b, d) => { place.size(b, d); layout(); } };
 const input = (app.input = new Input(canvas, { pause, gear: openGear, wear: quickWear }));
-const hud = new Hud(hudE, game, (it) => shelf.thumb(it)); hudE.insertBefore(touchE, hudE.querySelector('.cards')); hud.thumbs(touchE); hud.onwear = (it) => wearNow(it); const ui = new Ui(root, app); input.touch(touchE, touchE.querySelector('#stick'));
+const hud = new Hud(hudE, game, (it) => shelf.thumb(it)); hudE.insertBefore(touchE, hudE.querySelector('.cards')); hud.thumbs(touchE); hud.onwear = (it) => wearNow(it); hud.tapped(() => { if (game.w?.home) game.w.tap = true; }); const ui = new Ui(root, app); input.touch(touchE, touchE.querySelector('#stick'));
 const talk = new Talk(hud, sound); const fps = document.createElement('div'); fps.className = 'fps'; root.append(fps); let fpsT = 0, fpsN = 0;
 
 function device() { html.classList.toggle('dev-touch', input.dev === 'touch'); html.classList.toggle('deck', !!window.deck); html.classList.toggle('dev-pad', input.dev === 'pad'); html.classList.toggle('lefty', !!S.lefty); hud.names(input.dev); layout(); if (ui.now && ui.now !== 'load') ui.draw(); }
@@ -52,8 +53,8 @@ async function travel(map, text) { if (game.land.map.id === map) return; mode = 
 // Where you want to be: a story mission, the open harbour, the Crown.
 async function go(to) { if (mode === 'travel') return; const M = to.job && mission(to.job), map = M?.map ?? to.map; full(); try { await travel(map); } catch (e) { console.error(e); ui.close(); mode = 'title'; ui.tell('The way is blocked', 'This place could not be loaded. Check your connection and try again.', 'Home', () => home()); return; } play({ map, job: to.job ?? null }); }
 function play(to = where) {
-  where = to; const P = prof(), M = to.job && mission(to.job), roam = to.map === 'tide', T = M ? null : gear.twistOf(P, P.danger), rule = save.mode === 'free' ? 'easy' : S.rule, danger = M ? 1 : P.danger; const w = game.fresh({ danger, rule, seed: P.seed, first: P.first, worn: P.worn, twist: T, ...(M ? { level: Math.max(M.level, gear.shown(P.worn) - 1) } : {}), ...(roam ? { kind: Zone, mission: M, found: P.moments } : {}) }); w.tale = M; P.runs++; P.seed = (P.seed * 16807 + 11) % 2147483647; store(); won = 0; w.finds = [];
-  talk.stop(); hud.found = P.moments.length; ui.close(); input.start(w.p.yaw); game.view.fade = 0; hud.start(w); hud.names(input.dev); full(); take(); hud.say(M ? M.name : `Danger ${P.danger}`, M ? `Story ${MISSIONS.indexOf(M) + 1} of ${MISSIONS.length}` : T ? `${TWISTS[T][0]}. ${TWISTS[T][1]}` : roam ? 'The harbour is open' : 'Follow the path to the Steps'); news(); if (M?.says) for (const id of M.says.start) talk.say(id, 1); else if (!M && roam) setTimeout(() => talk.bark('roam'), 3500);
+  where = to; const P = prof(), rest = to.map === 'station', M = to.job && mission(to.job), roam = to.map === 'tide', T = M || rest ? null : gear.twistOf(P, P.danger), rule = save.mode === 'free' ? 'easy' : S.rule, danger = M ? 1 : P.danger; const w = game.fresh({ danger, rule, seed: P.seed, first: P.first, worn: P.worn, twist: T, ...(M ? { level: Math.max(M.level, gear.shown(P.worn) - 1) } : {}), ...(roam ? { kind: Zone, mission: M, found: P.moments } : rest ? { kind: Station } : {}) }); w.tale = M; w.found = P.moments; P.runs++; P.seed = (P.seed * 16807 + 11) % 2147483647; store(); won = 0; w.finds = [];
+  talk.stop(); hud.found = P.moments.length; ui.close(); input.start(w.p.yaw); game.view.fade = 0; hud.start(w); hud.names(input.dev); full(); take(); hud.say(M ? M.name : rest ? 'Tether Station' : `Danger ${P.danger}`, rest ? 'Home' : M ? `Story ${MISSIONS.indexOf(M) + 1} of ${MISSIONS.length}` : T ? `${TWISTS[T][0]}. ${TWISTS[T][1]}` : roam ? 'The harbour is open' : 'Follow the path to the Steps'); news(); if (M?.says) for (const id of M.says.start) talk.say(id, 1); else if (!M && roam) setTimeout(() => talk.bark('roam'), 3500);
   hud.tip('move', input.dev === 'touch' ? 'Your left thumb walks, your right thumb looks. Push far up to sprint.' : input.dev === 'pad' ? 'Left stick walks, right stick looks. {run} sprints.' : '<kbd>W A S D</kbd> to walk, the mouse to look, {run} to sprint.'); if (w.chests[0]?.kind === 'supply') hud.tip('crate', 'There is a crate ahead. Walk up to it and it opens.', 6, (q) => !q.chests[0]?.open);
 }
 // After a mission in the harbour you can stay there.
@@ -72,14 +73,14 @@ async function update() { if (window.deck?.update) { window.deck.update(); retur
 near(touchE, () => ui.now === 'move', (b) => { ui.mb = b; ui.draw(); }); const wasBack = ui.back.bind(ui); ui.back = () => { if (ui.now === 'move') moving(false); wasBack(); };
 
 // The quiet land behind the title, with a hunter standing in it.
-const BACK = { crown: { x: 8.5, z: -31, yaw: 0.16, pitch: 0.07, foes: [['prism', 10.1, -34.4, 0.5], ['lancer', 13.9, -39.5, 0.15], ['splinter', 7.6, -38.5, 0.3]] }, tide: { x: 12, z: 58, yaw: 0.10, pitch: 0.16, foes: [['prism', 13.6, 54.6, 0.5], ['lancer', 17.4, 49.5, 0.15], ['splinter', 10.7, 50.5, 0.3]] } };
+const BACK = { station: { x: -0.5, z: 0.4, yaw: -0.16, pitch: 0.075, foes: [] }, crown: { x: 8.5, z: -31, yaw: 0.16, pitch: 0.07, foes: [['prism', 10.1, -34.4, 0.5], ['lancer', 13.9, -39.5, 0.15], ['splinter', 7.6, -38.5, 0.3]] }, tide: { x: 12, z: 58, yaw: 0.10, pitch: 0.16, foes: [['prism', 13.6, 54.6, 0.5], ['lancer', 17.4, 49.5, 0.15], ['splinter', 10.7, 50.5, 0.3]] } };
 function backdrop() { const w = game.fresh({ quiet: true, seed: 5, twist: null, first: {} }), p = w.p, B = BACK[game.land.map.id] ?? BACK.crown; w.quiet = true; p.x = B.x; p.z = B.z; p.y = game.land.floor(p.x, p.z); p.yaw = B.yaw; p.pitch = B.pitch; p.eye = 1.35; for (const [k, x, z, yaw] of B.foes) { const f = new Foe(w, k, x, game.land.floor(x, z), z, {}); f.form = 0; f.wait = 99; f.yaw = Math.atan2(p.x - x, p.z - z) + yaw; w.foes.push(f); } game.view.fade = 1; dirty = true; }
 
 // --- Listening to the fight ---
 game.hear((said, w) => {
   if (w.quiet) return; sound.hear(said, w, game.view); if (bench) return; hud.hear(said, w); const P = prof();
   for (const s of said) {
-    if (s.t === 'line') talk.say(s.id, s.told); else if (s.t === 'event') talk.bark(s.job.kind); else if (s.t === 'jobDone' && s.job.kind !== 'story') { P.events++; talk.bark('done', 0.7); } else if (s.t === 'back') talk.bark('back', 0.6); else if (s.t === 'open' && s.c.kind === 'cache') talk.bark('cache', 0.2); else if (s.t === 'got' && s.item.r > 2) talk.bark(s.item.r > 3 ? 'singular' : 'rare', s.item.r > 3 ? 1 : 0.5); else if (w.tale?.says && s.t === 'enter') { for (const id of w.tale.says[s.place] ?? []) talk.say(id, 1); }
+    if (s.t === 'line') talk.say(s.id, s.told); else if (s.t === 'meet') greet(s.who); else if (s.t === 'use') { stop(); sound.ui('press'); ui.go(s.who.page); return; } else if (s.t === 'event') talk.bark(s.job.kind); else if (s.t === 'jobDone' && s.job.kind !== 'story') { P.events++; talk.bark('done', 0.7); } else if (s.t === 'back') talk.bark('back', 0.6); else if (s.t === 'open' && s.c.kind === 'cache') talk.bark('cache', 0.2); else if (s.t === 'got' && s.item.r > 2) talk.bark(s.item.r > 3 ? 'singular' : 'rare', s.item.r > 3 ? 1 : 0.5); else if (w.tale?.says && s.t === 'enter') { for (const id of w.tale.says[s.place] ?? []) talk.say(id, 1); }
     if (s.t === 'moment') { if (!P.moments.includes(s.i)) P.moments.push(s.i); const n = P.moments.length, p = w.p; talk.stop(); talk.say(`h${s.i + 1}`, 1); const more = { 1: 'h_first', 4: 'h_four', 8: 'h_all' }[n]; if (more) talk.say(more, 1); if (n === 4 || n === 8) w.drop(w.find(n === 8 ? { base: 'echo', more: 2 } : { rar: 3, more: 1.5 }), p.x - Math.sin(p.yaw) * 2, p.y + 1, p.z - Math.cos(p.yaw) * 2); store(); }
     else if (s.t === 'missionDone') { finish(w); }
     if (s.t === 'got') { w.finds.push(s.item); const gone = gear.keep(P, s.item); if (gear.versus(s.item, P.worn) > 0) hud.tip('wear', input.dev === 'touch' ? 'That is better than what you wear. Tap the card to put it on.' : 'That is better than what you wear. {wear} puts it on right away.', 8); if (gone) hud.notice('Bag full: the poorest find became glass'); store(); }
@@ -89,6 +90,8 @@ game.hear((said, w) => {
   }
 });
 
+// What somebody says when you walk up to them: everything new since the last mission once, and now and then one of the old lines.
+function greet(who) { talk.stop(); const P = prof(), n = Math.min(P.story.length, 4), L = GREET[who][n]; P.met ??= {}; if (P.met[who] === n) { if (Math.random() < 0.5) talk.say(L[Math.floor(Math.random() * L.length)]); return; } P.met[who] = n; for (const id of L) talk.say(id, 1); store(); }
 // A mission is done: it counts at once, and the page with the results comes when the crate is empty and everybody has finished talking.
 function finish(w) { const P = prof(), M = w.tale; if (!P.story.includes(M.id)) P.story.push(M.id); P.kills += w.score.kills; ui.result = { w, tale: M, finds: w.finds }; won = 0.001; store(true); }
 
@@ -105,7 +108,7 @@ function frame(t) {
 function step(dt, ms = dt * 1000) {
   const w = game.w; if (S.fps && ms < 1000) { fpsT += ms; if (++fpsN >= 30) { fps.textContent = Math.round(1000 * fpsN / fpsT); fpsT = fpsN = 0; } } else if (!S.fps && fps.textContent) fps.textContent = '';
   if (mode === 'play') {
-    const I = input.read(dt, w); if (mode !== 'play') return; input.ease(w.p, I); game.step(dt, I); if (ms < 200) watch(ms); game.show(dt, [input.dx, input.dy]); hud.update(dt, w, input); sound.update(dt, w); talk.update(dt);
+    const I = input.read(dt, w); if (mode !== 'play') return; input.ease(w.p, I); w.speaker = talk.now && LINES[talk.now][0]; game.step(dt, I); if (mode !== 'play') return; if (ms < 200) watch(ms); game.show(dt, [input.dx, input.dy]); hud.update(dt, w, input); sound.update(dt, w); talk.update(dt);
     if (won) { const c = w.chests.find((q) => q.kind === 'crown' || (w.zone && q.kind === 'story')); if (c?.open) { won += dt; if (won > 3.4) w.call(); if (won > 4.6 && !w.drops.length && !c.give?.length && (!talk.busy || won > 26)) { won = 0; stop(); talk.stop(); ui.go('end'); } } }
   } else if (mode === 'bench') {
     const b = bench, i = b.bot.input(dt); game.step(dt, i); game.show(dt, [i.yaw - b.last[0], i.pitch - b.last[1]]); hud.update(dt, w, input); b.last = [i.yaw, i.pitch]; w.p.hp = w.p.maxHp; if (ms < 1000) b.n.push(ms); b.t += dt; if (b.t > 15) tested();
@@ -121,7 +124,7 @@ function news() { if (upd.ready) hud.notice(`Version ${upd.v} is ready in the me
 
 (async () => {
   ui.loading(0.05); ui.go('load'); requestAnimationFrame(frame); document.fonts?.load?.("700 20px 'Saira Extra Condensed'"); device(); const V = game.view; V.fov = S.fov; V.bright = S.bright; V.shakeK = S.shake;
-  await game.load('/data/', (k, text) => ui.loading(k, text)); ui.loading(0.85, 'Your gear'); shelf = await Shelf.load('/data/', V); await sound.load((k) => ui.loading(0.85 + k * 0.13, 'The sounds')); size(); ui.loading(1); home();
+  await game.load('/data/', (k, text) => ui.loading(k, text), prof().runs ? 'station' : 'tide'); ui.loading(0.85, 'Your gear'); shelf = await Shelf.load('/data/', V); await sound.load((k) => ui.loading(0.85 + k * 0.13, 'The sounds')); size(); ui.loading(1); home();
   // For tests and pictures: the page can be driven from outside, one step at a time.
   window.bm = { game, ui, hud, talk, go, Zone, input, save, sound, app, clock, step, set hold(v) { S.limit = v ? 0.001 : 60; }, get mode() { return mode; } }; window.ready = 1;
 })().catch((e) => { console.error(e); ui.loading(1, `Something went wrong: ${e.message}. ${AGAIN}`); });

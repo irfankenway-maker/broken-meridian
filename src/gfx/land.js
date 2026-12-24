@@ -5,15 +5,15 @@ import { U, SUN, SKY, FOG, SHADE, share } from './light.js';
 import { pack, paint } from './metal.js';
 import { fbm2 } from '../sim/noise.js';
 import { PARTS } from '../sim/land.js';
-import { Tide } from './tide.js';
+import { Tide } from './tide.js'; import { Home } from './station.js';
 import { dice, smooth, clamp } from '../rng.js';
 const PARTNAMES = [...Object.keys(PARTS), 'lid'];
 const tex = (url, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load('/' + named(url.slice(1)), (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t); }, undefined, no));
-const EXTRA = { tide: Tide };
+const EXTRA = { tide: Tide, station: Home };
 // Pictures and models that more than one land uses are fetched once.
 const kept = {}, once = (k, fn) => (kept[k] ??= fn());
 export class LandView {
-  static async load(land, url) { const M = land.map, [A, B, ...T] = await Promise.all([once('land', () => pack(url + 'land')), M.models ? once(M.models, () => pack(url + M.models)) : null, ...['moss', 'rock', 'soil'].flatMap((n) => [once(n + 'd', () => tex(`${url}${n}_d.webp`, true)), once(n + 'n', () => tex(`${url}${n}_n.webp`, false))])]); const geo = {}; return new LandView(land, { get: (k) => (geo[k] ??= B?.head[k] ? B.get(k) : A.get(k)) }, T); }
+  static async load(land, url) { const M = land.map, [A, B, ...T] = await Promise.all([once('land', () => pack(url + 'land')), Promise.all([M.models ?? []].flat().map((n) => once(n, () => pack(url + n)))), ...['moss', 'rock', 'soil'].flatMap((n) => [once(n + 'd', () => tex(`${url}${n}_d.webp`, true)), once(n + 'n', () => tex(`${url}${n}_n.webp`, false))])]); const geo = {}; return new LandView(land, { get: (k) => (geo[k] ??= (B.find((b) => b.head[k]) ?? A).get(k)) }, T); }
   constructor(land, P, T) {
     this.land = land; this.map = land.map; this.group = new THREE.Group(); this.tufts = []; this.pairs = []; this.T = { md: T[0], mn: T[1], rd: T[2], rn: T[3], sd: T[4], sn: T[5] }; this.P = P; this.cast = []; const G = this.map.ground ?? {}; this.tint = Object.fromEntries(Object.entries({ uRockC: G.rock ?? [0.74, 0.78, 0.84], uSoilC: G.soil ?? [0.86, 0.82, 0.80], uMossA: G.mossA ?? [0.95, 0.84, 0.48], uMossB: G.mossB ?? [0.62, 0.80, 0.56] }).map(([k, v]) => [k, { value: new THREE.Vector3(...v) }])); this.tint.uMossy = { value: G.mossy ?? 0 };
     this.earth(); this.ruins(); this.rocks(); if (this.map.grass !== 0) this.grass(this.map.grass); if (this.map.rain) this.rain([this.map.rain].flat()); if (land.far.length) this.islands(); const E = EXTRA[this.map.id]; if (E) { this.extra = new E(this); this.group.add(this.extra.group); }

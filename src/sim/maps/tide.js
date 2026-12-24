@@ -48,7 +48,7 @@ function layout(L) {
 }
 export const tide = {
   id: 'tide', name: 'The Held Tide', models: 'tide', X0, Z0, NX, NZ, places: PLACES, shape, edge, layout, start: { x: 0, z: 110, yaw: 0 }, mood: 'storm', sea: SEA, crates: CRATES, moments: MOMENTS, tide: { z: -138, h: 62, w: 205 },
-  rain: [{ x: 66, y: 4.4, z: 58, r: 27, h: 10, n: 1100 }, { x: 0, y: 0, z: -92, r: 34, h: 26, n: 1500, big: 2.6 }, { x: 0, y: 3, z: 100, r: 30, h: 14, n: 350 }], grass: 15000, blade: [0.30, 0.27, 0.12], stones: 1500,
+  rain: [{ x: 66, y: 4.4, z: 58, r: 27, h: 10, n: 1100 }, { x: 0, y: 0, z: -92, r: 34, h: 26, n: 1500, big: 1.3 }, { x: 0, y: 3, z: 100, r: 30, h: 14, n: 350 }], grass: 15000, blade: [0.30, 0.27, 0.12], stones: 1500,
   ground: { rock: [0.62, 0.68, 0.72], soil: [0.80, 0.80, 0.80], mossA: [0.56, 0.62, 0.42], mossB: [0.42, 0.60, 0.50], mossy: -0.06 }, paint: { shell: [0.56, 0.53, 0.47], trim: [0.46, 0.115, 0.06], steel: [0.10, 0.19, 0.19], grip: [0.17, 0.125, 0.09] }, wear: { moss: 0.8 }, paints: { tree: { trim: [0.95, 0.15, 0.045] }, stall: { trim: [0.62, 0.20, 0.07] } },
   box: [[-108, -4, -112], [118, 26, 132]], mid: [4, 6, 8],
 };
