@@ -6,10 +6,10 @@ const fresh = (free = false) => {
   const k = START();
   // Free Play starts with one of everything.
   if (free) { const r = dice(8); k.bag = ['magpie', 'grebe', 'heron', 'echo'].map((base) => roll(r, { power: 12, base, rar: 2 })).concat(['helm', 'arms', 'chest', 'legs'].map((slot) => roll(r, { power: 12, slot, rar: 2 }))); }
-  return { ...k, first: free ? { supply: 1, echo: 1 } : {}, danger: 1, top: 1, runs: 0, wins: 0, best: {}, kills: 0, seed: Math.floor(Math.random() * 1e6), marked: {} };
+  return { ...k, first: free ? { supply: 1, echo: 1 } : {}, danger: 1, top: 1, runs: 0, wins: 0, best: {}, kills: 0, story: [], moments: [], events: 0, seed: Math.floor(Math.random() * 1e6), marked: {} };
 };
 const BASE = () => ({
-  set: { rule: 'normal', quality: 'auto', limit: 60, bright: 1, fov: 62, vol: 0.8, mus: 0.6, look: 1, aim: 1, help: 1, invert: false, crouch: 'tap', aimHold: true, fireAims: true, autorun: false, buzz: true, numbers: true, shake: 1, fps: false, pad: null, sticks: false, thumbs: {}, lefty: false, keys: null },
+  set: { rule: 'normal', quality: 'auto', limit: 60, bright: 1, fov: 62, vol: 0.8, mus: 0.6, say: 1, look: 1, aim: 1, help: 1, invert: false, crouch: 'tap', aimHold: true, fireAims: true, autorun: false, buzz: true, numbers: true, shake: 1, fps: false, pad: null, sticks: false, thumbs: {}, lefty: false, keys: null },
   mode: 'climb', climb: fresh(), free: fresh(true), tips: {}, uid: 1,
 });
 export function upgrade(q) { const B = BASE(); return { ...B, ...q, set: { ...B.set, ...q.set }, climb: { ...B.climb, ...q.climb }, free: { ...B.free, ...q.free }, tips: { ...q.tips }, mode: q.mode === 'free' ? 'free' : 'climb' }; }

@@ -4,8 +4,9 @@ const PACKS = [{ prism: 2, splinter: 2 }, { splinter: 4 }, { prism: 3 }, { lance
 const NAMES = [['lancer', 'Ithrin the Patient'], ['warden', 'Korrul the Loud'], ['prism', 'Sethe Half-Light'], ['lancer', 'Oru, Who Counts'], ['warden', 'Dame Hollow'], ['prism', 'The Late Arrival']];
 export class Zone extends World {
   begin() {
-    const M = this.land.map, o = this.opt; Object.assign(this, { place: 0, state: 'roam', packs: this.places.map(() => ({ foes: [], wait: 0 })), think: 0, job: null, event: null, nextEvent: o.mission ? 1e9 : 22, streak: 0, bag: [], roam: !o.mission, spots: [], caches: 0 }); const got = new Set(o.found ?? []); this.held = (M.moments ?? []).map(([x, y, z], i) => ({ i, x, z, y: this.land.floor(x, z) + 1.25, seen: 0 })).filter((m) => !got.has(m.i)); void 0;
-    this.pool = M.crates ? this.r.shuffle([...M.crates]) : []; for (let i = 0; i < 6; i++) this.hide(); if (o.mission) { const S = o.mission; this.job = new Job(this, { ...S, kind: 'story' }); if (S.start) { const [x, z, yaw] = S.start; Object.assign(this.p, { x, z, yaw, y: this.land.floor(x, z) }); this.p.safe = { x, y: this.p.y, z }; } }
+    this.zone = true;
+    const M = this.land.map, o = this.opt; Object.assign(this, { place: 0, state: 'roam', packs: this.places.map(() => ({ foes: [], wait: 0 })), think: 0, job: null, event: null, nextEvent: o.mission ? 1e9 : 22, streak: 0, bag: [], roam: !o.mission, spots: [], caches: 0 }); const got = new Set(o.found ?? []); this.held = (M.moments ?? []).map(([x, y, z], i) => ({ i, x, z, y: this.land.floor(x, z) + 1.25, seen: 0 })).filter((m) => !got.has(m.i));
+    this.pool = M.crates ? this.r.shuffle([...M.crates]) : []; for (let i = 0; i < 6; i++) this.hide(); if (o.mission) { const S = o.mission; this.job = new Job(this, { ...S, kind: 'story' }); if (S.crate) this.chest(...S.crate, 'supply'); if (S.start) { const [x, z, yaw] = S.start; Object.assign(this.p, { x, z, yaw, y: this.land.floor(x, z) }); this.p.safe = { x, y: this.p.y, z }; } }
   }
   // Puts one more crate where nobody looks.
   hide() { const c = this.pool.shift(); if (!c) return; this.pool.push(c); if (this.chests.some((q) => !q.open && Math.hypot(q.x - c[0], q.z - c[1]) < 3) || Math.hypot(c[0] - this.p.x, c[1] - this.p.z) < 40) return; this.chest(c[0], c[1], c[2], 'cache'); }
@@ -40,6 +41,8 @@ export class Zone extends World {
     else { const [q, name] = this.r.pick(NAMES); def = { name, icon: 'skull', steps: [{ do: 'hunt', at, kind: q, name, hp: q === 'warden' ? 6 : 9, text: 'Break it before it leaves', adds: { splinter: 2 } }, { do: 'chest', kind: 'hunt' }] }; }
     this.event = new Job(this, { ...def, kind }); this.event.step(0); this.say('event', { job: this.event, place: k }); return this.event;
   }
+  // What a story step asks you to shoot: seeds around a rift, or seals that hang around the falling bell.
+  things(S, P) { if (S.seals) { const b = this.land.map.bell, to = b && [b.x, b.y - 1, b.z]; return this.around(P, S.seals, 9, 15, 2.6, 4.4).map((m) => ({ ...m, kind: 'seal', r: 0.7, to, hp: 380 * this.tough })); } return this.around(P, S.seeds ?? 3, 6, 11, 2.1, 3.4).map((m) => ({ ...m, kind: 'seed', r: 0.62 })); }
   around(c, n, near, far, lo, hi) { const L = []; for (let i = 0; i < n; i++) { let s = null; for (let q = 0; q < 20 && !s; q++) { const a = (i + this.r.range(-0.3, 0.3)) / n * 6.283, d = this.r.range(near, far), k = this.land.free(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d, 2); if (k >= 0) s = this.land.spot(k); } s ??= c; L.push({ x: s.x, y: s.y + this.r.range(lo, hi), z: s.z }); } return L; }
   gifts(kind) { const n = this.streak; if (kind === 'cache') return this.r() < 0.3 ? [{ least: 1 }, {}] : [{ least: 1 }]; if (kind === 'event' || kind === 'hunt' || kind === 'star') { const L = [{ least: 1 }, kind === 'event' ? {} : { least: 1 }]; if (kind !== 'event' || n >= 2) L.push({ least: 2 }); if (n >= 4 && n % 2 === 0) L.push({ least: 3, more: 1 }); return L; } if (kind === 'story') return (this.job?.def.gifts ?? [{ least: 2 }, { least: 1 }]).map((g) => ({ ...g })); return super.gifts(kind); }
   // Where time puts you back: near the work, but outside it.
