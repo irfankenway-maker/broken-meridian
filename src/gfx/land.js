@@ -5,11 +5,11 @@ import { U, SUN, SKY, FOG, SHADE, share } from './light.js';
 import { pack, paint } from './metal.js';
 import { fbm2 } from '../sim/noise.js';
 import { PARTS } from '../sim/land.js';
-import { Crowd, reach } from './crowd.js'; import { Tide } from './tide.js'; import { Home } from './station.js';
+import { Crowd, reach } from './crowd.js'; import { Tide } from './tide.js'; import { Home } from './station.js'; import { Nest } from './nest.js';
 import { dice, smooth, clamp } from '../rng.js';
 const PARTNAMES = [...Object.keys(PARTS), 'lid'];
 const tex = (url, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load('/' + named(url.slice(1)), (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t); }, undefined, no));
-const EXTRA = { tide: Tide, station: Home };
+const EXTRA = { tide: Tide, station: Home, glass: Nest };
 // Pictures and models that more than one land uses are fetched once.
 const kept = {}, once = (k, fn) => (kept[k] ??= fn().catch((e) => { delete kept[k]; throw e; }));
 export class LandView {
@@ -18,7 +18,7 @@ export class LandView {
   static async fetch(land, url) { const M = land.map, [A, B, ...T] = await Promise.all([once('land', () => pack(url + 'land')), Promise.all([M.models ?? []].flat().map((n) => once(n, () => pack(url + n)))), ...['moss', 'rock', 'soil'].flatMap((n) => [once(n + 'd', () => tex(`${url}${n}_d.webp`, true)), once(n + 'n', () => tex(`${url}${n}_n.webp`, false))])]); return [A, B, T]; }
   constructor(land, P, T) {
     this.land = land; this.map = land.map; this.group = new THREE.Group(); this.tufts = []; this.crowds = []; this.near = 42; this.tiny = 0.0035; this.eye = new THREE.Vector3(1e9, 0, 0); this.way = new THREE.Vector3(); this.T = { md: T[0], mn: T[1], rd: T[2], rn: T[3], sd: T[4], sn: T[5] }; this.P = P; this.cast = []; const G = this.map.ground ?? {}; this.tint = Object.fromEntries(Object.entries({ uRockC: G.rock ?? [0.74, 0.78, 0.84], uSoilC: G.soil ?? [0.86, 0.82, 0.80], uMossA: G.mossA ?? [0.95, 0.84, 0.48], uMossB: G.mossB ?? [0.62, 0.80, 0.56] }).map(([k, v]) => [k, { value: new THREE.Vector3(...v) }])); this.tint.uMossy = { value: G.mossy ?? 0 };
-    this.earth(); this.ruins(); this.rocks(); if (this.map.grass !== 0) this.grass(this.map.grass); if (this.map.rain) this.rain([this.map.rain].flat()); if (land.far.length) this.islands(); const E = EXTRA[this.map.id]; if (E) { this.extra = new E(this); this.group.add(this.extra.group); }
+    this.earth(); this.ruins(); this.rocks(); if (this.map.grass !== 0) this.grass(this.map.grass); if (this.map.rain) this.rain([this.map.rain].flat()); if (land.far.length) this.islands(); const E = EXTRA[this.map.glass ? 'glass' : this.map.id]; if (E) { this.extra = new E(this); this.group.add(this.extra.group); }
   }
   // Which place something belongs to: things are drawn place by place.
   home(x, z) { let k = 0, best = 1e9; this.land.places.forEach((p, j) => { const e = Math.hypot(x - p.x, z - p.z); if (e < best) { best = e; k = j; } }); return k; }
@@ -58,7 +58,7 @@ export class LandView {
   }
   ruins() {
     const by = {}; for (const t of this.land.things) (by[t.part] ??= []).push(t); const base = { shell: [0.50, 0.475, 0.43], trim: [0.45, 0.20, 0.09], dark: [0.055, 0.058, 0.06], brass: [0.52, 0.34, 0.15], glow: [0.14, 0.85, 0.78], ...this.map.paint }, look = { fine: 0.055, wear: 0.75, glow: 1.5, moss: 1, ...this.map.wear }, own = { ...this.map.paints }; this.stoneWork = paint(base, look); const q = new THREE.Object3D(); q.rotation.order = 'YXZ';
-    for (const k in by) { if (k === 'rock' || k === 'chest') continue; const all = by[k], g = this.P.get(k), mat = own[k] ? (own[k].isMaterial ? own[k] : (own[k] = paint({ ...base, ...own[k] }, look))) : this.stoneWork, far = PARTS[k + 'l'] ? this.P.get(k + 'l') : null; this.crowd(g, far, mat, all.map((t) => { q.position.set(t.x, t.y, t.z); q.rotation.set(t.tilt, t.yaw, t.roll); q.scale.setScalar(t.s); q.updateMatrix(); return q.matrix.clone(); }), 1); }
+    for (const k in by) { if (k === 'rock' || k === 'chest' || k === 'spire' || k === 'spike') continue; const all = by[k], g = this.P.get(k), mat = own[k] ? (own[k].isMaterial ? own[k] : (own[k] = paint({ ...base, ...own[k] }, look))) : this.stoneWork, far = PARTS[k + 'l'] ? this.P.get(k + 'l') : null; this.crowd(g, far, mat, all.map((t) => { q.position.set(t.x, t.y, t.z); q.rotation.set(t.tilt, t.yaw, t.roll); q.scale.setScalar(t.s); q.updateMatrix(); return q.matrix.clone(); }), 1); }
   }
   crowd(geo, far, mat, L, cast) { const c = new Crowd(geo, far, mat, L); this.crowds.push(c); this.group.add(...c.list); if (cast) this.cast.push(c.list[0]); return c; }
   boulder(seed, n = 4) { const g = new THREE.IcosahedronGeometry(1, n), p = g.attributes.position, r = dice(seed), cuts = Array.from({ length: 11 }, () => { const v = new THREE.Vector3(r.range(-1, 1), r.range(-0.7, 1), r.range(-1, 1)).normalize(); return [v, r.range(0.55, 0.92)]; }), v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const [d, k] of cuts) { const s = v.dot(d); if (s > k) v.addScaledVector(d, (k - s) * 0.9); } v.multiplyScalar(1 + (fbm2(v.x * 3 + 9, v.z * 3 + v.y * 4, 4) - 0.47) * 0.35); v.y *= 0.85; p.setXYZ(i, v.x, v.y + 0.55, v.z); } const s = new THREE.BufferGeometry(); s.setAttribute('position', p); s.setIndex([...Array(p.count).keys()]); return weld(s); }

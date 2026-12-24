@@ -34,7 +34,7 @@ export class View {
   }
   // Leaves one land for another. The hunters, the guns and everything quick stay.
   fetch(land, url, tell = () => {}) { tell(0.1); return LandView.fetch(land, url).then((q) => { tell(0.35); return q; }); }
-  async travel(land, files, tell = () => {}) { if (this.land === land) return; this.landView?.dispose(); this.landView = null; await breath(); const view = LandView.make(land, files); tell(0.6); await breath(); this.sky.change(land.map.mood); this.land = land; this.landView = view; this.scene.add(view.group); this.scene.environment = this.sky.soft; this.settle(land, view); tell(0.8); await breath(); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); tell(1); }
+  async travel(land, files, tell = () => {}) { if (this.land === land) return; this.landView?.dispose(); this.landView = null; await breath(); const view = LandView.make(land, files); tell(0.6); await breath(); this.sky.change(land.map.mood, land.map.near); this.land = land; this.landView = view; this.scene.add(view.group); this.scene.environment = this.sky.soft; this.settle(land, view); tell(0.8); await breath(); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); tell(1); }
   settle(land, view) { const T = land.map.tide; const L = land.map.lamps ?? []; U.uLampN.value = L.length; L.forEach(([x, y, z, r, c], i) => { U.uLampP.value[i].set(x, y, z, r); U.uLampC.value[i].set(...c); }); U.uTide.value.set(T?.z ?? 0, T?.h ?? 1, T?.w ?? 1, T ? 1 : 0); this.fp.lit(this.sky.soft, MOODS[land.map.mood].sunC); this.stage.settle(land, view); this.setLevel(this.level); view.shade(this.r); }
   // Draws everything once, small, so that no first shot has to wait for the graphics chip to get ready.
   async warm(w) {

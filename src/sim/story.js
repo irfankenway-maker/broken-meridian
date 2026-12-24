@@ -2,6 +2,32 @@
 export const WHO = { ilse: ['Ilse Varga', '#9fe6dc'], bo: ['Bo', '#ffc27a'], quill: ['Quill', '#cdbbff'], vael: ['Vael', '#ff8fd0'], held: ['A held voice', '#f2e6c4'] };
 // id: who says it, and what.
 export const LINES = {
+  // --- The Long Fall ---
+  f_start: ['ilse', "Pieces of the ring fall into the sun every day. You are standing on one. I have three tethers on you, so please don't get attached to the scenery."],
+  f_start2: ['bo', "Clear the piece, find the tear, jump to the next one. Easy! The falling part does itself."],
+  f_hour: ['quill', 'That is a loose hour. It belonged to someone. Borrow it. They are not using it any more.'],
+  f_go1: ['bo', "Back into the big hole! I made sandwiches. They're up here, with me."],
+  f_go2: ['ilse', 'Three tethers, one sun. You know how this goes.'],
+  f_go3: ['quill', 'The ring is falling at its usual speed. I find that comforting.'],
+  f_far1: ['ilse', "It gets warmer from here. Try not to enjoy it."],
+  f_far2: ['bo', "Is the sun bigger? Tell me the sun isn't bigger."],
+  f_far3: ['quill', 'I lived on a street that fell past here once. The number four tram still runs, I think.'],
+  f_far4: ['bo', "If you find a spoon down there, that's mine. Long story."],
+  f_far5: ['ilse', 'You are still moving. Good. That puts you ahead of most of my colleagues.'],
+  f_boss1: ['quill', 'There is a Glazier on this piece. It is mending something. I would rather it did not finish.'],
+  f_boss2: ['ilse', "That thing has your outline again. I'd take it personally."],
+  f_boss3: ['bo', 'Big one down there. Bigger crate, though! See? Balance.'],
+  f_deep7: ['ilse', 'Nobody from Tether has been past here since my grandmother. She came back with a tan and refused to talk about it.'],
+  f_deep11: ['quill', 'I can hear the hour itself from here. It sounds like a door that no one closes.'],
+  f_deep16: ['bo', "Okay, new rule. When the numbers get this big, I'm allowed to scream a little."],
+  f_deep21: ['ilse', "I have no maps for this. I don't think anyone does. Tell me what you see, salvor."],
+  f_snap1: ['ilse', 'That was a tether. They are not free, you know.'],
+  f_snap2: ['bo', "Ooh, I felt that one snap. You okay? You sound okay. You sound flat."],
+  f_last1: ['ilse', 'One tether left. This is the part where sensible people come home.'],
+  f_last2: ['bo', 'Last tether. No pressure. All of the pressure.'],
+  f_lost1: ['ilse', "I have you. Pulling you up. Don't look down. You looked down."],
+  f_lost2: ['bo', "Got you, got you! You were so deep. You smell like toast."],
+  f_lost3: ['quill', 'You fell further than most things fall. I have written down the number.'],
   // --- 1. Low Tide ---
   m1_hail: ['ilse', "Salvor, this is Tether. Ilse Varga speaking. If you can hear me, you're late. If you can't, you're dead, and I'll dock your pay."],
   m1_bo: ['bo', "She doesn't pay anyone. Hi! I'm Bo. I fix guns. You look like you could use a lot of fixing."],
@@ -128,6 +154,6 @@ export const MISSIONS = [
 export const BEACONS = { m1: [66, -30], m2: [0, 94], m4: [6, -66] };
 export const mission = (id) => MISSIONS.find((m) => m.id === id);
 // Which lines go with what happens in the open harbour. One is picked, never the same twice in a row.
-export const BARKS = { roam: ['go1', 'go2', 'go3'], rift: ['rift1', 'rift2'], beacon: ['beacon1', 'beacon2'], star: ['star1', 'star2'], hunt: ['hunt1', 'hunt2'], done: ['done1', 'done2', 'done3', 'done4'], back: ['back1', 'back2'], rare: ['rare1'], singular: ['rare2'], cache: ['cache1'] };
+export const BARKS = { fallgo: ['f_go1', 'f_go2', 'f_go3'], falldeep: ['f_far1', 'f_far2', 'f_far3', 'f_far4', 'f_far5'], fallsnap: ['f_snap1', 'f_snap2'], falllast: ['f_last1', 'f_last2'], roam: ['go1', 'go2', 'go3'], rift: ['rift1', 'rift2'], beacon: ['beacon1', 'beacon2'], star: ['star1', 'star2'], hunt: ['hunt1', 'hunt2'], done: ['done1', 'done2', 'done3', 'done4'], back: ['back1', 'back2'], rare: ['rare1'], singular: ['rare2'], cache: ['cache1'] };
 // What the three at Tether say, by how many missions are done.
 export const GREET = { ilse: [['s_ilse1'], ['s_ilse2'], ['s_ilse3'], ['s_ilse4'], ['s_ilse5', 's_ilse6']], bo: [['s_bo1'], ['s_bo1', 's_bo2'], ['s_bo2', 's_bo3'], ['s_bo3', 's_bo4'], ['s_bo4', 's_bo2', 's_bo3']], quill: [['s_quill1'], ['s_quill1', 's_quill2'], ['s_quill2', 's_quill3'], ['s_quill3', 's_quill2'], ['s_quill4', 's_quill3']] };
