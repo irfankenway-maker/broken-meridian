@@ -2,15 +2,21 @@
 import { Land } from './sim/land.js';
 import { World } from './sim/world.js';
 import { View } from './gfx/view.js';
+import { crown } from './sim/maps/crown.js';
+import { tide } from './sim/maps/tide.js';
 import { prof } from './save.js';
 
+export const MAPS = { crown, tide };
 export class Game {
-  constructor(canvas, level) { this.view = new View(canvas, level); this.w = null; this.said = []; this.ears = []; }
-  async load(url, tell) { this.land = new Land(); this.fresh({ quiet: true }); await this.view.load(this.land, url, tell); await this.view.warm(this.w); }
+  constructor(canvas, level) { this.view = new View(canvas, level); this.w = null; this.said = []; this.ears = []; this.lands = {}; }
+  map(id) { return (this.lands[id] ??= new Land(MAPS[id])); }
+  async load(url, tell, id = 'crown') { this.url = url; this.land = this.map(id); this.fresh({ quiet: true }); await this.view.load(this.land, url, tell); await this.view.warm(this.w); }
+  // Goes to another land. Nothing may be drawn while it is on its way.
+  async travel(id, tell) { const land = this.map(id); if (land === this.land) return; this.away = true; this.land = land; this.fresh({ quiet: true }); try { await this.view.travel(land, this.url, tell); } finally { this.away = false; } }
   // A new run on the same land. quiet: only something to look at behind the menu.
-  fresh({ danger = 1, rule = 'normal', seed = 1, first = {}, worn = prof().worn, twist, quiet = false } = {}) { this.w?.leave(); this.view.stage?.clear(); this.view.reset(); this.w = new World({ land: this.land, worn, danger, seed, rule, first, twist }); this.quiet = quiet; return this.w; }
+  fresh({ danger = 1, rule = 'normal', seed = 1, first = {}, worn = prof().worn, twist, quiet = false, kind = World, ...more } = {}) { this.w?.leave(); this.view.stage?.clear(); this.view.reset(); this.w = new kind({ land: this.land, worn, danger, seed, rule, first, twist, ...more }); this.quiet = quiet; return this.w; }
   hear(fn) { this.ears.push(fn); }
   // Moves everything on by dt real seconds.
   step(dt, input) { const w = this.w; w.step(dt, input); const said = w.said.splice(0); this.view.hear(w, said); for (const f of this.ears) f(said, w); return said; }
-  show(dt, look = [0, 0]) { this.view.update(dt, this.w, look); this.view.paint(); }
+  show(dt, look = [0, 0]) { if (this.away) return; this.view.update(dt, this.w, look); this.view.paint(); }
 }

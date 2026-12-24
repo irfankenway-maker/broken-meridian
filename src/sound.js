@@ -84,7 +84,7 @@ export class Sound {
   knock(k, wait, g = 1) { const s = this.play(k, { wait, g }); if (s) this.knocks.push(s); if (this.knocks.length > 8) this.knocks.shift(); }
   // Once a frame.
   update(dt, w) {
-    const c = this.ctx; if (!c || c.state !== 'running') return; const p = w?.p, play = !!p && this.mode === 'play', still = play && p.stop > 0, brink = play && p.brink > 0, foes = play ? w.foes.filter((f) => !f.dead).length : 0, boss = play && w.place === 4 && w.state === 'fight', fight = play && w.state === 'fight', last = fight && w.queue?.length === 0;
+    const c = this.ctx; if (!c || c.state !== 'running') return; const p = w?.p, play = !!p && this.mode === 'play', still = play && p.stop > 0, brink = play && p.brink > 0, foes = play ? w.foes.filter((f) => !f.dead).length : 0, boss = play && !!w.boss && !w.boss.dead, fight = play && w.state === 'fight', last = fight && w.queue?.length === 0;
     this.heat += ((fight ? (boss ? 1 : foes ? 0.72 + Math.min(0.28, foes * 0.05) : 0.45) : 0) - this.heat) * Math.min(1, dt * (fight ? 1.6 : 0.5));
     const h = this.heat, dim = this.mode === 'pause' ? 0.55 : 1; this.mix('calm', (this.mode === 'title' ? 1 : 0.85 - 0.45 * h) * dim); this.mix('pulse', this.mode === 'pause' ? 0 : h * 0.9); this.mix('drums', this.mode === 'pause' ? 0 : Math.max(0, h - 0.25) * 1.15); this.mix('boss', boss && this.mode !== 'pause' ? 0.95 : 0);
     for (const [n, f] of [['world', this.worldCut], ['blow', this.blowCut]]) this.cut(n, f, still ? 520 : brink ? 300 : p?.rew ? 700 : 20000); this.cut('mus', this.musCut, still ? 420 : brink ? 260 : this.mode === 'pause' ? 900 : 20000); this.set('wind', this.mode === 'title' ? 0.55 : 0.75, 0.6);

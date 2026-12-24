@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert'; import { Land, PLACES } from '../src/sim/land.js';
+import test from 'node:test'; import assert from 'node:assert'; import { PLACES } from '../src/sim/maps/crown.js'; import { Land } from '../src/sim/land.js';
 const L = new Land();
 test('every place can be reached on foot from the one before', () => { for (let i = 0; i < PLACES.length - 1; i++) { const a = PLACES[i], b = PLACES[i + 1], w = L.way(a.x, a.z, b.x, b.z, 20000), e = w?.at(-1); assert.ok(e && Math.hypot(e.x - b.x, e.z - b.z) < 6, `${a.name} to ${b.name}: ${JSON.stringify(e)}`); } });
 test('the plates can be climbed by their ramps', () => { const plates = L.things.filter((t) => t.part === 'plate'); assert.equal(plates.length, 3); for (const t of plates) { const p = PLACES.reduce((a, b) => Math.hypot(b.x - t.x, b.z - t.z) < Math.hypot(a.x - t.x, a.z - t.z) ? b : a), w = L.way(p.x, p.z + p.r - 5, t.x + 0.8, t.z + 0.8, 20000), e = w?.at(-1); assert.ok(e && e.y > t.y + 2.5, `${t.x},${t.z}: ${JSON.stringify(e)}`); } });

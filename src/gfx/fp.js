@@ -56,13 +56,15 @@ void main() {
 export class FP {
   constructor(hands, env) {
     this.h = hands; this.cam = new THREE.PerspectiveCamera(52, 1, 0.01, 10);
-    hands.scene.environment = env; hands.sun.position.copy(SUN); hands.sun.color.setRGB(1, 0.74, 0.47); hands.sun.intensity = 2.5;
+    this.lit(env, [1, 0.74, 0.47]);
     this.models = new Map(); this.shown = null;
     this.back = new Spring(520, 30); this.up = new Spring(330, 22); this.roll = new Spring(300, 17); this.side = new Spring(300, 20);
     this.lagX = new Spring(120, 15); this.lagY = new Spring(120, 15); this.dip = new Spring(150, 15); this.lean = new Spring(90, 13);
     this.t = 0; this.run = 0; this.bob = 0; this.shot = 9; this.shots = 0; this.pump = 9; this.swapT = 1; this.swapLen = 0.4; this.load = null; this.cast = null; this.down = 0; this.empty = false; this.spin = 0;
     this.flashes(); this.scope(); this.brass();
   }
+  // The light of the land on your hands and your gun.
+  lit(env, c) { const h = this.h; h.scene.environment = env; h.sun.position.copy(SUN); h.sun.color.setRGB(c[0], c[1], c[2]); h.sun.intensity = 2.5; }
   flashes() {
     const glow = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide }, make = (kind) => new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 }, uSeed: { value: 0 }, uKind: { value: kind }, uC: { value: new THREE.Color(3.2, 1.75, 0.62) } }, vertexShader: FLASH_VS, fragmentShader: FLASH_FS, ...glow });
     this.fl = new THREE.Group(); const star = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), make(0)), jet = make(1); this.fl.add(star); star.position.z = -0.02;

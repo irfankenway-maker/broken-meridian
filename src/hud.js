@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { save, prof, store } from './save.js';
 import { icon } from './icons.js';
 import { label } from './binds.js';
-import { PLACES } from './sim/land.js';
 import { WAVES } from './sim/world.js';
 import { RARITY, GUNS, ARMOUR, rate } from './sim/arms.js';
 import { versus } from './gear.js';
@@ -36,7 +35,7 @@ export class Hud {
   tip(id, text, secs = 7, ok) { if (prof().first.tips?.[id] || this.done[id]) return; this.done[id] = 1; this.tipQ.push({ id, text, secs, ok, t: 0 }); }
   words(t) { return t.replace(/\{(\w+)\}/g, (_, j) => (this.dev === 'touch' ? `<kbd>${label(j, 'touch')}</kbd>` : `<kbd>${label(j, this.dev)}</kbd>`)); }
   say(big, small, wave = false) { const T = this.title; T.classList.toggle('wave', wave); T.firstElementChild.textContent = big; T.lastElementChild.textContent = small; T.classList.remove('on'); void T.offsetWidth; T.classList.add('on'); }
-  setPlace() { const w = this.w, W = WAVES[w.place]; this.place.firstElementChild.textContent = w.place === 4 && w.state !== 'walk' ? '' : PLACES[w.place].name; this.place.lastElementChild.innerHTML = W && w.state === 'fight' && w.place < 4 ? W.map((_, i) => `<i class="${i < w.wave ? 'on' : i === w.wave ? 'now' : ''}"></i>`).join('') : ''; }
+  setPlace() { const w = this.w, W = WAVES[w.place]; this.place.firstElementChild.textContent = w.place === 4 && w.state !== 'walk' ? '' : w.places[w.place].name; this.place.lastElementChild.innerHTML = W && w.state === 'fight' && w.place < 4 ? W.map((_, i) => `<i class="${i < w.wave ? 'on' : i === w.wave ? 'now' : ''}"></i>`).join('') : ''; }
   number(s) {
     if (!save.set.numbers) return; const kind = s.ember ? 'gold' : s.glass ? 'dull' : ''; const same = this.numL.find((n) => n.f === s.foe && n.kind === kind && n.t < 0.45 && n.age < 1.6); if (same) { same.n += s.dmg; same.t = Math.min(same.t, 0.02); same.x = s.x; same.y = s.y; same.z = s.z; same.b.textContent = Math.round(same.n); return; }
     const n = this.numL[this.numI = (this.numI + 1) % this.numL.length]; Object.assign(n, { t: 0, age: 0, x: s.x, y: s.y, z: s.z, n: s.dmg, f: s.foe, kind, dx: 10 + Math.random() * 16, dy: -14 - Math.random() * 14, line: s.ember ? 0 : 1, out: this.w?.p.ads > 0.5 ? 1 : 0 }); n.b.className = kind; n.b.textContent = Math.round(s.dmg);
@@ -56,9 +55,9 @@ export class Hud {
       if (s.t === 'hit') { this.number(s); this.hitMark(s.ember ? 'gold' : s.glass ? 'dull' : ''); if (!s.foe.K.boss) { let b = this.foes.find((q) => q.f === s.foe); if (!b) { b = this.foes.reduce((x, y) => (y.t < x.t ? y : x)); b.f = s.foe; b.lag = 1; b.name.textContent = s.foe.K.name; } b.t = 2.6; } }
       else if (s.t === 'shatter') { this.hitMark('dead'); const b = this.foes.find((q) => q.f === s.foe); if (b) b.t = Math.min(b.t, 0.12); if (s.combo > 1) { this.comboE.textContent = `${s.combo} in a row`; this.comboT = 1.6; } }
       else if (s.t === 'hurt') { const a = this.arcs.find((q) => q.x !== undefined && q.t > 0 && Math.hypot(q.x - s.x, q.z - s.z) < 3) ?? this.arcs.reduce((x, y) => (y.t < x.t ? y : x)); Object.assign(a, { x: s.x, z: s.z, t: 1.5 }); if (w.p.hp < w.p.maxHp * 0.55 && w.p.back <= 0) this.tip('rewind', '{rewind} takes back the last three seconds: your health, and the ground you lost.'); if (this.done.hurt1) this.tip('dash', '{dash} moves you through hunters and through their shots.'); this.done.hurt1 = 1; }
-      else if (s.t === 'enter') { this.setPlace(); this.say(PLACES[s.place].name, s.place === 4 ? 'Something tall is waiting' : 'Hunters are forming'); this.tip('ember', 'Shoot the light inside them. Everything else is only glass.', 8); }
+      else if (s.t === 'enter') { this.setPlace(); this.say(w.places[s.place].name, s.place === 4 ? 'Something tall is waiting' : 'Hunters are forming'); this.tip('ember', 'Shoot the light inside them. Everything else is only glass.', 8); }
       else if (s.t === 'wave') { this.setPlace(); if (w.place < 4 && s.n > 1) this.say(s.n === s.of ? 'Last wave' : `Wave ${s.n}`, '', true); if (w.place > 1 || s.n > 1) this.tip('field', '{field} throws a dome where time crawls. Hunters and their shots slow down, you do not.', 8); }
-      else if (s.t === 'clear') { this.setPlace(); this.say(`${PLACES[s.place].name} is yours`, 'The barrier is down. There is a crate for you.'); }
+      else if (s.t === 'clear') { this.setPlace(); this.say(`${w.places[s.place].name} is yours`, 'The barrier is down. There is a crate for you.'); }
       else if (s.t === 'back') { this.setPlace(); this.say('Once more', 'Time puts you back at the start of this wave'); }
       else if (s.t === 'won') { this.bossF = null; this.boss.classList.remove('on'); this.say('The Glazier is broken', 'Open its crate'); }
       else if (s.t === 'form') { const k = s.foe.kind; if (k === 'glazier') { this.title.classList.remove('on'); this.bossF = s.foe; this.boss.classList.add('on'); this.boss.lastElementChild.textContent = 'Break the glass over its heart'; this.lagBoss = 1; } if (k === 'warden') this.tip('warden', 'Wardens carry a pane. Shoot it to pieces, or get behind it.', 8); if (k === 'prism') this.tip('prism', 'A Prism splits in two, unless you hit the light.', 7); if (k === 'lancer') this.tip('lancer', 'That thin line is a Lancer aiming at you. Break its view, or Skip when the line turns white.', 9); }
@@ -103,7 +102,7 @@ export class Hud {
   point(w) {
     const p = w.p, T = []; if (p.alive && p.stop <= 0) {
       for (const c of w.chests) if (!c.open && w.state !== 'fight' && Math.hypot(c.x - p.x, c.z - p.z) < 60) T.push({ x: c.x, y: c.y + 1.3, z: c.z, i: 'chestbox' });
-      if (w.state === 'walk') { const P = PLACES[w.place + 1]; if (P && !T.length) { const v = w.veils[w.place], g = v && p.z > v.z + 2 ? v : P; T.push({ x: g.x, y: (g.y ?? P.y) + 2.2, z: g.z, i: 'star' }); } } const live = w.foes.filter((f) => !f.dead); if (w.state === 'fight' && w.place < 4 && live.length && live.length <= 3 && !w.queue.length) for (const f of live) if (!f.sees || this.off(f)) T.push({ x: f.x, y: f.mid, z: f.z, i: 'skull', foe: 1 });
+      if (w.state === 'walk') { const P = w.places[w.place + 1]; if (P && !T.length) { const v = w.veils[w.place], g = v && p.z > v.z + 2 ? v : P; T.push({ x: g.x, y: (g.y ?? P.y) + 2.2, z: g.z, i: 'star' }); } } const live = w.foes.filter((f) => !f.dead); if (w.state === 'fight' && w.place < 4 && live.length && live.length <= 3 && !w.queue.length) for (const f of live) if (!f.sees || this.off(f)) T.push({ x: f.x, y: f.mid, z: f.z, i: 'skull', foe: 1 });
     }
     this.ways.forEach((q, i) => { const t = T[i]; if (!t) { if (q.on) { q.on = 0; q.e.style.opacity = 0; } return; } const v = this.g.view, m = Math.min(v.W, v.H) * 0.11, a = this.at(t.x, t.y, t.z), d = Math.hypot(t.x - p.x, t.z - p.z); let x = a.x, y = a.y; if (a.back || x < m || x > v.W - m || y < m || y > v.H - m) { let nx = a.nx, ny = a.ny; if (a.back) { nx = -nx; ny = -Math.abs(ny) - 0.4; if (Math.abs(nx) < 0.2) nx = 0.2; } const k = 1 / Math.max(Math.abs(nx) / (1 - 2 * m / v.W), Math.abs(ny) / (1 - 2 * m / v.H)); x = (nx * k * 0.5 + 0.5) * v.W; y = (0.5 - ny * k * 0.5) * v.H; y = clamp(y, m, v.H * 0.70); } if (q.i !== t.i) { q.i = t.i; q.d.firstElementChild.outerHTML = icon(t.i); q.e.classList.toggle('foeway', !!t.foe); } q.on = 1; const s = t.foe ? '' : `${Math.round(d)} m`; if (q.txt !== s) { q.txt = s; q.s.textContent = s; } q.e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; q.e.style.opacity = d < 4 ? 0 : 0.95; });
   }

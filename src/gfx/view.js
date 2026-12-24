@@ -6,7 +6,7 @@ import { LandView } from './land.js';
 import { Stage, BREAK } from './stage.js';
 import { Hands } from './hands.js';
 import { FP, Spring, DEG } from './fp.js';
-import { U, SUN } from './light.js';
+import { U, SUN } from './light.js'; import { MOODS } from './moods.js';
 import { roll, ECHO } from '../sim/arms.js';
 import { clamp, lerp, ease, smooth, dice } from '../rng.js';
 
@@ -28,10 +28,13 @@ export class View {
     this.shake = 0; this.pulse = 0; this.hurt = 0; this.heal = 0; this.stop = 0; this.low = 0; this.fade = 1; this.wide = 0; this.sunK = 0; this.sunT = 0; this.scaleK = 1; this.r01 = dice(3); this.nudge = [0, 0]; this.dipY = 0; this.dipV = 0; this.blow = { up: new Spring(680, 34), lean: new Spring(420, 24), wide: new Spring(520, 34) };
   }
   async load(land, url, tell = () => {}) {
-    tell(0.1, 'The sky'); await breath(); this.sky = new Sky(this.r); this.post = new Post(this.r); this.scene.environment = this.sky.soft; tell(0.25, 'The ring'); await breath();
+    tell(0.1, 'The sky'); await breath(); this.sky = new Sky(this.r, land.map.mood); this.post = new Post(this.r); this.scene.environment = this.sky.soft; tell(0.25, 'The ring'); await breath();
     const [view, hands] = await Promise.all([LandView.load(land, url), Hands.load(url)]); this.land = land; this.landView = view; this.scene.add(view.group); tell(0.6, 'The guns'); await breath();
-    this.fp = new FP(hands, this.sky.soft); const L = LEVELS[this.level]; this.stage = new Stage(land, view, { fx: L.fx, veil: L.veil }); this.stage.ghostGun(hands.model('echo', { shell: ECHO.shell, trim: ECHO.trim, glow: ECHO.glow, brass: ECHO.brass }, { glow: 3 })); this.scene.add(this.stage.group); this.setLevel(this.level); view.shade(this.r); tell(0.7, 'The glass'); await breath();
+    this.fp = new FP(hands, this.sky.soft); const L = LEVELS[this.level]; this.stage = new Stage(land, view, { fx: L.fx, veil: L.veil }); this.stage.ghostGun(hands.model('echo', { shell: ECHO.shell, trim: ECHO.trim, glow: ECHO.glow, brass: ECHO.brass }, { glow: 3 })); this.scene.add(this.stage.group); this.settle(land, view); tell(0.7, 'The glass'); await breath();
   }
+  // Leaves one land for another. The hunters, the guns and everything quick stay.
+  async travel(land, url, tell = () => {}) { if (this.land === land) return; this.landView?.dispose(); this.landView = null; tell(0.2); await breath(); const view = await LandView.load(land, url); tell(0.6); await breath(); this.sky.change(land.map.mood); this.land = land; this.landView = view; this.scene.add(view.group); this.scene.environment = this.sky.soft; this.settle(land, view); tell(0.8); await breath(); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); tell(1); }
+  settle(land, view) { const T = land.map.tide; U.uTide.value.set(T?.z ?? 0, T?.h ?? 1, T?.w ?? 1, T ? 1 : 0); this.fp.lit(this.sky.soft, MOODS[land.map.mood].sunC); this.stage.settle(land, view); this.setLevel(this.level); view.shade(this.r); }
   // Draws everything once, small, so that no first shot has to wait for the graphics chip to get ready.
   async warm(w) {
     const S = this.stage, k = this.scaleK; const L = S.warm(); L.forEach((g, i) => { g.group.position.set(0, 0, 0); const I = g.own.bones.value; for (let b = 0; b < 14; b++) { I[b * 16 + 12] = w.p.x + (i % 5) - 2; I[b * 16 + 13] = w.p.y; I[b * 16 + 14] = w.p.z - 9; } });

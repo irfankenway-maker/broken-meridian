@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { Glass } from './glass.js';
 import { Fx } from './fx.js';
+import { Events } from './events.js';
 import { paint } from './metal.js';
-import { U, SUN, SKY, FOG } from './light.js';
+import { U, SUN, SKY, FOG } from './light.js'; import { MOODS } from './moods.js';
 import { KIND } from '../sim/foes.js';
 import { body, BONES } from '../glass/bodies.js';
 import { RARITY } from '../sim/arms.js';
@@ -19,22 +20,27 @@ export const BREAK = (s) => (s.boss ? 0.2 : s.src === 'skip' || s.src === 'burst
 // Light of a find, in light values (over 1 glows).
 export const HUE = [[0.62, 0.70, 0.74], [0.16, 1.15, 0.50], [0.14, 0.62, 1.9], [0.95, 0.28, 2.1], [2.9, 1.35, 0.22]];
 
+// Named hunters are of another glass: light of the ember, then colour of the body. 1: the ones with a name. 2: Manifold.
+const TINTS = [null, [2.6, 0.42, 1.5, 0.42, 0.20, 0.62], [1.5, 1.9, 2.3, 0.62, 0.50, 0.22]];
+
 export class Stage {
   constructor(land, view, { fx = 1, veil = 300 } = {}) {
     this.land = land; this.V = view; this.group = new THREE.Group(); this.fx = new Fx(fx); this.group.add(this.fx.group); this.foes = new Map(); this.spare = {}; this.things = new Map(); this.u = { ...U, uNow: this.fx.now }; this.veilN = veil; this.r = dice(5); this.later = [];
-    this.sunny(); this.bolts(); this.hang(); this.domes(); this.waves(); this.beams(); this.ghosts(); this.metal = paint({ shell: [0.30, 0.31, 0.32], trim: [0.55, 0.36, 0.14], glow: [0.3, 1, 0.92] }, { glow: 2.2, wear: 0.6, moss: 0.35, env: 1 }); this.finds();
+    this.sunny(); this.bolts(); this.hang(); this.domes(); this.waves(); this.beams(); this.ghosts(); this.metal = paint({ shell: [0.30, 0.31, 0.32], trim: [0.55, 0.36, 0.14], glow: [0.3, 1, 0.92] }, { glow: 2.2, wear: 0.6, moss: 0.35, env: 1 }); this.finds(); this.events = new Events(this); this.group.add(this.events.group);
   }
   // The one shadow that moves: a small one that follows you and only holds the hunters.
   sunny() { const s = this.sun = new THREE.DirectionalLight(new THREE.Color(1, 0.74, 0.47), 5); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); Object.assign(s.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 120 }); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.03; this.group.add(s, s.target); }
+  // Moves everything over to another land.
+  settle(land, view) { this.clear(); this.land = land; this.V = view; const [r, g, b] = MOODS[land.map.mood].sunC; this.sun.color.setRGB(r, g, b); for (const m of this.dome) m.laid = null; }
   aimSun(x, y, z) { const s = this.sun, g = 1; x = Math.round(x / g) * g; z = Math.round(z / g) * g; y = Math.round(y / g) * g; s.target.position.set(x, y, z); s.position.set(x, y, z).addScaledVector(SUN, 60); }
   // Builds one hunter of each kind ahead of time, so that the first one to appear doesn't stop the game.
-  warm() { const L = []; for (const kind in KIND) { const n = kind === 'glazier' ? 1 : 2; for (let i = 0; i < n; i++) { const g = new Glass(body(kind), kind); g.kind = kind; this.group.add(g.group); g.own.dead.value = 0; L.push(g); } } this.warmed = L; return L; }
+  warm() { const L = []; for (const kind in KIND) { if (KIND[kind].body) continue; const n = kind === 'glazier' ? 1 : 2; for (let i = 0; i < n; i++) { const g = new Glass(body(kind), kind); g.kind = kind; this.group.add(g.group); g.own.dead.value = 0; L.push(g); } } this.warmed = L; return L; }
   warmDone() { for (const g of this.warmed) { g.group.visible = false; (this.spare[g.kind] ??= []).push(g); } this.warmed = null; }
   glass(f) { const L = (this.spare[f.kind] ??= []); const g = L.pop() ?? Object.assign(new Glass(body(f.kind), f.kind), { kind: f.kind }); if (!g.group.parent) this.group.add(g.group); g.group.visible = true; return g; }
   hunters(w) {
     const live = new Set(); for (const f of w.foes) {
-      live.add(f.id); let g = this.foes.get(f.id); if (!g) { g = this.glass(f); this.foes.set(f.id, g); g.own.floor.value = f.y; } const o = g.own; o.bones.value.set(f.M); o.piece.value.set(f.piece); const E = f.ember; o.ember.value.set(E[0], E[1], E[2], f.b.ember.r); o.flash.value = f.dead ? f.flash * Math.exp(-f.dead * 14) : f.flash;
-      const angry = f.burst > 0 || f.aim > 0 || f.shoot > 0 ? 1 : f.act === 'coil' ? f.at : f.act === 'slam' || f.act === 'throw' ? smooth(0, 0.5, f.at) : 0, open = f.K.boss && !f.open && f.guards?.length ? 0.75 : 1; g.hot = (g.hot ?? 0) + (angry - (g.hot ?? 0)) * 0.2; const k = (1 + g.hot * 1.1) * open * (f.K.boss && f.act === 'mend' ? 1.6 + Math.sin(f.age * 14) * 0.5 : 1); o.emberC.value.setRGB(2.2 * k, (f.act === 'mend' ? 1.15 : 0.72) * k, (f.act === 'mend' ? 0.9 : 0.16) * k);
+      live.add(f.id); let g = this.foes.get(f.id); if (!g) { g = this.glass(f); this.foes.set(f.id, g); g.own.floor.value = f.y; } const o = g.own; o.bones.value.set(f.M); o.piece.value.set(f.piece); const E = f.ember; o.ember.value.set(E[0], E[1], E[2], f.b.ember.r * f.big); o.flash.value = f.dead ? f.flash * Math.exp(-f.dead * 14) : f.flash;
+      const angry = f.burst > 0 || f.aim > 0 || f.shoot > 0 ? 1 : f.act === 'coil' ? f.at : f.act === 'slam' || f.act === 'throw' ? smooth(0, 0.5, f.at) : 0, open = f.K.boss && !f.open && f.guards?.length ? 0.75 : 1; g.hot = (g.hot ?? 0) + (angry - (g.hot ?? 0)) * 0.2; const k = (1 + g.hot * 1.1) * open * (f.K.boss && f.act === 'mend' ? 1.6 + Math.sin(f.age * 14) * 0.5 : 1); if (f.tint) { const q = TINTS[f.tint]; o.emberC.value.setRGB(q[0] * k, q[1] * k, q[2] * k); o.glassC.value.setRGB(q[3], q[4], q[5]); g.tinted = 1; } else { if (g.tinted) { g.tinted = 0; o.glassC.value.setRGB(0.13, 0.52, 0.62); } const quiet = f.idle ? 0.5 : 1; o.emberC.value.setRGB(2.2 * k * quiet, (f.act === 'mend' ? 1.15 : 0.72) * k * quiet, (f.act === 'mend' ? 0.9 : 0.16) * k * quiet); }
       if (f.dead) { if (!g.fell) { g.fell = 1; o.hit.value.set(...f.from, 1); o.push.value.set(...f.push); o.floor.value = this.land.floor(f.x, f.z, f.y + 1); } o.dead.value = f.dead; }
       else if (f.form > 0) { g.fell = 0; const T = f.K.boss ? 2.2 : 0.95, q = clamp(f.form / T); o.hit.value.set(f.x, f.y + f.b.h * 0.5, f.z, 0.4); o.push.value.set(0, 0, 0, f.K.boss ? 0.9 : 0.75); o.dead.value = q * q * (f.K.boss ? 2.0 : 1.25) + 0.001; o.floor.value = f.y; }
       else { g.fell = 0; o.dead.value = 0; }
@@ -94,7 +100,7 @@ export class Stage {
   }
   // Chests: a salvor's strongbox. The lid swings up and light comes out.
   boxes(w) {
-    for (const c of w.chests) { let g = this.things.get(c); if (!g) { g = new THREE.Group(); const a = new THREE.Mesh(this.V.P.get('chest'), this.metal), l = new THREE.Mesh(this.V.P.get('lid'), this.metal), hinge = new THREE.Group(); hinge.position.set(...HINGE); l.position.z = -HINGE[2]; hinge.add(l); const glow = new THREE.Mesh(this.beamGeo, this.beamMat(c.kind === 'crown' ? HUE[3] : c.kind === 'great' ? HUE[4] : [0.35, 1.2, 1.1], 0.4)); glow.scale.set(0.42, 2.4, 0.3); glow.position.y = 0.45; glow.renderOrder = 13; g.add(a, hinge, glow); g.lid = hinge; g.glow = glow; g.position.set(c.x, c.y, c.z); g.rotation.y = c.yaw; g.traverse((o) => { o.receiveShadow = true; }); this.group.add(g); this.things.set(c, g); } const k = c.open ? smooth(0.05, 0.5, c.open) : 0; g.lid.rotation.x = -k * 1.9 + (c.open > 0.4 && c.open < 0.9 ? Math.sin((c.open - 0.4) * 22) * Math.exp(-(c.open - 0.4) * 9) * 0.16 : 0); g.glow.material.uniforms.uA.value = c.open ? smooth(0.1, 0.4, c.open) * (1 - smooth(2.0, 3.6, c.open)) * 0.9 : 0.10 + 0.05 * Math.sin(U.uTime.value * 2); g.glow.scale.y = c.open ? 2.8 : 1.2; }
+    for (const c of w.chests) { let g = this.things.get(c); if (!g) { g = new THREE.Group(); const a = new THREE.Mesh(this.V.P.get('chest'), this.metal), l = new THREE.Mesh(this.V.P.get('lid'), this.metal), hinge = new THREE.Group(); hinge.position.set(...HINGE); l.position.z = -HINGE[2]; hinge.add(l); const glow = new THREE.Mesh(this.beamGeo, this.beamMat(c.kind === 'crown' ? HUE[3] : c.kind === 'great' ? HUE[4] : [0.35, 1.2, 1.1], 0.4)); glow.scale.set(0.42, 2.4, 0.3); glow.position.y = 0.45; glow.renderOrder = 13; g.add(a, hinge, glow); g.lid = hinge; g.glow = glow; g.position.set(c.x, c.y, c.z); g.rotation.y = c.yaw; g.traverse((o) => { o.receiveShadow = true; }); this.group.add(g); this.things.set(c, g); } const F = c.fall ? Math.max(0, c.fall.h - 6 * (w.t - c.fall.t) ** 2) : 0; g.position.y = c.y + F; const k = c.open ? smooth(0.05, 0.5, c.open) : 0; g.lid.rotation.x = -k * 1.9 + (c.open > 0.4 && c.open < 0.9 ? Math.sin((c.open - 0.4) * 22) * Math.exp(-(c.open - 0.4) * 9) * 0.16 : 0); g.glow.material.uniforms.uA.value = c.open ? smooth(0.1, 0.4, c.open) * (1 - smooth(2.0, 3.6, c.open)) * 0.9 : 0.10 + 0.05 * Math.sin(U.uTime.value * 2); g.glow.scale.y = c.open ? 2.8 : 1.2; }
     for (const [c, g] of this.things) if (c.kind && c.b && !w.chests.includes(c)) { g.glow.material.dispose(); g.removeFromParent(); this.things.delete(c); }
   }
   // Barriers: a curtain of hanging glass that lets go all at once.
@@ -112,6 +118,7 @@ export class Stage {
   }
   // --- What happened ---
   hear(w, said, fp) {
+    this.events.hear(w, said);
     const fx = this.fx, L = this.land, r = this.r; for (const s of said) {
       if (s.t === 'shot') { if (s.stopped) continue; const o = s.gun.own === 'debt', cy = Math.cos(s.pitch); fx.muzzle(fp?.point ?? [s.hits[0].ex, s.hits[0].ey - 0.1, s.hits[0].ez], [-Math.sin(s.yaw) * cy, Math.sin(s.pitch), -Math.cos(s.yaw) * cy], BIG[s.gun.base] ?? 1, w.p.ads, o ? [1, 0.42, 0.14] : undefined, s.gun.base === 'heron' && w.p.ads > 0.8); const m = fp?.point ?? [s.hits[0].ex, s.hits[0].ey - 0.1, s.hits[0].ez]; s.hits.forEach((h, i) => { if (h.t > 5 && (s.hits.length === 1 || i % 2 === 0)) fx.trail(m, [h.x, h.y, h.z], o ? [3.6, 1.3, 0.35] : [3.2, 2.2, 1.1], s.hits.length > 1 ? 4 : 9, 280); }); }
       else if (s.t === 'hit') { s.floor = L.floor(s.x, s.z, s.y); if (s.src !== 'skip' && s.src !== 'burst') { fx.hitGlass(s, s.ember, (s.glass ? 0.75 : 1) * (FORCE[s.src] ?? 1)); if (s.hang) fx.trail(s.at ?? [s.ex, s.ey, s.ez], [s.x, s.y, s.z], [0.8, 2.2, 2.2], 3, 160); } }
@@ -143,9 +150,9 @@ export class Stage {
   stab(s) { const L = (this.stuck ??= { i: 0, m: null }); if (!L.m) { L.m = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0).scale(0.09, 0.09, 1.1), new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, vertexShader: 'varying vec3 vP, vN; void main() { vec4 p = instanceMatrix * vec4(position, 1.); vP = p.xyz; vN = normalize(mat3(instanceMatrix) * (normal * vec3(11., 11., 1.))); gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: SKY + FOG + 'uniform samplerCube uEnv; varying vec3 vP, vN; void main() { vec3 V = normalize(cameraPosition - vP), N = normalize(vN); float F = .06 + .94 * pow(1. - max(dot(N, V), 0.), 4.); vec3 c = vec3(.35, .20, .12) * textureLod(uEnv, refract(-V, N, .7), 2.).rgb + textureLod(uEnv, reflect(-V, N), 1.).rgb * (F + .08) + vec3(1.2, .4, .1) * .4; gl_FragColor = vec4(haze(c, vP, cameraPosition), .92); }' }), 16); L.m.count = 0; L.m.frustumCulled = false; this.group.add(L.m); } const b = s.b; Q4.setFromUnitVectors(P3.set(0, 0, 1), D3.set(b.vx, b.vy, b.vz).normalize()); P3.set(s.x, s.y, s.z).addScaledVector(D3, -0.55); L.m.setMatrixAt(L.i % 16, M4.compose(P3, Q4, S3.set(1, 1, 1))); L.i++; L.m.count = Math.min(16, L.i); L.m.instanceMatrix.needsUpdate = true; }
   // Calls fn after so many real seconds.
   after(t, fn) { this.later.push({ t, fn }); }
-  update(dt, w, cam, W, H) { for (const q of this.later) if ((q.t -= dt) <= 0) q.fn(); this.later = this.later.filter((q) => q.t > 0); this.hunters(w); this.flying(w); this.hanging(w); this.fields(w); this.quakes(w); this.aiming(w, cam); this.haunt(dt, w); this.lying(dt, w); this.boxes(w); this.curtains(w); this.fx.update(dt, w.t, W, H); const p = w.p; this.aimSun(p.x - Math.sin(p.yaw) * 13, p.y, p.z - Math.cos(p.yaw) * 13); if (w.bolts.length && this.r() < dt * 40) { const b = w.bolts[Math.floor(this.r() * w.bolts.length)]; this.fx.spark(b.x, b.y, b.z, 0, 0, 0, [2.2, 0.8, 0.2], { life: 0.4, g: 1, w: 0.006 }); } }
+  update(dt, w, cam, W, H) { for (const q of this.later) if ((q.t -= dt) <= 0) q.fn(); this.later = this.later.filter((q) => q.t > 0); this.hunters(w); this.flying(w); this.hanging(w); this.fields(w); this.quakes(w); this.aiming(w, cam); this.haunt(dt, w); this.lying(dt, w); this.boxes(w); this.curtains(w); this.events.update(dt, w); this.fx.update(dt, w.t, W, H); const p = w.p; this.aimSun(p.x - Math.sin(p.yaw) * 13, p.y, p.z - Math.cos(p.yaw) * 13); if (w.bolts.length && this.r() < dt * 40) { const b = w.bolts[Math.floor(this.r() * w.bolts.length)]; this.fx.spark(b.x, b.y, b.z, 0, 0, 0, [2.2, 0.8, 0.2], { life: 0.4, g: 1, w: 0.006 }); } }
   // Empties the stage for the next run.
-  clear() { this.later = []; for (const [id, g] of this.foes) { g.group.visible = false; g.fell = 0; (this.spare[g.kind] ??= []).push(g); this.foes.delete(id); } for (const [k, g] of this.things) { g.traverse?.((o) => { if (o.material && o.material !== this.metal && o.material !== this.frameMat) o.material.dispose(); }); g.ring?.removeFromParent(); g.removeFromParent(); this.things.delete(k); } if (this.stuck?.m) { this.stuck.i = 0; this.stuck.m.count = 0; } this.fx.clear(); }
+  clear() { this.later = []; this.events.clear(); for (const [id, g] of this.foes) { g.group.visible = false; g.fell = 0; (this.spare[g.kind] ??= []).push(g); this.foes.delete(id); } for (const [k, g] of this.things) { g.traverse?.((o) => { if (o.material && o.material !== this.metal && o.material !== this.frameMat) o.material.dispose(); }); g.ring?.removeFromParent(); g.removeFromParent(); this.things.delete(k); } if (this.stuck?.m) { this.stuck.i = 0; this.stuck.m.count = 0; } this.fx.clear(); }
 }
 const HINGE = [0, 0.61, -0.46];
 function merge(L) { const pos = [], nor = []; for (const g of L) { const q = g.index ? g.toNonIndexed() : g; pos.push(...q.attributes.position.array); nor.push(...q.attributes.normal.array); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g; }
