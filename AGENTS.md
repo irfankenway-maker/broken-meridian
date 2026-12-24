@@ -3,7 +3,7 @@
 A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.js and vite, no other engine. Everything you see is real 3D; everything you read is plain English.
 
 ## Run and check
-- `npm install`, `npm run dev`, `npm run build`, `npm test` (fight rules, land, crystal, gear, saves).
+- `npm install`, `npm run dev`, `npm run build`, `npm test` (fight rules, lands, crystal, gear, saves, events, missions, home).
 - `node scripts/shots.mjs OUT "js;;js" W H keys|touch|deck [url]` opens the real page like a player and takes a picture after each step. In the page: `go(seconds, input)` plays on with made-up input, `bot(seconds)` lets the computer player play, `bm` is the running game, `arms.roll(dice(7), { power: 12, base: 'echo' })` makes a find.
 - `node scripts/climb.mjs SEED SKILL LEVELS normal|easy|hard` plays danger level after danger level and wears what it finds. `node scripts/runs.mjs` plays single runs. Look at both after any change to numbers in `src/sim`.
 - `bench.html` with `scripts/bench.js` is a stage for looking at single things; `node scripts/look.mjs` takes its pictures. It is not part of the build.
@@ -12,6 +12,10 @@ A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.
 - `src/sim/`: the fight, without a screen. `world.js` (you, shots, powers, waves, finds), `foes.js` (minds of the hunters and the boss), `land.js` (the piece of the ring: ground, ruins, what blocks), `arms.js` (guns, rolls, rarities), `pose.js` (how bodies move), `bot.js` (computer player). It tells the rest what happened through `world.said`; every event is `{ t: 'name', ... }`, so never use `t` for anything else in one.
 - `src/gfx/`: the picture. `view.js` ties it together, `stage.js` draws hunters and effects, `glass.js` the glass, `fp.js` your hands and guns, `land.js` the world, `light.js`, `sky.js`, `post.js`, `shelf.js` (finds as pictures, and the big model on the gear page).
 - `src/hud.js` (what you see while playing), `src/ui.js` (pages), `src/ui.css`, `src/gear.js` (what you own), `src/save.js`, `src/input.js`, `src/binds.js`, `src/pad.js`, `src/thumbs.js`, `src/sound.js`, `src/pace.js` (frame limit), `src/update.js` (update notice), `src/main.js` (starts everything).
+- Lands: `src/sim/maps/` (crown, tide, station: shape of the ground, what stands on it, light, start) and `MAPS` in `src/game.js`. `src/gfx/moods.js` holds the light of each. What only one land draws is in `EXTRA` in `src/gfx/land.js` (`tide.js` the frozen wave, `station.js` the people, the ring map and the lanterns). Lamps in a map's `lamps` really light what is near.
+- Open harbour and story: `src/sim/zone.js` (patrols, events, crates, held moments), `src/sim/jobs.js` (steps: go, talk, fight, hold, break, hunt, manifold, chest), `src/sim/story.js` (missions, every spoken line, who says what when), `src/gfx/events.js` draws them, `src/talk.js` decides who speaks. Home is `src/sim/station.js`.
+- Voices: `python3 tools/voices.py WORKFOLDER [ID...]` records the lines of `story.js` with Kokoro into `public/audio/voices.*`. A test fails when a line has no recording.
+- `bash scripts/cards.sh` takes the pictures for the "Where to?" page from the game itself.
 - `tools/`: makes the models (Blender as a Python module), surfaces and sounds in `public/`. `python3 tools/guns_sound.py RECORDINGS public/audio/guns`, `tools/sounds.py`, `tools/music.py` (run them inside `tools/`).
 
 ## How a shot feels

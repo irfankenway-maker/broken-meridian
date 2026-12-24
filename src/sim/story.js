@@ -110,15 +110,15 @@ export const MISSIONS = [
     { do: 'break', at: { x: 6, z: 14, r: 20 }, text: 'Close the rift in the Stillwater', lines: ['m1_ember', 'm1_talk', 'm1_rift', 'm1_hole'], keep: 3, seeds: 3 },
     { do: 'hold', at: { x: 66, z: -30, r: 13 }, old: 1, secs: 34, text: 'Stand by the beacon until it shines', lines: ['m1_beacon'], keep: 4 },
     { do: 'chest', kind: 'story', wait: 1, text: 'Open the crate', lines: ['m1_lit', 'm1_spoke'] } ] },
-  { id: 'm2', name: 'The Bell That Never Landed', map: 'tide', level: 14, start: [40, 82, -0.75], tale: 'A tower that has been falling for two hundred years fell a little further last night. Find out who is pulling.', gifts: [{ least: 2 }, { least: 2 }, { least: 1 }], steps: [
-    { do: 'fight', at: { x: 66, z: 58, r: 19 }, text: 'Break the hunters in the Rain Garden', lines: ['m2_hand', 'm2_stop', 'm2_allowed'], waves: [{ prism: 2, lancer: 1 }, { warden: 1, splinter: 3 }] },
+  { id: 'm2', name: 'The Bell That Never Landed', map: 'tide', level: 14, start: [38, 80, -0.88], tale: 'A tower that has been falling for two hundred years fell a little further last night. Find out who is pulling.', gifts: [{ least: 2 }, { least: 2 }, { least: 1 }], steps: [
+    { do: 'fight', at: { x: 66, z: 58, r: 19 }, text: 'Break the hunters in the Rain Garden', lines: ['m2_hand', 'm2_stop', 'm2_allowed'], waves: [{ prism: 2, lancer: 1 }, { warden: 1, splinter: 3 }, { prism: 3, lancer: 1 }] },
     { do: 'go', at: { x: 78, z: -20, r: 24 }, r: 27, text: 'Go to the Leaning Bell', lines: ['m2_rain'] },
     { do: 'break', at: { x: 78, z: -24, r: 20 }, text: 'Break the four seals that pull the tower down', lines: ['m2_seals', 'm2_shoot'], keep: 4, seals: 4, kinds: ['prism', 'splinter', 'lancer', 'splinter'] },
-    { do: 'hunt', at: { x: 72, z: -30, r: 20 }, kind: 'lancer', name: 'Vael, the First Listener', hp: 8, big: 1.4, wake: 30, text: 'Break Vael, the First Listener', says: ['m2_vael', 'm2_talks'], adds: { prism: 2, splinter: 1 } },
+    { do: 'hunt', at: { x: 72, z: -30, r: 20 }, kind: 'lancer', name: 'Vael, the First Listener', hp: 8, big: 1.75, wake: 30, text: 'Break Vael, the First Listener', says: ['m2_vael', 'm2_talks'], adds: { prism: 2, splinter: 1 } },
     { do: 'chest', kind: 'story', wait: 1, text: 'Open the crate', lines: ['m2_dies', 'm2_write', 'm2_had'] } ] },
   { id: 'm3', name: 'The Crown', map: 'crown', level: 16, tale: 'Something on top of the ring sings, and every hunter listens. Go up and make it stop.', says: { start: ['m3_sing', 'm3_shells'], 1: ['m3_steps'], 2: ['m3_hall'], 3: ['m3_gate'], 4: ['m3_glazier', 'm3_heart'], won: ['m3_won', 'm3_turn'] } },
-  { id: 'm4', name: 'What the Tide Held', map: 'tide', level: 20, start: [-58, 2, 0.5], tale: 'They all turned to face the harbour. Two beacons are still dark, and something is coming down the wave.', gifts: [{ least: 3 }, { least: 2 }, { least: 2 }], steps: [
-    { do: 'fight', at: { x: -78, z: -34, r: 20 }, text: 'Clear the way at the Locks', lines: ['m4_go', 'm4_locks'], waves: [{ warden: 1, splinter: 3 }, { warden: 2, prism: 2 }] },
+  { id: 'm4', name: 'What the Tide Held', map: 'tide', level: 20, start: [-64, 16, 0.27], tale: 'They all turned to face the harbour. Two beacons are still dark, and something is coming down the wave.', gifts: [{ least: 3 }, { least: 2 }, { least: 2 }], steps: [
+    { do: 'fight', at: { x: -78, z: -34, r: 20 }, text: 'Clear the way at the Locks', lines: ['m4_go', 'm4_locks'], waves: [{ warden: 1, splinter: 3 }, { lancer: 2, prism: 2 }, { warden: 2, prism: 2 }] },
     { do: 'hold', at: { x: 6, z: -66, r: 13 }, old: 1, secs: 40, text: 'Light the last beacon', lines: ['m4_three', 'm4_hold'], keep: 5 },
     { do: 'manifold', at: { x: 2, z: -84, r: 24 }, text: 'Break what came down the wave', says: ['m4_what', 'm4_one'], halves: 'm4_two', twins: 'm4_twins' },
     { do: 'talk', secs: S(['m4_voice', 'm4_stone']) * 0.8, text: 'Listen', lines: ['m4_voice', 'm4_stone', 'm4_lamp'] },

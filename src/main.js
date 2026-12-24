@@ -92,7 +92,7 @@ game.hear((said, w) => {
 });
 
 // What somebody says when you walk up to them: everything new since the last mission once, and now and then one of the old lines.
-function greet(who) { talk.stop(); const P = prof(), n = Math.min(P.story.length, 4), L = GREET[who][n]; P.met ??= {}; if (P.met[who] === n) { if (Math.random() < 0.5) talk.say(L[Math.floor(Math.random() * L.length)]); return; } P.met[who] = n; for (const id of L) talk.say(id, 1); store(); }
+function greet(who) { talk.stop(); const P = prof(), n = Math.min(P.story.length, 4), L = GREET[who][n], H = (P.heard ??= []), fresh = L.filter((id) => !H.includes(id)); if (!fresh.length) { if (Math.random() < 0.5) talk.say(L[Math.floor(Math.random() * L.length)], 1); return; } for (const id of fresh) { H.push(id); talk.say(id, 1); } store(); }
 // A mission is done: it counts at once, and the page with the results comes when the crate is empty and everybody has finished talking.
 function finish(w) { const P = prof(), M = w.tale; if (!P.story.includes(M.id)) P.story.push(M.id); P.kills += w.score.kills; ui.result = { w, tale: M, finds: w.finds }; won = 0.001; store(true); }
 
