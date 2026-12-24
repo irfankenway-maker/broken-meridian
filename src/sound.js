@@ -4,7 +4,7 @@ import { named } from './files.js';
 const S = save.set, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), LAP = 38.4;
 // name: how loud, how far it carries (m), the shortest gap between two (s), how much echo.
 const MIX = {
-  tern: [0.72, 0, 0, 0.10], magpie: [0.62, 0, 0, 0.08], bittern: [0.85, 0, 0, 0.16], grebe: [0.88, 0, 0, 0.16], heron: [0.88, 0, 0, 0.20], echo: [0.74, 0, 0, 0.12], ghost: [0.50, 0, 0.03, 0.4],
+  tern: [0.72, 0, 0, 0.10], magpie: [0.62, 0, 0, 0.08], bittern: [0.85, 0, 0, 0.16], grebe: [0.88, 0, 0, 0.16], heron: [0.88, 0, 0, 0.20], echo: [0.74, 0, 0, 0.12], loud: [0.92, 0, 0, 0.24], gannet: [1.08, 0, 0, 0.16], skua: [0.9, 0, 0, 0.2], rain: [0.9, 0, 0, 0.3], boom: [1.1, 90, 0.05, 0.5], coming: [0.6, 40, 0.05, 0.2], goodbye: [0.6, 30, 0.04, 0.2], rounds: [0.6, 0, 0.1, 0], ghost: [0.50, 0, 0.03, 0.4],
   crack: [0.62, 30, 0.045, 0.12], ember: [0.84, 60, 0.05, 0.08], shatter: [0.80, 46, 0.05, 0.24], bigshatter: [1, 60, 0.1, 0.42], bossbreak: [1, 200, 1, 0.5], chip: [0.26, 12, 0.09, 0.1], pane: [0.9, 50, 0.1, 0.3], smash: [0.42, 14, 0.05, 0.2],
   stone: [0.42, 13, 0.05, 0.2], soil: [0.40, 12, 0.05, 0.05], whiz: [0.5, 0, 0.12, 0], bolt: [0.52, 22, 0.05, 0.25], charge: [0.34, 14, 0.12, 0.1], bigcharge: [0.55, 34, 0.2, 0.2], leap: [0.42, 14, 0.12, 0.15], form: [0.42, 18, 0.12, 0.25], bash: [0.7, 14, 0.1, 0.15], rear: [0.62, 24, 0.2, 0.3], slam: [1, 45, 0.2, 0.4], roar: [0.85, 90, 0.6, 0.6], hum: [0.5, 30, 0.8, 0.3], skate: [0.26, 12, 0.3, 0.1], mend: [0.6, 24, 0.3, 0.3],
   step: [0.15, 0, 0.1, 0.05], jump: [0.2, 0, 0.1, 0], jump2: [0.36, 0, 0.1, 0.15], land: [0.42, 0, 0.1, 0.08], slide: [0.32, 0, 0.2, 0.05], dash: [0.72, 0, 0.1, 0.25], ready: [0.22, 0, 0.3, 0], lob: [0.42, 0, 0.1, 0.1], field: [0.85, 50, 0.1, 0.4], rewind: [0.85, 0, 0.3, 0.3], stop: [1, 0, 0.3, 0.4], resume: [1, 0, 0.3, 0.45],
@@ -15,10 +15,10 @@ const MIX = {
 };
 // When the hands knock against the gun while loading, as parts of the whole.
 const LOAD = { mag: [['magout', 0.27], ['magin', 0.655], ['bolt2', 0.80]], top: [['magout', 0.27], ['magin', 0.655]], wheel: [['slide2', 0.12], ['magin', 0.50], ['swap', 0.77]], shells: [['shell', 0.25], ['shell', 0.47], ['shell', 0.69], ['pump', 0.90], ['pump2', 0.97]] };
-const HOW = { tern: 'mag', echo: 'mag', heron: 'mag', magpie: 'top', bittern: 'wheel', grebe: 'shells' };
-const you = new Set(['tern', 'magpie', 'bittern', 'grebe', 'heron', 'echo', 'ghost', 'magout', 'magin', 'bolt2', 'slide2', 'shell', 'pump', 'pump2', 'swap', 'dry', 'step', 'jump', 'jump2', 'land', 'slide', 'dash', 'lob', 'ready', 'stop', 'resume', 'rewind', 'heart', 'brink', 'hurt', 'shieldbreak', 'refill', 'dead', 'back', 'got', 'got4', 'drop4', 'enter', 'wave', 'clear', 'won', 'row']);
+const HOW = { tern: 'mag', echo: 'mag', heron: 'mag', magpie: 'top', bittern: 'wheel', grebe: 'shells', loud: 'shells', skua: 'mag', rain: 'mag', gannet: 'mag' };
+const you = new Set(['loud', 'gannet', 'skua', 'rain', 'rounds', 'tern', 'magpie', 'bittern', 'grebe', 'heron', 'echo', 'ghost', 'magout', 'magin', 'bolt2', 'slide2', 'shell', 'pump', 'pump2', 'swap', 'dry', 'step', 'jump', 'jump2', 'land', 'slide', 'dash', 'lob', 'ready', 'stop', 'resume', 'rewind', 'heart', 'brink', 'hurt', 'shieldbreak', 'refill', 'dead', 'back', 'got', 'got4', 'drop4', 'enter', 'wave', 'clear', 'won', 'row']);
 // What your shots do to glass goes past the hush that every shot lays over the world. Behind a loud gun it comes a little later, so that both are heard.
-const HITS = new Set(['ember', 'crack', 'shatter', 'bigshatter', 'bossbreak', 'pane']), LOUD = new Set(['bittern', 'grebe', 'heron']);
+const HITS = new Set(['ember', 'crack', 'shatter', 'bigshatter', 'bossbreak', 'pane', 'boom']), LOUD = new Set(['loud', 'skua', 'rain', 'bittern', 'grebe', 'heron']);
 export class Sound {
   constructor() { this.raw = new Map(); this.said = {}; this.words = null;  this.buf = new Map(); this.last = new Map(); this.turnOf = new Map(); this.live = 0; this.mode = 'title'; this.loops = {}; this.at = null; this.knocks = []; this.beat = 0; this.mood = {}; this.heat = 0; }
   // Fetched while the game loads, unpacked after the first press, when the browser allows sound. The music may come a little later.
@@ -65,7 +65,8 @@ export class Sound {
     if (!this.ctx) return; const p = w.p, still = p.stop > 0; this.at = { x: p.x, y: p.y + p.eye, z: p.z, yaw: p.yaw }; const f3 = (f, h = f.mid) => [f.x, h ?? f.y + 1, f.z], xyz = (s) => [s.x, s.y, s.z];
     for (const s of said) {
       const f = s.foe; switch (s.t) {
-        case 'shot': { const b = s.gun.base; this.drop(); this.play(b, still ? { cut: 1500, g: 0.8, rate: 0.9 } : { rate: 1 }); if (!still) this.room(b === 'grebe' || b === 'heron' || b === 'bittern'); if (b === 'grebe') { this.knock('pump', 0.24); this.knock('pump2', 0.42); } else if (b === 'heron') this.knock('bolt2', 0.27, 0.7); break; }
+        case 'shot': { const b = s.gun.base; this.drop(); this.play(b, still ? { cut: 1500, g: 0.8, rate: 0.9 } : { rate: 1 }); if (!still) this.room(LOUD.has(b)); if (b === 'grebe' || b === 'loud') { this.knock('pump', 0.24); this.knock('pump2', 0.42); } else if (b === 'heron') this.knock('bolt2', 0.27, 0.7); break; }
+        case 'boom': this.play('boom', { at: xyz(s), rate: s.src === 'rain' ? 1.18 : 1 }); this.room(true); break; case 'coming': this.play('coming', { at: xyz(s) }); break; case 'goodbye': this.play('goodbye', { at: s.from }); break; case 'pierce': this.play('pane', { at: xyz(s), g: 0.7, rate: 1.1 }); break; case 'rounds': this.play('rounds'); break; case 'noheavy': this.play('dry', { g: 1.2 }); break; case 'brick': this.play('drop1', { at: [s.b.x, s.b.y, s.b.z] }); break;
         case 'debt': this.play('ghost'); break; case 'reload': this.drop(); for (const [k, t] of LOAD[HOW[p.guns[p.cur].base] ?? 'mag']) this.knock(k, t * s.len); break; case 'swap': this.drop(); this.play('swap'); break;
         case 'hit': if (s.ember) this.play('ember', { at: xyz(s), rate: f?.K?.boss ? 0.86 : 1 }); else this.play('crack', { at: xyz(s), rate: f?.K?.boss ? 0.8 : 1 }); break;
         case 'mark': this.play(s.soil ? 'soil' : 'stone', { at: xyz(s) }); break; case 'chip': this.play('chip', { at: xyz(s), g: 0.5 + Math.min(1, s.size ?? 0.5) }); break; case 'pane': this.play('pane', { at: f3(f) }); break; case 'bare': this.play('pane', { at: f3(f), rate: 0.8 }); this.play('roar', { at: f3(f), g: 0.6, rate: 1.15 }); break;

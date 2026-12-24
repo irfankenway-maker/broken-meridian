@@ -1,8 +1,11 @@
 // Home between two drops. The same walking as everywhere, but no hunters, no guns, and three people who have something to say.
 import { World } from './world.js';
-const OFF = { fire: false, fireHit: false, aim: false, field: false, rewind: false, ult: false, reload: false, swap: false };
+const OFF = { fire: false, fireHit: false, aim: false, field: false, rewind: false, ult: false, reload: false, swap: false, heavy: false, pick: null };
+const SPOTS = [[-5.0, 1.2, 1.25], [-5.4, 3.4, 1.5], [-5.2, 5.6, 1.8], [-3.6, -0.6, 0.8], [-4.0, 7.4, 2.2]]; // where the crates stand, between the way in and Bo's shed
 export class Station extends World {
-  begin() { this.home = true; this.state = 'home'; this.people = this.land.map.people.map((q) => ({ ...q, met: 0, d: 99 })); this.close = null; this.speaker = null; }
+  begin() { this.home = true; this.state = 'home'; this.people = this.land.map.people.map((q) => ({ ...q, met: 0, d: 99 })); this.close = null; this.speaker = null; (this.opt.waiting ?? []).slice(0, 5).forEach((k, i) => { const [x, z, a] = SPOTS[i]; this.chest(x, z, a, k); }); }
+  // Crates that wait for you here: Bo's present, and what your goals of the day brought.
+  gifts(kind) { return kind === 'bo' ? [{ base: 'skua', rar: 2, more: 1 }] : kind === 'day' ? [{ least: 3, more: 1 }, { least: 2 }] : [{ least: 2 }, { least: 1 }]; }
   // Everything that belongs to a fight is out of reach. The button that reloads talks to people instead.
   tick(real, i) { this.use = i.reload || this.tap; this.tap = false; super.tick(real, { ...i, ...OFF }); }
   harm() {}

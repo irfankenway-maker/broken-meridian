@@ -5,7 +5,7 @@ import { map, keys } from './binds.js';
 import { clamp, wrap } from './rng.js';
 
 const DECK = !!window.deck; // the Steam Deck has a touchscreen, but it is played with its sticks
-const ONCE = ['reload', 'swap', 'jump', 'dash', 'field', 'rewind', 'ult', 'wear', 'gear'];
+const ONCE = ['reload', 'swap', 'heavy', 'jump', 'dash', 'field', 'rewind', 'ult', 'wear', 'gear'];
 
 export class Input {
   constructor(canvas, { pause, gear, wear }) {
@@ -102,7 +102,7 @@ export class Input {
     this.mouse = [0, 0]; this.dx = -dyaw; this.dy = -dpit; this.yaw += dyaw; this.pitch = clamp(this.pitch + dpit, -1.45, 1.45);
     // Crouching. Pressed at a sprint it slides; starting to sprint stands you up again.
     if (T.has('crouch')) { I.crouchHit = true; this.crouched = !(this.crouched || (I.sprint && I.mz > 0.45)); } if (this.crouched && ((I.sprint && I.mz > 0.5) || T.has('jump'))) this.crouched = false; if (S.crouch === 'hold' && this.dev === 'keys') this.crouched = H.has(keys.crouch) && !I.sprint; I.crouch = this.crouched || p.slide > 0; if (I.sprint && this.aimOn && this.dev !== 'keys') this.aimOn = false;
-    if ((T.has('gunA') && p.cur !== 'a') || (T.has('gunB') && p.cur !== 'b')) T.add('swap'); for (const job of ['reload', 'swap', 'jump', 'dash', 'field', 'rewind', 'ult']) I[job] = T.has(job); const gear = T.has('gear'), wear = T.has('wear'); T.clear(); I.yaw = this.yaw; I.pitch = this.pitch; if (wear) this.onwear(); if (gear) this.ongear(); return I;
+    I.pick = T.has('gunA') ? 'a' : T.has('gunB') ? 'b' : null; for (const job of ['reload', 'swap', 'heavy', 'jump', 'dash', 'field', 'rewind', 'ult']) I[job] = T.has(job); const gear = T.has('gear'), wear = T.has('wear'); T.clear(); I.yaw = this.yaw; I.pitch = this.pitch; if (wear) this.onwear(); if (gear) this.ongear(); return I;
   }
 }
 export { poll };

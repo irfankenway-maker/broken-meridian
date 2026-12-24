@@ -2,7 +2,7 @@
 // It only watches the player and the things that happened (`said`); nothing here changes the fight.
 import * as THREE from 'three';
 import { GRIPS, GRIP, Qe, V3 } from './hands.js';
-import { MAKERS, ECHO } from '../sim/arms.js';
+import { dyes } from '../sim/arms.js';
 import { U, SUN, SKY } from './light.js';
 import { clamp, lerp, smooth, ease } from '../rng.js';
 
@@ -27,6 +27,11 @@ const HOLD = {
   grebe: { at: [0.122, -0.148, -0.33], sight: 0.400, kick: [8.6, 11], big: 1.8, set: 340, load: 'shells', pump: true },
   heron: { at: [0.128, -0.155, -0.31], sight: 0.120, kick: [8.0, 9.5], big: 1.7, set: 330, load: 'mag', racks: true, cycle: true },
   echo: { at: [0.122, -0.145, -0.335], sight: 0.150, kick: [5.8, 5.8], big: 1.35, set: 850, load: 'mag', racks: true },
+  loud: { at: [0.122, -0.150, -0.33], sight: 0.400, kick: [9.6, 13], big: 2.1, set: 310, load: 'shells', pump: true },
+  // The heavy ones: they sit lower and further out, and the whole of you moves with the shot.
+  skua: { at: [0.168, -0.222, -0.30], sight: 0.200, kick: [12, 6.5], big: 2.0, set: 250, load: 'mag', racks: true, tube: true },
+  rain: { at: [0.172, -0.228, -0.30], sight: 0.200, kick: [12, 7], big: 1.9, set: 240, load: 'mag', racks: true, tube: true },
+  gannet: { at: [0.142, -0.178, -0.32], sight: 0.200, kick: [4.6, 3.2], big: 1.65, set: 900, load: 'mag', racks: false },
 };
 const LEFT = { off: V3(-0.035, -0.035, 0.055), q: Qe(0.35, -0.75, Math.PI - 0.25), elbow: V3(-0.34, -0.46, -0.02) };
 const LEFT_PISTOL = { off: V3(-0.042, -0.062, 0.050), q: Qe(-0.25, -0.35, Math.PI / 2 + 0.25, 'ZXY'), elbow: V3(-0.30, -0.50, 0.1) };
@@ -75,7 +80,7 @@ export class FP {
   }
   // The dot in the sight. It hangs in the glass, so it sits on the target wherever the gun swings.
   dot(g, item) {
-    if (g.at.back || g.at.scope) return; const c = item.base === 'echo' ? [3.2, 1.2, 0.35] : [0.4, 2.3, 2.1], q = new THREE.Mesh(new THREE.PlaneGeometry(0.040, 0.040), new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(...c) }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: FLASH_VS, fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 v; void main() { float d = length(v), w = fwidth(d), a = smoothstep(.055 + w, .055, d) * 1.4 + smoothstep(w * 1.4, 0., abs(d - .56) - .006) * .75; float t = min(abs(v.x), abs(v.y)); a += step(.56, d) * step(d, .74) * smoothstep(w * 1.2, 0., t - .006) * .8 + exp(-d * 14.) * .08; gl_FragColor = vec4(uC * a * uA, 1.); }' })); q.position.set(...g.at.sight); q.position.z += 0.006; q.frustumCulled = false; q.renderOrder = 18; g.add(q); g.dot = q;
+    if (g.at.back || g.at.scope) return; const c = { echo: [3.2, 1.2, 0.35], rain: [0.8, 1.6, 3.0] }[item.base] ?? [0.4, 2.3, 2.1], q = new THREE.Mesh(new THREE.PlaneGeometry(0.040, 0.040), new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(...c) }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: FLASH_VS, fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 v; void main() { float d = length(v), w = fwidth(d), a = smoothstep(.055 + w, .055, d) * 1.4 + smoothstep(w * 1.4, 0., abs(d - .56) - .006) * .75; float t = min(abs(v.x), abs(v.y)); a += step(.56, d) * step(d, .74) * smoothstep(w * 1.2, 0., t - .006) * .8 + exp(-d * 14.) * .08; gl_FragColor = vec4(uC * a * uA, 1.); }' })); q.position.set(...g.at.sight); q.position.z += 0.006; q.frustumCulled = false; q.renderOrder = 18; g.add(q); g.dot = q;
   }
   // Looking through the long glass: the whole picture becomes the lens.
   scope() { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 }, uAsp: { value: 1.7 }, uOff: { value: new THREE.Vector2() } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `uniform float uA, uAsp; uniform vec2 uOff; varying vec2 v; void main() { vec2 p = v * vec2(uAsp, 1.); vec2 q = p - uOff; float d = length(q), e = length(p - uOff * 1.8), w = fwidth(d); float rim = smoothstep(.84, .90, d), dark = max(smoothstep(.70, .92, e) * .85, rim);
@@ -88,8 +93,7 @@ export class FP {
   }
   model(item) {
     let g = this.models.get(item.id); if (g) return g;
-    const M = item.base === 'echo' ? ECHO : MAKERS[item.maker], extra = item.r >= 2 && item.base !== 'echo' ? { brass: [0.85, 0.60, 0.25] } : {};
-    g = this.h.model(item.base, { shell: M.shell, trim: M.trim, glow: M.glow, ...(M.brass ? { brass: M.brass } : {}), ...extra }, { glow: 2.2 + item.r * 0.5, wear: item.r === 0 ? 0.8 : 0.45 });
+    g = this.h.model(item.base, dyes(item), { glow: 2.2 + item.r * 0.5, wear: item.r === 0 ? 0.8 : 0.45 });
     this.dot(g, item);
     this.models.set(item.id, g); return g;
   }
@@ -103,7 +107,7 @@ export class FP {
         this.shots++; this.shot = 0; this.pump = 0; const a = w.p.ads, k = H.kick, hard = lerp(1, 0.72, a), side = (Math.random() < 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.75), most = 0.8 + Math.random() * 0.4; // no two shots are thrown alike
         // Most of the jump is there in the very first picture after the shot; the spring carries it a little further and then sets the gun back down.
         this.back.k = H.set; this.back.c = 1.4 * Math.sqrt(H.set); this.up.k = H.set * 0.7; this.up.c = 1.25 * Math.sqrt(this.up.k); throwBack(this.back, k[0] * 0.01 * hard * most); throwBack(this.up, k[1] * DEG * lerp(1, 0.75, a) * most); this.roll.v += side * 0.36 * Math.sqrt(k[1]) * hard; this.side.v += side * 0.055 * Math.sqrt(k[0]) * hard;
-        this.fm.forEach((m) => { m.uniforms.uSeed.value = Math.random() * 50; }); if (this.shown?.at.port && !H.pump && !H.cycle && H.load !== 'wheel') this.eject();
+        this.fm.forEach((m) => { m.uniforms.uSeed.value = Math.random() * 50; }); if (this.shown?.at.port && !H.pump && !H.cycle && !H.tube && H.load !== 'wheel') this.eject();
         if (H.load === 'wheel') this.spin -= Math.PI / 3;
       } else if (s.t === 'reload') this.load = { t: 0, len: s.len };
       else if (s.t === 'swap') { this.load = null; this.swapT = 0; this.swapLen = w.p.swap; }
@@ -148,7 +152,7 @@ export class FP {
     h.R.bend(GRIPS.hold, 1); const trig = this.shot < 0.09 ? 1 - this.shot / 0.09 : 0; h.R.g.i[1] += trig * 0.22; h.R.bend(h.R.g, 0); h.put(h.R, h.gun.matrix, GRIP.p, GRIP.q, RIGHT_ELBOW); this.left(g, L, C, a, away, ease(24, dt));
     if (g.dot) g.dot.material.uniforms.uA.value = 0.25 + 0.75 * a;
     // Light of the shot.
-    this.shot += dt; const big = HB.big, len = 0.045 + 0.012 * big, fl = this.shot < len ? 1 - (this.shot / len) ** 2 : 0; this.fl.visible = fl > 0; this.fl.scale.setScalar(big * (0.8 + (this.shots % 3) * 0.17) * lerp(1, 0.72, a)); this.fm.forEach((m, i) => { m.uniforms.uA.value = fl * lerp(1, i ? 0.6 : 0.42, a); const T = base === 'echo' ? [3.4, 1.3, 0.35] : [3.2, 1.75, 0.62]; m.uniforms.uC.value.setRGB(...(still ? [0.9, 2.6, 2.6] : T)); });
+    this.shot += dt; const big = HB.big, len = 0.045 + 0.012 * big, fl = this.shot < len ? 1 - (this.shot / len) ** 2 : 0; this.fl.visible = fl > 0; this.fl.scale.setScalar(big * (0.8 + (this.shots % 3) * 0.17) * lerp(1, 0.72, a)); this.fm.forEach((m, i) => { m.uniforms.uA.value = fl * lerp(1, i ? 0.6 : 0.42, a); const T = { echo: [3.4, 1.3, 0.35], loud: [3.6, 1.0, 0.28], rain: [1.1, 1.8, 3.4] }[base] ?? [3.2, 1.75, 0.62]; m.uniforms.uC.value.setRGB(...(still ? [0.9, 2.6, 2.6] : T)); });
     h.flash.intensity = fl * 3.4 * big; h.flash.position.set(...g.at.muzzle).applyMatrix4(h.gun.matrix); this.muzzle = h.flash.position; this.moveCases(dt);
     return this;
   }
@@ -157,7 +161,9 @@ export class FP {
     if (H.pump) { const t = this.pump; this.slideZ = span(0.17, 0.28, 0.34, 0.50, t) * 0.085; if (t > 0.27 && t - dt <= 0.27 && this.shots) this.eject(); }
     else if (H.cycle) { const t = this.pump; this.slideZ = span(0.14, 0.24, 0.27, 0.38, t) * 0.055; if (t > 0.23 && t - dt <= 0.23 && this.shots) this.eject(); } else this.slideZ = z * 0.045;
     if (this.load && this.load.rack) this.slideZ = Math.max(this.slideZ, this.load.rack * 0.05); if (dry && !H.pump && H.load !== 'wheel') this.slideZ = 0.045;
-    if (g.bolt) { if (H.load === 'wheel') g.bolt.rotation.x = -z * 0.5; else g.bolt.position.z = this.slideZ; }
+    // Turning barrels: they come up to speed with the first shots and run out slowly.
+    if (g.at.whirl) { this.rev = (this.rev ?? 0) + ((k < 0.2 ? 34 : 0) - (this.rev ?? 0)) * ease(k < 0.2 ? 9 : 1.6, dt); this.round = ((this.round ?? 0) + this.rev * dt) % 6.2832; g.bolt.position.set(...g.at.whirl); g.bolt.rotation.z = this.round; }
+    else if (g.bolt) { if (H.load === 'wheel') g.bolt.rotation.x = -z * 0.5; else g.bolt.position.z = this.slideZ; }
     if (g.at.spin) { this.spun = (this.spun ?? 0) + (this.spin - (this.spun ?? 0)) * ease(26, dt); g.mag.rotation.z = this.spun + (this.load?.whirl ?? 0); }
   }
   // Reloading, as a story in five beats. Returns how the gun turns, and where the left hand has to be.

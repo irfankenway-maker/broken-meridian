@@ -67,6 +67,15 @@ export class Fx {
   chip(s) { const r = this.r, n = 2 + (r() < 0.5); for (let i = 0; i < n; i++) this.shard(s.x + r.range(-0.05, 0.05), s.y + r.range(-0.05, 0.05), s.z + r.range(-0.05, 0.05), s.dx * r.range(-0.5, 2.6) + r.range(-1.6, 1.6), s.dy + r.range(0.6, 3.2), s.dz * r.range(-0.5, 2.6) + r.range(-1.6, 1.6), s.size * r.range(0.5, 1.15), s.floor, r() < 0.35 ? 1 : 0); }
   // What leaves the gun besides the shot: light on everything around you, burning powder, and smoke. d: where the gun points. big: 1 for a small gun. aim: 1 while you look through the sights, when less may stand in the way.
   // scoped: you look through glass and the gun is out of the picture, so only its light is left.
+  // Something bursts: a white heart, a ball of fire that turns to smoke, sparks, splinters, a ring of dust and a burnt mark.
+  boom(x, y, z, r, floor, blue) {
+    const q = this.r, c = blue ? [0.9, 2.0, 4.2] : [4.6, 2.0, 0.55], hot = blue ? [0.6, 1.2, 2.6] : [2.6, 1.05, 0.28], k = r / 5; this.light(x, y + 0.6, z, blue ? [0.4, 0.7, 1] : [1, 0.58, 0.24], 95 * k, 9 + r * 4, 0.38); this.light(x, y + 1.2, z, blue ? [0.4, 0.7, 1] : [1, 0.45, 0.16], 34 * k, 6 + r * 3, 0.9);
+    this.shell(x, y, z, [6, 5.2, 4.2], 0.3, r * 0.55, 0.13, 1); this.shell(x, y, z, c, 0.5, r * 1.05, 0.26, 0.5); this.spark(x, y, z, 0, 0.1, 0, [8, 6.4, 4.4], { life: 0.09, w: 0.7 * k, g: 0 });
+    for (let i = 0; i < 14; i++) { const a = q() * 6.283, v = q.range(1.5, 5) * k; this.puff(x + Math.sin(a) * 0.5, y + q.range(0.2, 1), z + Math.cos(a) * 0.5, Math.sin(a) * v, q.range(1.4, 4.2) * k, Math.cos(a) * v, [0.10, 0.088, 0.08], 0.78, 1.0 * k, q.range(2.6, 4.6) * k, q.range(1.1, 2.6), 2.2); }
+    for (let i = 0; i < 20; i++) { const a = q() * 6.283, v = q.range(1.5, 10) * k; this.puff(x + Math.sin(a) * 0.3, y + q.range(-0.2, 0.7), z + Math.cos(a) * 0.3, Math.sin(a) * v, q.range(0, 8) * k, Math.cos(a) * v, i % 3 ? hot : [hot[0] * 1.6, hot[1] * 2, hot[2] * 2.4], 1, 0.7 * k, q.range(1.9, 3.4) * k, q.range(0.26, 0.62), 5); }
+    for (let i = 0; i < 30; i++) { const a = q() * 6.283, v = q.range(4, 17) * k; this.spark(x, y, z, Math.sin(a) * v, q.range(0, 12) * k, Math.cos(a) * v, c, { life: q.range(0.3, 0.9), w: 0.014, tail: 0.05, drag: 1.6 }); } for (let i = 0; i < 12; i++) { const a = q() * 6.283, v = q.range(2, 9) * k; this.shard(x, y, z, Math.sin(a) * v, q.range(2, 9), Math.cos(a) * v, q.range(0.03, 0.10), floor, i % 3 ? 2 : 1, 2.2); }
+    if (y - floor < 2.4) { this.dust(x, floor, z, 7, 1.9 * k); this.mark(x, floor + 0.02, z, [0, 1, 0], 1.5 * k, 0); }
+  }
   muzzle(m, d, big, aim, c = [1, 0.60, 0.26], scoped = false) {
     const r = this.r, hot = [c[0] * 5, c[1] * 5, c[2] * 5]; this.light(m[0] + d[0] * 0.5, m[1] + d[1] * 0.5 + 0.1, m[2] + d[2] * 0.5, c, 9 * big, 7 + 4 * big, 0.05 + 0.02 * big); if (scoped) return;
     for (let i = Math.round((2 + 5 * big * big) * (1 - 0.4 * aim)); i > 0; i--) { const v = r.range(5, 15) * Math.sqrt(big), w = v * 0.20 * big; this.spark(m[0], m[1], m[2], d[0] * v + r.range(-w, w), d[1] * v + r.range(-w, w) + 0.4, d[2] * v + r.range(-w, w), hot, { life: r.range(0.06, 0.18), w: 0.0035, drag: 6, tail: 0.022 }); }
