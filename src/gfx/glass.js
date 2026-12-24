@@ -31,7 +31,7 @@ void main() {
   float nv = max(dot(N, V), 0.), F = .045 + .955 * pow(1. - nv, 4.2);
   // The back of the stone is not drawn; each piece pretends to have its own facet there, so light bends differently through every one.
   vec3 n1 = normalize(N + j * .9), n2 = normalize(N + k * 1.1); n1 = normalize(n1 + V * max(0., .3 - dot(n1, V)) * 1.6); n2 = normalize(n2 + V * max(0., .3 - dot(n2, V)) * 1.6); vec3 R = reflect(-V, N), T1 = refract(-V, n1, .67), T2 = refract(-V, n2, .69);
-  vec3 refl = textureLod(uEnv, R, 1.).rgb, in1 = textureLod(uEnv, reflect(T1, normalize(k + N * .4)), 1.5).rgb, in2 = textureLod(uEnv, T2, 2.5).rgb;
+  vec3 refl = textureLod(uEnv, R, 1.).rgb, in1 = textureLod(uEnv, reflect(T1, normalize(k + N * .4)), 1.5).rgb, in2 = textureLod(uEnv, T2, 2.5).rgb; float big = uBig > 1. ? 1. : 0.; refl *= 1. - .62 * big; in1 *= 1. - .55 * big; in2 *= 1. - .55 * big;  // a giant is thick, dark glass
   float wide = max(fwidth(vI.x), .0015), edge = 1. - smoothstep(wide * .4, wide * 1.6, vI.x), bev = 1. - smoothstep(.001, .012, vI.x); float crack = clamp(vS, 0., 1.) * (uDead > 0. ? .28 : 1.), line = vI.y < 0. ? 0. : 1. - smoothstep(.002, .006 + .010 * crack, vI.y);
   float dE = distance(vP, uEmber.xyz) / uEmber.w; vec3 hot = uEmberC * (1.15 / (1. + dE * dE * .5) + .10 / (1. + dE * .4)) * (1. - smoothstep(0., .5, uDead));
   vec3 deep = mix(uGlassC, uGlassC * uGlassC, clamp(.35 + .9 * nv * nv, 0., 1.)) * (.55 + .9 * h13(vec3(vI.z, 4., 9.))); vec3 body = deep * (min(in1, vec3(1.1)) * .34 + min(in2, vec3(1.1)) * .15) + uGlassC * uGlassC * .05 + hot * uGlassC.ggg * (.35 + .9 * h13(vec3(vI.z, 1., 2.))) * (.4 + .6 * nv);
@@ -42,8 +42,8 @@ void main() {
   c += vec3(1., .92, .8) * uFlash * (.5 + F * 1.5);
   float far = smoothstep(9., 24., distance(vP, cameraPosition) / uBig) * (1. - smoothstep(0., .3, uDead)); c = mix(c, min(c, vec3(.9)) * (.36 - .24 * pow(1. - nv, 1.5)), far); c += hot * far * .5 * exp(-dE * .5);  // from afar: a darker body around a stronger light
   if (uRim > 0.) { float q = pow(1. - nv, 2.2); c = mix(c, c * (.45 + .4 * bev), .8 * uRim) + uEmberC * (q * .55 + edge * .045 + bev * .012) * uRim * (1. - smoothstep(0., .5, uDead)); }  // a dark body with burning edges
-  float a = clamp(.92 + F * .3 + bev * .2 + crack * .22 + uFlash * .5, 0., 1.); if (vI.y < 0.) { a *= .8; c += hot * .2; }
-  gl_FragColor = vec4(mix(haze(c, vP, cameraPosition), c, far * .55), a * uAlpha);
+  float a = clamp(.92 + F * .3 + bev * .2 + crack * .22 + uFlash * .5, 0., 1.); if (vI.y < 0.) { a *= .8; c += hot * .2; } a = mix(a, 1., big);
+  gl_FragColor = vec4(mix(haze(c, vP, cameraPosition), c, max(far * .55, big * .78)), a * uAlpha);
 }`;
 const CORE_VS = /* glsl */`uniform mat4 uBone[${BONES}]; uniform vec4 uEmber; uniform float uTime, uDead; attribute vec4 fib; varying vec3 vP, vN; varying float vK;
 void main() { vec3 p = position, n = normal; if (fib.x < 0.) { float b = 1. + .10 * sin(uTime * 7. + p.y * 9.) * sin(uTime * 5.3 + p.x * 11.); p = uEmber.xyz + p * uEmber.w * b * mix(1., 1.4, smoothstep(9., 24., distance(uEmber.xyz, cameraPosition))); vK = 1.; } else { p = (uBone[int(fib.x + .5)] * vec4(p, 1.)).xyz; n = mat3(uBone[int(fib.x + .5)]) * n; vK = fib.y; } vP = p; vN = normalize(n); gl_Position = uDead > .06 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;

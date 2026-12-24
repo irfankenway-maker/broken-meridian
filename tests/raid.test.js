@@ -1,0 +1,17 @@
+// The first raid: the way down, the bells that want an answer, and the giant.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Land } from '../src/sim/land.js'; import { bell, PLACES, BELLS, LEAD } from '../src/sim/maps/bell.js';
+import { Zone } from '../src/sim/zone.js'; import { Bot } from '../src/sim/bot.js'; import { START } from '../src/sim/arms.js'; import { RAID } from '../src/sim/story.js';
+const land = new Land(bell), make = (o = {}) => new Zone({ land, worn: START().worn, danger: 1, seed: 3, rule: 'normal', first: { supply: 1 }, twist: null, mission: RAID, ...o }), IDLE = { mx: 0, mz: 0, yaw: 0, pitch: 0 };
+const from = (w, n) => { w.job.i = n - 1; w.job.next(); for (let i = 1; i < 4; i++) w.lift(i); const P = w.job.P; Object.assign(w.p, { x: P.x, z: P.z + 16 }); w.p.y = land.floor(w.p.x, w.p.z); w.p.safe = { x: w.p.x, y: w.p.y, z: w.p.z }; return w; }, step = (w, secs, fn) => { const L = []; for (let t = 0; t < secs; t += 1 / 30) { w.step(1 / 30, IDLE); fn?.(w); L.push(...w.said.splice(0)); } return L; };
+const at = (d) => RAID.steps.findIndex((s) => s.do === d);
+test('the whole way down can be walked', () => { for (let i = 1; i < PLACES.length; i++) { const a = PLACES[i - 1], b = PLACES[i], e = land.way(a.x, a.z, b.x, b.z, 60000)?.at(-1); assert.ok(e && Math.hypot(e.x - b.x, e.z - b.z) < 8, `${a.name} to ${b.name}`); } for (const [x, z] of LEAD) assert.ok(land.free(x, z, 3) >= 0); });
+const quiet = (w, S) => { for (let i = 0; i < 30 * 40 && S.phase !== 'turn'; i++) { const B = w.boss; w.foes = w.foes.filter((f) => f === B); w.job.foes = w.job.foes.filter((f) => f === B); w.job.queue = []; w.p.hp = w.p.maxHp; w.step(1 / 30, IDLE); } assert.equal(S.phase, 'turn', 'the bells wait for an answer'); };
+test('the bells: a wrong bell starts the row again, the right order moves on', () => {
+  const w = from(make(), at('bells')), J = w.job, S = J.st; quiet(w, S); w.said.length = 0; J.marks[[0, 1, 2, 3].find((i) => i !== S.row[0])].ring({}); assert.ok(step(w, 0.2).some((s) => s.t === 'wrong')); assert.equal(S.round, 0); quiet(w, S); const row = [...S.row], said = []; for (const n of row) { J.marks[n].ring({}); said.push(...step(w, 0.3)); }
+  assert.ok(said.some((s) => s.t === 'right')); assert.equal(S.round, 1); w.leave(); });
+test('the giant is safe while it is shut, and is hurt while its heart is open', () => {
+  const w = from(make(), at('toller')), J = w.job; step(w, 5, () => { w.p.hp = w.p.maxHp; w.p.sh = w.p.maxSh; }); const f = w.boss; assert.ok(f?.K.boss && f.up >= 1, 'it has risen'); const hp = f.hp; w.hurt(f, 200, { x: f.ember[0], y: f.ember[1], z: f.ember[2], src: 'tern' }); assert.equal(f.hp, hp);
+  quiet(w, J.st); for (const n of [...J.st.row]) { J.marks[n].ring({}); step(w, 0.3); } assert.equal(f.mode, 'open'); w.hurt(f, 200, { x: f.ember[0], y: f.ember[1], z: f.ember[2], src: 'tern' }); assert.ok(f.hp < hp); w.leave(); });
+for (const squad of [0, 2]) test(`the raid can be won ${squad ? 'with two friends' : 'alone'}, and pays with a rare gun`, () => {
+  const w = make({ seed: 2, squad }), b = new Bot(w, 0.7); let t = 0; for (; t < 700 && !(w.over && w.chests.every((c) => c.open)); t += 1 / 30) { w.step(1 / 30, b.input(1 / 30)); w.said.length = 0; } assert.ok(w.over, `stuck at step ${w.job.i} after ${t.toFixed(0)} s`); step(w, 6); assert.ok([...w.score.finds, ...w.drops.map((d) => d.item)].some((i) => i?.slot === 'gun' && i.r >= 3), 'a rare gun'); w.leave(); });
