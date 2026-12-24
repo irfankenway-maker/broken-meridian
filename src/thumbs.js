@@ -1,9 +1,8 @@
-// Where the thumb buttons sit: their own places from the style sheet, mirrored for left hands, plus how far you moved each one.
+// Where the thumb buttons sit: their places come from the style sheet, which also mirrors them for left hands; here is how far you moved each one.
 import { save, store } from './save.js';
 import { clamp } from './rng.js';
-const FIXED = ['pause', 'gear'];
 export const place = {
-  all(root, S) { this.root = root; for (const e of root.querySelectorAll('.tb')) { e.style.left = e.style.right = ''; if (S.lefty && !FIXED.includes(e.dataset.b)) { const r = getComputedStyle(e).right; e.style.right = 'auto'; e.style.left = r; } const q = S.thumbs[e.dataset.b]; e.style.transform = q ? `translate(${q.x}vw, ${q.y}vh) scale(${q.s})` : ''; } },
+  all(root, S) { this.root = root; for (const e of root.querySelectorAll('.tb')) { const q = S.thumbs[e.dataset.b]; e.style.transform = q ? `translate(${q.x}vw, ${q.y}vh) scale(${q.s})` : ''; } },
   size(b, d) { if (!b) return; const q = (save.set.thumbs[b] ??= { x: 0, y: 0, s: 1 }); q.s = clamp(+(q.s + d * 0.1).toFixed(2), 0.6, 1.8); store(); },
 };
 // Dragging the buttons around while the page for it is open.

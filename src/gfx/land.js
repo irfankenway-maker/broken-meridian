@@ -6,6 +6,8 @@ import { pack, paint } from './metal.js';
 import { X0, Z0, NX, NZ, PLACES, edge, fbm2 } from '../sim/land.js';
 import { dice, smooth, clamp } from '../rng.js';
 const tex = (url, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load('/' + named(url.slice(1)), (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t); }, undefined, no));
+// Which of the five places something belongs to: things are drawn place by place.
+const home = (x, z) => { let k = 0, best = 1e9; PLACES.forEach((p, j) => { const e = Math.hypot(x - p.x, z - p.z); if (e < best) { best = e; k = j; } }); return k; };
 export class LandView {
   static async load(land, url) { const [P, ...T] = await Promise.all([pack(url + 'land'), ...['moss', 'rock', 'soil'].flatMap((n) => [tex(`${url}${n}_d.webp`, true), tex(`${url}${n}_n.webp`, false)])]); return new LandView(land, P, T); }
   constructor(land, P, T) {
@@ -43,13 +45,15 @@ export class LandView {
   }
   ruins() {
     const by = {}; for (const t of this.land.things) (by[t.part] ??= []).push(t); this.stoneWork = paint({ shell: [0.50, 0.475, 0.43], trim: [0.45, 0.20, 0.09], dark: [0.055, 0.058, 0.06], brass: [0.52, 0.34, 0.15], glow: [0.14, 0.85, 0.78] }, { fine: 0.055, wear: 0.75, glow: 1.5, moss: 1 }); const q = new THREE.Object3D(); q.rotation.order = 'YXZ';
-    for (const k in by) { if (k === 'rock' || k === 'chest') continue; const L = by[k], m = new THREE.InstancedMesh(this.P.get(k), this.stoneWork, L.length); L.forEach((t, i) => { q.position.set(t.x, t.y, t.z); q.rotation.set(t.tilt, t.yaw, t.roll); q.scale.setScalar(t.s); q.updateMatrix(); m.setMatrixAt(i, q.matrix); }); m.computeBoundingSphere(); m.receiveShadow = true; this.group.add(m); this.cast.push(m); }
+    for (const k in by) { if (k === 'rock' || k === 'chest') continue; const all = by[k], g = this.P.get(k), heavy = ((g.index?.count ?? 0) / 3) * all.length > 25000; for (const L of heavy ? PLACES.map((_, j) => all.filter((t) => home(t.x, t.z) === j)) : [all]) { if (!L.length) continue; const m = new THREE.InstancedMesh(g, this.stoneWork, L.length); L.forEach((t, i) => { q.position.set(t.x, t.y, t.z); q.rotation.set(t.tilt, t.yaw, t.roll); q.scale.setScalar(t.s); q.updateMatrix(); m.setMatrixAt(i, q.matrix); }); m.computeBoundingSphere(); m.receiveShadow = true; this.group.add(m); this.cast.push(m); } }
   }
   boulder(seed, n = 4) { const g = new THREE.IcosahedronGeometry(1, n), p = g.attributes.position, r = dice(seed), cuts = Array.from({ length: 11 }, () => { const v = new THREE.Vector3(r.range(-1, 1), r.range(-0.7, 1), r.range(-1, 1)).normalize(); return [v, r.range(0.55, 0.92)]; }), v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const [d, k] of cuts) { const s = v.dot(d); if (s > k) v.addScaledVector(d, (k - s) * 0.9); } v.multiplyScalar(1 + (fbm2(v.x * 3 + 9, v.z * 3 + v.y * 4, 4) - 0.47) * 0.35); v.y *= 0.85; p.setXYZ(i, v.x, v.y + 0.55, v.z); } const s = new THREE.BufferGeometry(); s.setAttribute('position', p); s.setIndex([...Array(p.count).keys()]); return weld(s); }
+  // Boulders, stones and pebbles. The smaller a stone, the fewer faces it gets, and every place keeps its own, so that what lies behind you costs nothing.
   rocks() {
-    const mat = (this.rockMat = this.stone()), L = this.land.things.filter((t) => t.part === 'rock'), r = dice(31), q = new THREE.Object3D(), sets = [[], [], []]; L.forEach((t, i) => sets[i % 3].push([t.x, t.y, t.z, t.yaw, t.s * 1.12]));
-    for (let i = 0; i < 1500; i++) { const p = PLACES[r.int(0, 4)], a = r() * 6.283, d = p.r * Math.sqrt(r()) * 1.35, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d, e = edge(x, z), s = Math.pow(r(), 3) * (e > -1 ? 0.75 : 0.22) + 0.05; if (r() > 0.25 + smooth(-9, 3, e)) continue; sets[i % 3].push([x, this.land.soil(x, z) - s * 0.35, z, r() * 6, s]); }
-    sets.forEach((S, i) => { const m = new THREE.InstancedMesh(this.boulder(50 + i, i ? 6 : 8), mat, S.length); S.forEach(([x, y, z, yaw, s], j) => { q.position.set(x, y, z); q.rotation.set((j % 7) * 0.05, yaw, (j % 5) * 0.06); q.scale.set(s, s * (0.8 + (j % 4) * 0.12), s); q.updateMatrix(); m.setMatrixAt(j, q.matrix); }); m.computeBoundingSphere(); m.receiveShadow = true; this.group.add(m); this.cast.push(m); });
+    const mat = (this.rockMat = this.stone()), r = dice(31), q = new THREE.Object3D(), sets = {}, SIZES = [[0.6, 7, 3], [0.2, 2, 2], [0, 1, 2]], add = (x, y, z, yaw, s, i) => { const d = SIZES.findIndex((t) => s >= t[0]); (sets[`${d} ${i % SIZES[d][2]} ${home(x, z)}`] ??= []).push([x, y, z, yaw, s]); };
+    this.land.things.filter((t) => t.part === 'rock').forEach((t, i) => add(t.x, t.y, t.z, t.yaw, t.s * 1.12, i));
+    for (let i = 0; i < 1500; i++) { const p = PLACES[r.int(0, 4)], a = r() * 6.283, d = p.r * Math.sqrt(r()) * 1.35, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d, e = edge(x, z), s = Math.pow(r(), 3) * (e > -1 ? 0.75 : 0.22) + 0.05; if (r() > 0.25 + smooth(-9, 3, e)) continue; add(x, this.land.soil(x, z) - s * 0.35, z, r() * 6, s, i); }
+    const made = {}; for (const id in sets) { const [d, i] = id.split(' ').map(Number), S = sets[id], m = new THREE.InstancedMesh((made[d + ' ' + i] ??= this.boulder(50 + i, SIZES[d][1])), mat, S.length); S.forEach(([x, y, z, yaw, s], j) => { q.position.set(x, y, z); q.rotation.set((j % 7) * 0.05, yaw, (j % 5) * 0.06); q.scale.set(s, s * (0.8 + (j % 4) * 0.12), s); q.updateMatrix(); m.setMatrixAt(j, q.matrix); }); m.computeBoundingSphere(); m.receiveShadow = true; this.group.add(m); if (d < 2) this.cast.push(m); }
   }
   // Tufts of grass, gold with a teal root, bending in the wind and lit from behind by the low sun.
   grass(n = 26000) {
