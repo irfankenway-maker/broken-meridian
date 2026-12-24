@@ -12,7 +12,7 @@ BRASS = 'highpass=f=140,lowpass=f=6200,chorus=0.7:0.9:12|19:0.35|0.28:0.4|0.7:0.
 GLASS = 'highpass=f=90,chorus=0.7:0.9:26|41:0.4|0.3:0.35|0.6:1.4|2,equalizer=f=3200:t=q:w=1:g=5,aecho=0.8:0.6:70|130|210:0.32|0.22|0.14,loudnorm=I=-16:TP=-2'
 HELD = 'highpass=f=240,lowpass=f=5200,aecho=0.8:0.7:90|170|310|470:0.42|0.30|0.22|0.14,loudnorm=I=-18:TP=-2'
 # voice (or a mix of voices), speed, pitch
-CAST = {'ilse': ({'bf_isabella': .55, 'bf_alice': .45}, .98, .95), 'bo': ({'am_puck': .7, 'am_fenrir': .3}, 1.1, .97), 'quill': ({'bm_george': .7, 'bm_fable': .3}, .92, .93), 'vael': ({'bf_lily': .5, 'bm_lewis': .5}, .84, .84)}
+CAST = {'ilse': ({'bf_isabella': .55, 'bf_alice': .45}, .98, .95), 'bo': ({'am_puck': .7, 'am_fenrir': .3}, 1.1, .97), 'quill': ({'bm_george': .7, 'bm_fable': .3}, .92, .93), 'juno': ({'af_bella': .55, 'af_sky': .45}, 1.1, 1.0), 'harrow': ({'am_onyx': .7, 'am_michael': .3}, .94, .93), 'vael': ({'bf_lily': .5, 'bm_lewis': .5}, .84, .84)}
 HOUR = {'h1': ('bf_lily', .95, 1.16), 'h2': ('am_michael', 1.02, 1), 'h3': ('am_fenrir', 1.2, 1), 'h4': ('bf_alice', .84, .93), 'h5': ('bm_fable', .9, .95), 'h6': ('bm_daniel', 1.06, 1), 'h7': ('af_nova', .92, 1), 'h8': ({'af_heart': .6, 'bf_emma': .4}, .9, .98), 'm4_voice': ({'af_heart': .6, 'bf_emma': .4}, .9, .98)}
 def rec(id):
     who, text = LINES[id]; v, s, p = HOUR[id] if who == 'held' else CAST[who]; home = id.startswith('s_'); f = HELD if who == 'held' else GLASS if who == 'vael' else BRASS if who == 'quill' else CLOSE if home else RADIO

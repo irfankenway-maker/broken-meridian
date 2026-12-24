@@ -14,7 +14,7 @@ export const strengthAt = (run) => { const n = run.depth - 1; return Math.round(
 export const haulAt = (run) => run.level + Math.min(6, (run.depth - 1) * 0.6);
 // The two ways on from here (a boss has only one way in).
 export function ways(run) {
-  const r = dice(run.seed * 613 + run.depth * 97), n = run.depth + 1, last = run.way, looks = r.shuffle(ORDER.filter((k) => k !== last.look && (n > 3 || k !== 'forge'))); if (boss(n)) return [{ work: n % 10 === 0 ? 'manifold' : 'glazier', gift: 'crown', look: n % 10 === 0 ? 'forge' : looks[0], twist: null }];
+  const r = dice(run.seed * 613 + run.depth * 97), n = run.depth + 1, last = run.way, looks = r.shuffle(ORDER.filter((k) => k !== last.look && (n > 3 || k !== 'forge'))); if (boss(n)) return [{ work: n % 10 === 0 ? 'manifold' : 'glazier', gift: 'crown', look: n % 10 === 0 && last.look !== 'forge' ? 'forge' : looks[0], twist: null }];
   const works = r.shuffle(['fight', 'rift', 'hold', 'hunt', 'star', 'fight'].filter((k) => k !== last.work || k === 'fight')), gifts = r.shuffle(['guns', 'suit', 'rare', 'glass', 'hour', ...(run.tethers < TETHERS && r() < 0.5 ? ['tether', 'tether'] : [])]), out = []; for (let i = 0; out.length < 2 && i < 6; i++) { const w = works[i % works.length], g = gifts[i % gifts.length]; if (out.some((q) => q.work === w || q.gift === g)) continue; out.push({ work: w, gift: g, look: looks[out.length], twist: n > 2 && r() < 0.35 ? r.pick(['hurry', 'thick', 'pack', 'brittle']) : null }); } return out;
 }
 // Who comes: more of them, and heavier ones, the deeper you are.
