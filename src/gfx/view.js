@@ -57,7 +57,7 @@ export class View {
       else if (s.t === 'slam') this.shake = Math.min(1, this.shake + 0.8 * clamp(1.2 - Math.hypot(s.x - w.p.x, s.z - w.p.z) / 30));
       else if (s.t === 'landed') { if (s.d.item.r > 3) { this.hush = 1; this.shake = Math.min(1, this.shake + 0.35); } } else if (s.t === 'tread') this.shake = Math.min(1, this.shake + (s.hard ? 0.34 : 0.17) * clamp(1.1 - Math.hypot(s.foe.x - w.p.x, s.foe.z - w.p.z) / 26));
       else if (s.t === 'pulled') { this.fade = 0; this.pulse = 1; }
-      else if (s.t === 'stage' || s.t === 'burst') this.shake = Math.min(1, this.shake + 0.3); else if (s.t === 'toll') this.shake = 1; else if (s.t === 'rise' || s.t === 'heart') this.shake = Math.min(1, this.shake + 0.6); else if (s.t === 'slam' && w.boss?.K.still) this.shake = Math.min(1, this.shake + 0.55);
+      else if (s.t === 'stage' || s.t === 'burst') this.shake = Math.min(1, this.shake + 0.3); else if (s.t === 'toll' || s.t === 'felled') this.shake = 1; else if (s.t === 'crackle') this.shake = Math.min(1, this.shake + 0.22); else if (s.t === 'rise' || s.t === 'heart') this.shake = Math.min(1, this.shake + 0.6); else if (s.t === 'slam' && w.boss?.K.still) this.shake = Math.min(1, this.shake + 0.55);
       else if (s.t === 'dash') { this.pulse = 0.55; this.wide = 1; } else if (s.t === 'rewind') { this.pulse = 1; } else if (s.t === 'rewound') { this.heal = 1; this.pulse = 0.5; } else if (s.t === 'stop' || s.t === 'resume') this.pulse = 0.9;
       else if (s.t === 'fall') this.dipV -= Math.min(2.6, s.v * 0.20); else if (s.t === 'back') { this.fade = 0; this.hurt = 0; }
     }
