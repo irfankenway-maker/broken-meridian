@@ -19,7 +19,7 @@ const art = (n) => '/' + named(`art/${n}.webp`);
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const SLOTS = [['a', 'First gun'], ['b', 'Second gun'], ['h', 'Heavy gun'], ['helm', 'Helm'], ['arms', 'Gauntlets'], ['chest', 'Coat'], ['legs', 'Greaves']];
 
-const ALONG = [['Just you', 'Nobody comes along'], ['Juno', 'Quick, dry, shoots a lot'], ['Juno and Harrow', 'And one who is hard to miss']];
+const ALONG = ['Just you', 'You and Juno', 'You, Juno and Harrow'];
 export class Ui {
   // app: what the buttons do (play, resume, quit, test, ...). See main.js.
   constructor(root, app) {
@@ -59,7 +59,7 @@ export class Ui {
       <div class="low grow">${this.steps(d, T)}<p>${want > pw + 1 ? `Made for power ${want}, you have ${pw}` : `Power ${pw} is enough`}<small>For everything but the story</small></p>${old.length ? '<button class="btn" data-do="old">Play a mission again</button>' : ''}<button class="btn" data-do="today">Today, ${today(P).filter((g) => g.done).length} of 3 done</button></div>`;
   }
   // Who comes along. One press goes to the next choice.
-  along() { const n = save.set.squad ?? 0; return `<button class="btn along ${n ? 'on' : ''}" data-do="squad">${icon('squad')}<span>${ALONG[n][0]}<small>${ALONG[n][1]}</small></span></button>`; }
+  along() { const n = save.set.squad ?? 0; return `<button class="btn along ${n ? 'on' : ''}" data-do="squad">${icon('squad')}<span><small>Who goes</small>${ALONG[n]}</span></button>`; }
   // --- The Long Fall ---
   fall() {
     const P = prof(), d = P.danger, pw = gear.shown(P.worn), want = 10 + (d - 1) * 4, R = P.run, L = Object.entries(R?.hours ?? {}), rule = (i, h, t) => `<div class="rule">${icon(i)}<p><b>${h}</b>${t}</p></div>`;

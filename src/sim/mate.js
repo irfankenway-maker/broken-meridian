@@ -2,8 +2,8 @@
 import { pose, through } from './pose.js'; import { strength } from './arms.js'; import { clamp, wrap, ease } from '../rng.js';
 // hp: what they can take before they kneel. rounds, gap, rest: how they shoot. dmg: for one round at power 10, about a quarter of what you do.
 export const MATES = {
-  juno: { name: 'Juno', h: 1.74, hp: 190, walk: 5.6, rounds: 5, gap: 0.095, rest: [0.75, 1.3], dmg: 8, wide: 0.022, near: 5, far: 12, side: -1, muzzle: [0, 0.055, 0.56] },
-  harrow: { name: 'Harrow', h: 1.90, hp: 300, walk: 5.0, rounds: 1, gap: 0.2, rest: [1.0, 1.5], dmg: 40, wide: 0.014, near: 3.5, far: 9, side: 1, muzzle: [0, 0.06, 0.62] },
+  juno: { name: 'Juno', h: 1.74, hp: 190, walk: 5.6, rounds: 5, gap: 0.095, rest: [0.75, 1.3], dmg: 7, wide: 0.022, near: 5, far: 12, side: -1, muzzle: [0, 0.055, 0.56] },
+  harrow: { name: 'Harrow', h: 1.90, hp: 300, walk: 5.0, rounds: 1, gap: 0.2, rest: [1.0, 1.5], dmg: 34, wide: 0.014, near: 3.5, far: 9, side: 1, muzzle: [0, 0.06, 0.62] },
 };
 export const SQUADS = [[], ['juno'], ['juno', 'harrow']];
 const frames = {}; export function frame(id) { if (frames[id]) return frames[id]; const h = MATES[id].h, w = id === 'harrow' ? 1.12 : 1, P = (x, y, z = 0) => [x * h * w, y * h, z * h]; return (frames[id] = { h, ember: { bone: 1, at: P(0, 0.72) }, J: { hips: P(0, 0.53), chest: P(0, 0.62), neck: P(0, 0.825), head: P(0, 0.865, 0.005), crown: P(0, 1), shoulder: P(0.112, 0.785), elbow: P(0.130, 0.622, -0.012), hand: P(0.134, 0.470, 0.015), hip: P(0.055, 0.515), knee: P(0.060, 0.285, 0.022), ankle: P(0.062, 0.055, -0.022), toe: P(0.068, 0, 0.075) } }); }
@@ -58,7 +58,7 @@ export class Mate {
   fire(f, on, dt) {
     const w = this.w, K = this.K; if (this.burst > 0) { if (!f) { this.burst = 0; return; } this.next -= dt; if (this.next > 0) return; this.next = K.gap; this.burst--; this.kick = K.rounds > 1 ? 0.7 : 1.6; if (!this.burst) this.wait = w.r.range(...K.rest);
       const h = this.hand(), t = this.mark(f), x = t[0] - h[0], y = t[1] - h[1], z = t[2] - h[2], n = Math.hypot(x, y, z) || 1, a = w.r.range(-1, 1) * K.wide, e = w.r.range(-1, 1) * K.wide, ux = x / n, uy = y / n, uz = z / n; let d = [ux + uz * a, uy + e, uz - ux * a]; const m = Math.hypot(...d); d = d.map((v) => v / m); const o = [h[0] - d[0] * 0.5, h[1] - d[1] * 0.5, h[2] - d[2] * 0.5], hit = w.trace(o[0], o[1], o[2], d[0], d[1], d[2], 90); this.w.say('mshot', { mate: this, from: h, to: [hit.x, hit.y, hit.z], d });
-      w.strike({ ...hit, dx: d[0], dy: d[1], dz: d[2], ex: h[0], ey: h[1], ez: h[2], dmg: K.dmg * strength(w.p.power) * w.sharp * w.r.range(0.9, 1.1) * (!f.K.boss && f.hp < f.max * 0.22 ? 0.35 : 1), crit: 1.35, src: 'mate', perks: [], mate: this }); return; }
+      w.strike({ ...hit, dx: d[0], dy: d[1], dz: d[2], ex: h[0], ey: h[1], ez: h[2], dmg: K.dmg * strength(w.p.power) * w.sharp * w.r.range(0.9, 1.1) * (!f.K.boss && f.hp < f.max * 0.35 ? 0.25 : 1), crit: 1.35, src: 'mate', perks: [], mate: this }); return; }
     this.wait -= dt; if (on && this.wait <= 0 && Math.hypot(f.x - this.x, f.z - this.z) < 46) { this.burst = K.rounds; this.next = 0; }
   }
 }
