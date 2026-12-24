@@ -1,7 +1,7 @@
 // The Last Bell: a stair that goes down the underside of the ring, four places on it, and a round floor over nothing where the Toller waits.
 import { dice, clamp, lerp, smooth } from '../../rng.js'; import { n2, fbm2 } from '../noise.js';
 export const PLACES = [
-  { name: 'The Last Stair', x: 0, z: 0, r: 11, y: 0 }, { name: 'The Rope Yard', x: 6, z: -48, r: 22, y: -3.5 }, { name: 'The Four Bells', x: -16, z: -110, r: 23, y: -8 }, { name: 'The Dark Nave', x: 12, z: -178, r: 23, y: -13 }, { name: 'The Toller', x: 0, z: -252, r: 27, y: -18 },
+  { name: 'The Last Stair', x: 0, z: 0, r: 11, y: 0 }, { name: 'The Rope Yard', x: 6, z: -48, r: 22, y: -3.5 }, { name: 'The Four Bells', x: -16, z: -110, r: 23, y: -8 }, { name: 'The Dark Nave', x: 12, z: -178, r: 23, y: -13 }, { name: 'The Edge', x: 0, z: -252, r: 27, y: -18 },
 ];
 const X0 = -104, Z0 = -330, NX = 201, NZ = 381;
 const near = (x, z) => { let best = 1e9, at = null; for (let i = 0; i < PLACES.length - 1; i++) { const A = PLACES[i], B = PLACES[i + 1], dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz), t = clamp(((x - A.x) * dx + (z - A.z) * dz) / (L * L), 0, 1), px = A.x + dx * t, pz = A.z + dz * t, d = Math.hypot(x - px, z - pz); if (d < best) { best = d; const a = A.r * 0.82, b = L - B.r * 0.82; at = { px, d, y: lerp(A.y, B.y, smooth(a, b, t * L)) }; } } return at; };
@@ -40,5 +40,5 @@ export const bell = {
   id: 'bell', name: 'The Last Bell', X0, Z0, NX, NZ, places: PLACES, shape, edge, layout, veils: [null, { x: -5, z: -79, yaw: 0.34 }, { x: -6, z: -137, yaw: -0.38 }, { x: 7, z: -212, yaw: 0.17 }], start: { x: 0, z: 5, yaw: 0 }, crate: [-2.8, -6.5, 0.5], mood: 'deep', bells: BELLS,
   lamps: [...BELLS.yard.map(([x, z]) => lamp(x, -5.2, z, 10, 0.8)), ...BELLS.floor.map(([x, z]) => lamp(x, -15.2, z, 12, 1)), lamp(4.5, -9.6, -168, 12), lamp(19.5, -9.6, -186, 12), lamp(3, 0.2, -40, 11, 0.8), lamp(15, -8, -214, 11)],
   ground: { rock: [0.50, 0.56, 0.66], soil: [0.62, 0.66, 0.74], mossA: [0.36, 0.52, 0.52], mossB: [0.30, 0.46, 0.58], mossy: -0.05 },
-  box: [[-54, -26, -290], [52, 24, 14]], mid: [-2, -6, -140],
+  box: [[-54, -26, -296], [52, 24, 14]], mid: [-2, -6, -140],
 };

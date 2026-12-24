@@ -6,7 +6,7 @@ export class Job {
   get S() { return this.def.steps[this.i]; }
   // Moves on to the next step. again: the same step from its start, after you broke.
   next(again) {
-    const w = this.w; if (!again) { if (this.S?.opens) w.lift(this.S.opens); this.i++; this.wipe(); this.st = { t: 0 }; } else this.st = { ...this.st, t: 0, begun: false, wave: Math.max(-1, (this.st.wave ?? -1) - 1), rest: 1.5 }; this.queue = []; this.links = []; const S = this.S; this.bar = null; this.count = ''; if (!S) { this.over = true; w.say('jobDone', { job: this }); return; }
+    const w = this.w; this.big = null; if (!again) { if (this.S?.opens) w.lift(this.S.opens); this.i++; this.wipe(); this.st = { t: 0 }; } else this.st = { ...this.st, t: 0, begun: false, wave: Math.max(-1, (this.st.wave ?? -1) - 1), rest: 1.5 }; this.queue = []; this.links = []; const S = this.S; this.bar = null; this.count = ''; if (!S) { this.over = true; w.say('jobDone', { job: this }); return; }
     if (S.at) this.P = { r: 12, y: 0, ...S.at }; if (S.text !== undefined) this.text = S.text; if (!again) for (const id of S.lines ?? []) w.say('line', { id, told: 1 }); STEP[S.do].start?.call(this, S, again); if (!again) w.say('jobStep', { job: this, i: this.i });
   }
   step(dt) {
@@ -32,14 +32,14 @@ const NOTES = 'one two three four'.split(' ');
 const bells = {
   hang(j, spots) { const w = j.w; spots.forEach(([x, z], n) => { const y = w.land.floor(x, z), m = j.mark({ kind: 'bell', x, y: y + 3.1, z, r: 0.95, hp: 1, n, lit: 0, on: 0, foot: y }); m.ring = (s) => bells.shot(j, m, s); }); },
   // Rings a new row of n bells.
-  call(j, n) { const st = j.st, r = j.w.r, L = r.shuffle([0, 1, 2, 3]).slice(0, Math.min(4, n)); while (L.length < n) L.push(r.pick([0, 1, 2, 3].filter((k) => k !== L.at(-1)))); Object.assign(st, { row: L, k: 0, phase: 'call', at: 0.9, c: 0 }); for (const m of j.marks) m.on = 0; },
-  shot(j, m, s) { const st = j.st, w = j.w; if (s.mate) return; m.sway = 1; if (st.phase !== 'turn') { w.say('bell', { mark: m, n: m.n, x: m.x, y: m.y, z: m.z, dull: 1, you: 1 }); return; } if (st.k > 0 && st.row[st.k - 1] === m.n && w.t - st.hitT < 0.9) return; if (st.row[st.k] !== m.n) { st.phase = 'bad'; w.say('bell', { mark: m, n: m.n, x: m.x, y: m.y, z: m.z, dull: 1, you: 1 }); return; }
+  call(j, n) { const st = j.st, r = j.w.r, L = st.same?.length === n ? st.same : r.shuffle([0, 1, 2, 3]).slice(0, Math.min(4, n)); while (L.length < n) L.push(r.pick([0, 1, 2, 3].filter((k) => k !== L.at(-1)))); Object.assign(st, { row: L, k: 0, phase: 'call', at: 0.9, c: 0, same: null }); for (const m of j.marks) m.on = 0; },
+  shot(j, m, s) { const st = j.st, w = j.w; if (s.mate) return; m.sway = 1; if (st.phase !== 'turn') { w.say('bell', { mark: m, n: m.n, x: m.x, y: m.y, z: m.z, dull: 1, you: 1 }); return; } if (st.k > 0 && st.row[st.k - 1] === m.n && w.t - st.hitT < 0.9) return; if (st.row[st.k] !== m.n) { st.phase = 'bad'; st.late = 0; w.say('bell', { mark: m, n: m.n, x: m.x, y: m.y, z: m.z, dull: 1, you: 1 }); return; }
     st.k++; st.hitT = w.t; m.on = 1; m.lit = 1; w.p.ult = Math.min(1, w.p.ult + 0.03); w.say('bell', { mark: m, n: m.n, x: m.x, y: m.y, z: m.z, you: 1 }); if (st.k >= st.row.length) st.phase = 'good'; },
   // Moves the row on. Gives 'good' or 'bad' once, when it is over.
   step(j, dt) { const st = j.st, w = j.w; for (const m of j.marks) { m.lit = Math.max(0, m.lit - dt * 1.5); m.sway = Math.max(0, (m.sway ?? 0) - dt * 0.45); }
-    if (st.phase === 'call') { if ((st.at -= dt) <= 0) { if (st.c >= st.row.length) { st.phase = 'turn'; st.left = 9 + 3 * st.row.length; } else { const m = j.marks[st.row[st.c++]]; m.lit = 1; m.sway = 1; st.at = st.c >= st.row.length ? 0.9 : 0.95; w.say('bell', { mark: m, n: m.n, x: m.x, y: m.y, z: m.z, i: st.c }); } } }
-    else if (st.phase === 'turn' && (st.left -= dt) <= 0) st.phase = 'bad';
-    if (st.phase !== 'good' && st.phase !== 'bad') return null; const how = st.phase; st.phase = null; if (how === 'bad') { for (const m of j.marks) m.on = 0; w.say('wrong'); } else w.say('right', { job: j }); return how; },
+    if (st.phase === 'call') { if ((st.at -= dt) <= 0) { if (st.c >= st.row.length) { st.phase = 'turn'; st.left = st.time = 9 + 3 * st.row.length; } else { const m = j.marks[st.row[st.c++]]; m.lit = 1; m.sway = 1; st.at = st.c >= st.row.length ? 0.9 : 0.95; w.say('bell', { mark: m, n: m.n, x: m.x, y: m.y, z: m.z, i: st.c }); } } }
+    else if (st.phase === 'turn' && (st.left -= dt) <= 0) { st.phase = 'bad'; st.late = 1; } j.bar = st.phase === 'turn' ? clamp(st.left / st.time) : null;
+    if (st.phase !== 'good' && st.phase !== 'bad') return null; const how = st.phase; st.phase = null; if (how === 'bad') { for (const m of j.marks) m.on = 0; st.same = st.row; w.say('wrong', { late: st.late }); } else w.say('right', { job: j }); return how; },
   say(j) { const st = j.st; return st.phase === 'call' ? `Watch: bell ${Math.max(1, st.c)} of ${st.row.length}` : st.phase === 'turn' ? `Shoot bell ${NOTES[st.k]} of ${NOTES[st.row.length - 1]}` : ''; },
 };
 const spawnedAt = (j, S) => { if (j.st.begun) return true; if (j.d < (j.P.r ?? 12) + (S.wake ?? 7)) { j.st.begun = true; j.w.say('jobHot', { job: j }); return true; } return false; };

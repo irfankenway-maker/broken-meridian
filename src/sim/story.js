@@ -182,7 +182,7 @@ export const RAID = { id: 'raid', raid: 1, name: 'The Last Bell', map: 'bell', t
   { do: 'fight', at: { x: 12, z: -178, r: 23 }, text: 'Break the choir in the Dark Nave', waves: [{ prism: 3, splinter: 3 }, { lancer: 2, warden: 1, splinter: 2 }] },
   { do: 'hunt', at: { x: 12, z: -178, r: 23 }, kind: 'warden', name: 'Halm, Who Holds the Rope', hp: 11, big: 1.7, wake: 6, fury: 1, note: 'Break its pane, or get behind it', note2: 'It is angry now', text: 'Break Halm, Who Holds the Rope', lines: ['r_halm'], opens: 3, adds: { prism: 2, lancer: 1 } },
   { do: 'chest', at: { x: 11, z: -190, r: 8 }, kind: 'great', wait: 1, text: 'Open the crate' },
-  { do: 'toller', at: { x: 0, z: -252, r: 27 }, stand: [0, -288], rim: [12.5, 8], bells: BELLS.floor, open: 13, keep: 2, every: 5, kinds: ['splinter', 'prism', 'splinter'], text: 'Silence the Toller', lines: ['r_see'], says: ['r_toller', 'r_shut'], heart: 'r_heart', stages: ['r_two', 'r_three'] },
+  { do: 'toller', at: { x: 0, z: -252, r: 27 }, stand: [0, -290.5], rim: [18.3, 11.7], back: [0, -230], bells: BELLS.floor, open: 13, keep: 2, every: 5, kinds: ['splinter', 'prism', 'splinter'], text: 'Silence the Toller', lines: ['r_see'], says: ['r_toller', 'r_shut'], heart: 'r_heart', stages: ['r_two', 'r_three'] },
   { do: 'chest', at: { x: 0, z: -250, r: 8 }, kind: 'raid', wait: 1, text: 'Open the crate', lines: ['r_won', 'r_won2', 'r_won3'] } ] };
 export const mission = (id) => id === 'raid' ? RAID :  MISSIONS.find((m) => m.id === id);
 // Which lines go with what happens in the open harbour. One is picked, never the same twice in a row.

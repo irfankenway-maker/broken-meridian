@@ -6,7 +6,7 @@ import { clamp, lerp, smooth, wrap, ease } from '../rng.js';
 export const KIND = {
   splinter: { name: 'Splinter', hp: 42, speed: 7.4, r: 0.45, want: [4, 8], power: 1, eye: 0.6 }, shardling: { name: 'Shardling', hp: 48, speed: 5.6, r: 0.35, want: [6, 13], power: 1, eye: 1.05 }, prism: { name: 'Prism', hp: 135, speed: 4.4, r: 0.42, want: [10, 19], power: 2, eye: 1.55 },
   lancer: { name: 'Lancer', hp: 100, speed: 4.8, r: 0.42, want: [22, 36], power: 3, eye: 1.8 }, warden: { name: 'Warden', hp: 230, speed: 2.7, r: 0.55, want: [6, 9], power: 4, eye: 1.7 }, glazier: { name: 'The Glazier', hp: 5200, speed: 3.0, r: 1.5, want: [9, 16], power: 0, eye: 4.7, boss: 1 },
-  toller: { name: 'The Toller', hp: 21000, speed: 0, r: 0, want: [0, 0], power: 0, eye: 25, boss: 1, still: 1, wide: 40, land: 'bell' },
+  toller: { name: 'The Toller', hp: 21000, speed: 0, r: 0, want: [0, 0], power: 0, eye: 36, boss: 1, still: 1, wide: 60, land: 'bell' },
   manifold: { name: 'Manifold', hp: 2300, speed: 3.4, r: 0.42, want: [8, 15], power: 5, eye: 1.55 },
 };
 let ids = 1;
@@ -86,11 +86,13 @@ const BRAIN = {
   toller(dt, d, dx, dz) {
     const w = this.w, p = this.p, st = this.stage; this.spin = 1.1; const a = wrap(Math.atan2(dx, dz)); this.turn = clamp(a * 0.4, -0.30, 0.30); this.glance = (this.glance ?? 0) + (clamp(wrap(a - this.yaw), -0.8, 0.8) - (this.glance ?? 0)) * ease(2.5, dt); if (this.up < 1) { this.up = Math.min(1, this.up + dt / 3.6); this.wait = 1.6; return; }
     this.gape += ((this.mode === 'open' ? 1 : 0) - this.gape) * ease(this.mode === 'open' ? 5 : 2.6, dt); if (this.mode === 'open') { this.act = ''; return; }
-    if (this.act === 'slam') { if (this.at > 0.56 && !this.done) { this.done = 1; const [x, y, z] = this.to; w.quake(x, y, z); w.shake?.(1); if (Math.hypot(p.x - x, p.z - z) < 4.4 && p.y < y + 3) this.hit(46, { x: (p.x - x) * 2.4, z: 7, y: 5 }); } return; }
-    if (this.act === 'fan') { if (this.at > 0.56 && !this.done) { this.done = 1; const n = 5 + st * 2; for (const s of [1, -1]) { const J = this.b.J.hand, h = through(this.M, s > 0 ? 4 : 6, [J[0] * s, J[1], J[2]]); for (let i = 0; i < n; i++) if ((i + (s > 0 ? 0 : 1)) % 2 === 0) w.bolt(this, h, { speed: 26, dmg: 15, kind: 'spear', r: 0.2, fan: (i - (n - 1) / 2) * 0.085, at: [p.x + p.vx * 0.5, p.y + 1.0, p.z + p.vz * 0.5] }); } } return; }
+    if (this.act === 'slam') { if (this.at > 0.56 && !this.done) { this.done = 1; const [x, y, z] = this.to; w.quake(x, y, z); w.shake?.(1); if (Math.hypot(p.x - x, p.z - z) < 5.6 && p.y < y + 3) this.hit(62, { x: (p.x - x) * 2.4, z: 7, y: 5 }); } return; }
+    if (this.act === 'fan') { if (this.at > 0.56 && !this.done) { this.done = 1; const n = 5 + st * 2; for (const s of [1, -1]) { const J = this.b.J.hand, h = through(this.M, s > 0 ? 4 : 6, [J[0] * s, J[1], J[2]]); for (let i = 0; i < n; i++) if ((i + (s > 0 ? 0 : 1)) % 2 === 0) w.bolt(this, h, { speed: 26, dmg: 20, kind: 'spear', r: 0.2, fan: (i - (n - 1) / 2) * 0.075, at: [p.x + p.vx * 0.5, p.y + 1.0, p.z + p.vz * 0.5] }); } } return; }
+    if (this.act === 'rain') { if (this.at > 0.40 && !this.done) { this.done = 1; w.rain(this, 4 + st * 2); } return; }
     if (this.act === 'toll') { if (this.at > 0.60 && !this.done) { this.done = 1; w.toll(this); } return; }
     if (this.wait > 0 || (this.hold && !this.cross)) return; const n = (this.turnN = (this.turnN ?? 0) + 1); if (this.cross || (st > 0 && n % 5 === 0)) { this.cross = 0; this.play('toll', 2.7); this.wait = 4.6; w.say('lift', { foe: this }); return; }
-    if (n % 2) { const far = 22, hx = this.x, hz = this.z + 2, mx = p.x + p.vx * 0.35 - hx, mz = p.z + p.vz * 0.35 - hz, m = Math.hypot(mx, mz), k = Math.min(1, far / m), x = hx + mx * k, z = hz + mz * k, y = w.land.floor(x, z, p.y + 1.5), len = 2.0 - st * 0.18; this.arm = x > this.x ? 1 : -1; this.to = [x, y, z]; this.play('slam', len); this.wait = len + (1.5 - st * 0.35) / w.haste; w.omens.push({ x, y, z, r: 4.4, t: 0, len: len * 0.56 }); w.say('rear', { foe: this }); }
+    const far0 = Math.hypot(p.x - this.x, p.z - this.z) > 40, kind = this.twice ? 0 : n % 3 === 1 ? (far0 ? 2 : 0) : n % 3 === 2 ? 1 : far0 && this.last === 2 ? 0 : 2; this.last = kind; if (kind === 2) { this.play('rain', 2.3); this.wait = 3.6 - st * 0.4; w.say('rear', { foe: this }); return; }
+    if (kind === 0) { const far = 33, hx = this.x, hz = this.z + 2, mx = p.x + p.vx * 0.35 - hx, mz = p.z + p.vz * 0.35 - hz, m = Math.hypot(mx, mz), k = Math.min(1, far / m), x = hx + mx * k, z = hz + mz * k, y = w.land.floor(x, z, p.y + 1.5), len = this.twice ? 1.35 : 2.0 - st * 0.18; this.arm = this.twice ? -this.arm : x > this.x ? 1 : -1; this.twice = !this.twice && st > 0; this.to = [x, y, z]; this.play('slam', len); this.wait = this.twice ? len * 0.80 : len + (1.3 - st * 0.3) / w.haste; w.omens.push({ x, y, z, r: 5.6, t: 0, len: len * 0.56 }); w.say('rear', { foe: this }); }
     else { this.play('fan', 1.9); this.wait = 3.1 - st * 0.35; w.say('charge', { foe: this, secs: 1.05, big: 1 }); }
   },
   // Manifold and its parts. It strikes the ground when you are near, throws a fan of splinters when you are not, and never hides.

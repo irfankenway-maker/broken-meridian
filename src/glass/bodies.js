@@ -104,7 +104,7 @@ function toller(h, seed) {
   return { M: mesh(parts), J, h, giant: true, ember: { bone: B.chest, at: E, r: 0.043 * h }, need: 0, pane: null };
 }
 const MAKE = {
-  toller: () => toller(30, 113),
+  toller: () => toller(44, 113),
   manifold: () => salvor(2.0, 97),
   prism: () => biped(2.15, 11, { more: bolt }),
   shardling: () => biped(1.45, 23, { count: 0.6, more: bolt, crest: 0.7 }),
