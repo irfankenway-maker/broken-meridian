@@ -1,0 +1,11 @@
+import { Foe } from './sim/foes.js'; import { roll } from './sim/arms.js'; import { dice } from './rng.js'; window.FoeC=Foe; window.roll=roll; window.dice=dice;
+import { Game } from './game.js'; import { Bot } from './sim/bot.js'; import { save } from './save.js'; import * as THREE from 'three';
+const Q = new URLSearchParams(location.search), c = document.getElementById('c'); c.style.cssText='position:fixed;inset:0;width:100%;height:100%';
+const G = window.G = new Game(c, Q.get('q') || 'high'); G.view.size(innerWidth, innerHeight, 1); window.save = save; window.THREE = THREE; window.Bot = Bot;
+G.load('/data/', (k, t) => console.log('load', k, t)).then(() => { G.view.size(innerWidth, innerHeight, 1); G.I = { mx: 0, mz: 0, yaw: 0, pitch: 0 };
+ G.go = (s, I = {}, n = 60) => { const J = Object.assign(G.I, I); let first = true; for (let t = 0; t < s; t += 1 / n) { const y = J.yaw; const said = G.step(1 / n, { ...J }); G.view.update(1 / n, G.w, [0, 0]); for (const k of ['fireHit', 'jump', 'dash', 'field', 'rewind', 'ult', 'reload', 'swap']) J[k] = false; } G.view.paint(); };
+ G.auto = (s, skill = 0.8, until) => { G.b ??= new Bot(G.w, skill); let last = [0, 0]; for (let t = 0; t < s; t += 1 / 30) { const i = G.b.input(1 / 30); const said = G.step(1 / 30, i); G.view.update(1 / 30, G.w, [i.yaw - last[0], i.pitch - last[1]]); last = [i.yaw, i.pitch]; if (until && until(said, G.w)) { G.hit = t; break; } } G.view.paint(); return [G.w.score.time.toFixed(1), G.w.state, G.w.place, G.w.wave]; };
+G.put=(kind,d,side=0,o={})=>{const p=G.w.p,c=Math.cos(p.yaw),s=Math.sin(p.yaw);const F=window.FoeC;const x=p.x-s*d+c*side,z=p.z-c*d-s*side;const f=new F(G.w,kind,x,G.land.floor(x,z),z,{});f.form=0;f.wait=99;f.yaw=Math.atan2(p.x-x,p.z-z);Object.assign(f,o);f.set();G.w.foes.push(f);return f;};
+G.gun=(base,r=2,k='a')=>{G.w.worn[k]=window.roll(window.dice(5),{power:12,base,rar:base==='echo'?undefined:r});G.w.dress();G.w.p.ammo[k]=G.w.p.guns[k].mag;};
+G.at=(x,z,yaw)=>{const p=G.w.p;p.x=x;p.z=z;p.y=G.land.floor(x,z);G.I.yaw=yaw;p.yaw=yaw;};
+ window.ready = 1; });

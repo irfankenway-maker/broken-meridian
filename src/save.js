@@ -1,0 +1,24 @@
+// What is remembered between visits: settings, and two separate sets of progress, one for the climb and one for Free Play.
+import { START, roll, seen } from './sim/arms.js';
+import { dice } from './rng.js';
+const KEY = 'broken-meridian';
+const fresh = (free = false) => {
+  const k = START();
+  // Free Play starts with one of everything.
+  if (free) { const r = dice(8); k.bag = ['magpie', 'grebe', 'heron', 'echo'].map((base) => roll(r, { power: 12, base, rar: 2 })).concat(['helm', 'arms', 'chest', 'legs'].map((slot) => roll(r, { power: 12, slot, rar: 2 }))); }
+  return { ...k, first: free ? { supply: 1, echo: 1 } : {}, danger: 1, top: 1, runs: 0, wins: 0, best: {}, kills: 0, seed: Math.floor(Math.random() * 1e6), marked: {} };
+};
+const BASE = () => ({
+  set: { rule: 'normal', quality: 'auto', limit: 60, bright: 1, fov: 62, vol: 0.8, mus: 0.6, look: 1, aim: 1, help: 1, invert: false, crouch: 'tap', aimHold: true, buzz: true, numbers: true, shake: 1, pad: null, sticks: false, thumbs: {}, lefty: false, keys: null },
+  mode: 'climb', climb: fresh(), free: fresh(true), tips: {}, uid: 1,
+});
+export function upgrade(q) { const B = BASE(); return { ...B, ...q, set: { ...B.set, ...q.set }, climb: { ...B.climb, ...q.climb }, free: { ...B.free, ...q.free }, tips: { ...q.tips }, mode: q.mode === 'free' ? 'free' : 'climb' }; }
+let q = {}; try { q = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '{}') || {}; } catch { q = {}; }
+export const save = upgrade(q), prof = () => save[save.mode];
+// New finds must never get the number of an old one.
+export const relist = () => { for (const P of [save.climb, save.free]) for (const it of [...P.bag, ...Object.values(P.worn)]) if (it) seen(it.id); };
+relist();
+let t = 0; const write = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
+export const store = (now) => { clearTimeout(t); if (now) write(); else t = setTimeout(write, 250); }; globalThis.addEventListener?.('pagehide', write);
+// Clears both sets of progress and the hints. Settings stay.
+export function wipe() { const B = BASE(); save.climb = B.climb; save.free = B.free; save.tips = {}; save.mode = 'climb'; write(); }

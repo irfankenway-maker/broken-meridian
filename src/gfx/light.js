@@ -12,9 +12,9 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
 float fbm(vec3 p) { float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n3(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
 vec3 air(vec3 d) {
   float y = d.y, s = max(dot(d, uSun), 0.), up = 1. - exp(-max(y, 0.) * 3.2);
-  vec3 low = mix(vec3(.40, .40, .41), vec3(1.12, .58, .27), pow(s, 3.)), high = mix(vec3(.018, .075, .135), vec3(.045, .12, .19), s);
+  vec3 low = mix(vec3(.40, .40, .41), vec3(.80, .42, .21), pow(s, 3.5)), high = mix(vec3(.018, .075, .135), vec3(.045, .12, .19), s);
   vec3 c = mix(low, mix(vec3(.13, .27, .34), vec3(.42, .38, .34), pow(s, 4.)), smoothstep(.0, .34, up)); c = mix(c, high, smoothstep(.22, .95, up));
-  c += vec3(1.3, .56, .18) * pow(s, 14.) * .42 + vec3(1.4, .80, .40) * pow(s, 120.) * 1.0;
+  c += vec3(1.3, .56, .18) * pow(s, 16.) * .22 + vec3(1.4, .80, .40) * pow(s, 140.) * .8;
   return mix(c, vec3(.22, .27, .33) * (.75 + .6 * s), smoothstep(0., -.5, y));
 }
 `;
