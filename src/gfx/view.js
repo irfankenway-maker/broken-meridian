@@ -10,11 +10,11 @@ import { U, SUN } from './light.js'; import { MOODS } from './moods.js';
 import { roll, ECHO } from '../sim/arms.js';
 import { clamp, lerp, ease, smooth, dice } from '../rng.js';
 
-// scale: how many of the screen's dots are drawn. samples: smoothing of edges. grass, rain: share of the full amount.
+// scale: how many of the screen's dots are drawn. samples: smoothing of edges. grass, rain: share of the full amount. near: metres from which houses are drawn in their simple shape. tiny: size over distance below which something is left out.
 export const LEVELS = {
-  low: { scale: 0.62, most: 900, samples: 2, shadow: false, fx: 0.6, veil: 170, grass: 0.35, rain: 0.4 },
-  medium: { scale: 0.8, most: 1200, samples: 4, shadow: true, fx: 0.85, veil: 240, grass: 0.65, rain: 0.7 },
-  high: { scale: 1, most: 1600, samples: 4, shadow: true, fx: 1, veil: 320, grass: 1, rain: 1 },
+  low: { scale: 0.62, most: 900, samples: 2, shadow: false, fx: 0.6, veil: 170, grass: 0.35, rain: 0.4, near: 14, tiny: 0.0095 },
+  medium: { scale: 0.8, most: 1200, samples: 4, shadow: true, fx: 0.85, veil: 240, grass: 0.65, rain: 0.7, near: 24, tiny: 0.0065 },
+  high: { scale: 1, most: 1600, samples: 4, shadow: true, fx: 1, veil: 320, grass: 1, rain: 1, near: 42, tiny: 0.0035 },
 };
 
 // What a shot does to your head: shake, a nod up (degrees), a lean to one side (degrees) and a push outwards (degrees of view). The Screen shake setting turns all of it down.
@@ -43,7 +43,7 @@ export class View {
     S.dome.forEach((m) => { m.visible = m.ring.visible = true; }); S.wave.forEach((m) => (m.visible = true)); S.beam.forEach((m) => (m.visible = true)); S.hung.count = S.wake.count = 1; S.boltMesh.count = S.tailMesh.count = 1; const r = dice(9), drops = [0, 3, 4].map((rar, i) => ({ item: roll(r, { power: 10, base: 'tern', rar: Math.min(rar, 3) }), x: w.p.x + i, y: w.p.y + 1, z: w.p.z - 5, t: 1, rest: 1 }));
     const own = w.drops; w.drops = drops; S.lying(0.016, w); S.boxes(w); S.curtains(w); this.fp.fl.visible = true; this.fp.dial.visible = this.fp.orb.visible = true; this.camera(w, 0.016); this.fp.update(0.016, w, [0, 0]); this.r.setSize(160, 90, false); this.post.size(160, 90, LEVELS[this.level].samples); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); await breath(); this.paint(16 / 9); w.drops = own; S.lying(0.016, w); S.fx.clear(); S.warmDone(); this.scaleK = k; this.size(this.W ?? 1280, this.H ?? 720, this.D ?? 1);
   }
-  setLevel(level) { this.level = level; const L = LEVELS[level]; this.stage && (this.stage.sun.castShadow = L.shadow); this.r.shadowMap.enabled = L.shadow; this.landView?.amount?.(L.grass, L.rain); if (this.W) this.size(this.W, this.H, this.D); }
+  setLevel(level) { this.level = level; const L = LEVELS[level]; this.stage && (this.stage.sun.castShadow = L.shadow); this.r.shadowMap.enabled = L.shadow; this.landView?.amount?.(L.grass, L.rain, L.near, L.tiny); if (this.W) this.size(this.W, this.H, this.D); }
   size(W, H, D = 1) { this.W = W; this.H = H; this.D = D; const L = LEVELS[this.level]; let k = Math.min(D, 2) * L.scale * this.scaleK; k = Math.min(k, (L.most * this.scaleK) / Math.min(W, H) , 3); const w = Math.max(160, Math.round(W * k)), h = Math.max(90, Math.round(H * k)); this.r.setSize(w, h, false); this.post?.size(w, h, L.samples); this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); }
   hear(w, said) {
     this.fp.hear(said, w); this.stage.hear(w, said, this.fp); for (const s of said) {
