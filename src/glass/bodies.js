@@ -83,7 +83,28 @@ function salvor(h, seed) {
   const H = [-J.hand[0], J.hand[1], J.hand[2]]; add('gun', B.extra, S(off(H, 0, 0.012, -0.11), off(H, 0, 0.018, 0.20), [[0, 0.012, 0.026], [0.2, 0.017, 0.034], [0.72, 0.017, 0.030], [1, 0.010, 0.014]], 8, 0.02, 0.39), 6); add('gun', B.extra, S(off(H, 0, 0.018, 0.17), off(H, 0, 0.018, 0.36), [[0, 0.010, 0.010], [0.8, 0.009, 0.009], [0.86, 0.014, 0.014], [1, 0.012, 0.012]], 8, 0.0), 3); add('gun', B.extra, S(off(H, 0, 0.055, -0.01), off(H, 0, 0.055, 0.07), [[0, 0.009, 0.010], [0.5, 0.011, 0.012], [1, 0.009, 0.010]], 8, 0.0), 1);
   return finish(parts, J, h, { ember: 0.05 });
 }
+// The Toller: a giant that rises over the edge of its floor. Two long arms with claws strike; a second, short pair (the bones of the legs) holds on to the rim; below the chest there is only a tail of glass that hangs into nothing. A door of glass covers its heart and slides down when it opens.
+function toller(h, seed) {
+  const r = dice(seed), J = joints(h, { wide: 1.4, arm: 1.75 }), parts = [], S = (a, b, rings, sides = 6, rough = 0.07, turn = 0) => gem(a, b, rings.map(([t, w, d]) => [t, w * h, d * h]), sides, r, rough, turn), off = (p, x, y, z) => [p[0] + x * h, p[1] + y * h, p[2] + z * h], add = (name, bone, shape, n) => parts.push({ name, bone, pieces: shatter(shape, n, r) }), two = (name, L, R, shape, n) => { add(name, L, shape, n); add(name, R, mirror(shape), n); };
+  Object.assign(J, { hip: [0.11 * h, 0.61 * h, 0.01 * h], knee: [0.27 * h, 0.56 * h, 0.10 * h], ankle: [0.30 * h, 0.42 * h, 0.25 * h], toe: [0.30 * h, 0.38 * h, 0.32 * h] });
+  two('rib', B.chest, B.chest, S(off(J.chest, 0.050, -0.03, 0.0), off(J.shoulder, -0.045, 0.045, 0.0), [[0, 0.022, 0.034], [0.3, 0.054, 0.072], [0.7, 0.078, 0.084], [1, 0.034, 0.040]], 7, 0.06, 0.4), 9);
+  two('rib', B.chest, B.chest, S(off(J.chest, 0.115, -0.02, -0.01), off(J.shoulder, 0.0, 0.01, -0.02), [[0, 0.010, 0.02], [0.45, 0.040, 0.06], [1, 0.018, 0.03]], 6, 0.08), 5);
+  add('back', B.chest, S(off(J.chest, 0, -0.04, -0.07), off(J.neck, 0, 0.02, -0.075), [[0, 0.03, 0.02], [0.45, 0.13, 0.03], [1, 0.05, 0.02]], 7, 0.07), 8);
+  add('collar', B.chest, S(off(J.neck, -0.15, -0.035, 0.0), off(J.neck, 0.15, -0.035, 0.0), [[0, 0, 0], [0.25, 0.034, 0.055], [0.75, 0.034, 0.055], [1, 0, 0]], 6), 6);
+  // Tall blades behind the shoulders, like the pipes of an organ.
+  for (let i = 0; i < 4; i++) two('pipe', B.chest, B.chest, S(off(J.neck, 0.045 + i * 0.052, -0.10 - i * 0.012, -0.085), off(J.neck, 0.060 + i * 0.075, 0.33 - i * 0.075, -0.13 - i * 0.012), [[0, 0.008, 0.008], [0.2, 0.020, 0.024], [0.7, 0.015, 0.018], [1, 0, 0]], 5, 0.05), 3);
+  // A long face under a split hood.
+  add('head', B.head, S(off(J.head, 0, -0.055, 0.055), off(J.head, 0, 0.085, 0.030), [[0, 0.008, 0.010], [0.35, 0.026, 0.030], [0.75, 0.034, 0.036], [1, 0.012, 0.014]], 7, 0.04), 5); two('hood', B.head, B.head, S(off(J.head, 0.034, -0.045, 0.012), off(J.head, 0.020, 0.200, -0.055), [[0, 0.008, 0.014], [0.3, 0.022, 0.050], [0.65, 0.020, 0.042], [1, 0, 0]], 6, 0.06), 5);
+  two('shoulder', B.uarmL, B.uarmR, S(off(J.shoulder, -0.045, 0.045, 0), off(J.shoulder, 0.105, -0.045, 0.0), [[0, 0.020, 0.030], [0.35, 0.058, 0.075], [0.8, 0.040, 0.055], [1, 0.010, 0.014]], 7, 0.07), 6); two('spike', B.uarmL, B.uarmR, S(off(J.shoulder, 0.02, 0.02, -0.01), off(J.shoulder, 0.115, 0.17, -0.05), [[0, 0.020, 0.024], [0.3, 0.026, 0.032], [1, 0, 0]], 5, 0.08), 3);
+  two('arm', B.uarmL, B.uarmR, S(J.shoulder, J.elbow, [[0, 0.022, 0.024], [0.3, 0.036, 0.040], [0.85, 0.022, 0.024], [1, 0.012, 0.012]], 6, 0.08), 6); two('fore', B.farmL, B.farmR, S(off(J.elbow, 0, 0.035, -0.03), off(J.hand, 0, 0.0, 0.0), [[0, 0.008, 0.008], [0.2, 0.034, 0.044], [0.7, 0.034, 0.038], [1, 0.022, 0.024]], 6, 0.08), 8);
+  const d = [J.hand[0] - J.elbow[0], J.hand[1] - J.elbow[1], J.hand[2] - J.elbow[2]], q = Math.hypot(...d), u = d.map((v) => v / q); for (const [x, z, L] of [[-0.030, 0.012, 0.095], [-0.010, 0.026, 0.120], [0.012, 0.024, 0.115], [0.032, 0.006, 0.090]]) two('claw', B.farmL, B.farmR, S(off(J.hand, x * 0.5, 0.012, z * 0.4), [J.hand[0] + x * 1.7 * h + u[0] * L * h, J.hand[1] + u[1] * L * h, J.hand[2] + z * 1.9 * h + u[2] * L * h], [[0, 0.010, 0.010], [0.35, 0.014, 0.015], [1, 0, 0]], 5, 0.05), 2);
+  two('grip', B.thighL, B.thighR, S(J.hip, J.knee, [[0, 0.018, 0.020], [0.4, 0.032, 0.036], [1, 0.016, 0.018]], 6, 0.08), 4); two('grip', B.shinL, B.shinR, S(off(J.knee, 0, 0.025, -0.01), J.ankle, [[0, 0.008, 0.008], [0.25, 0.028, 0.032], [1, 0.014, 0.016]], 6, 0.08), 4); for (const x of [-0.028, 0, 0.028]) two('finger', B.footL, B.footR, S(off(J.ankle, x * 0.4, 0.004, -0.01), off(J.toe, x * 1.5, 0.0, 0.03), [[0, 0.010, 0.012], [0.4, 0.013, 0.014], [1, 0, 0]], 5, 0.05), 2);
+  for (const [x, y, w] of [[0, -0.42, 0.050], [0.055, -0.27, 0.036], [-0.055, -0.27, 0.036], [0.10, -0.15, 0.028], [-0.10, -0.15, 0.028]]) add('tail', B.hips, S(off(J.chest, x * 0.5, 0.04, -0.01), off(J.chest, x * 1.3, y, -0.05), [[0, 0.020, 0.020], [0.25, w, w * 0.8], [0.7, w * 0.5, w * 0.4], [1, 0, 0]], 6, 0.09), 4);
+  const E = [0, 0.715 * h, 0.03 * h]; for (const s of [1, -1]) add('door', B.extra, S([s * 0.004 * h, E[1] - 0.085 * h, E[2] + 0.075 * h], [s * 0.040 * h, E[1] + 0.090 * h, E[2] + 0.062 * h], [[0, 0.004, 0.008], [0.3, 0.036, 0.013], [0.7, 0.042, 0.013], [1, 0.010, 0.008]], 6, 0.05), 6);
+  return { M: mesh(parts), J, h, giant: true, ember: { bone: B.chest, at: E, r: 0.043 * h }, need: 0, pane: null };
+}
 const MAKE = {
+  toller: () => toller(44, 113),
   manifold: () => salvor(2.0, 97),
   prism: () => biped(2.15, 11, { more: bolt }),
   shardling: () => biped(1.45, 23, { count: 0.6, more: bolt, crest: 0.7 }),
@@ -94,5 +115,5 @@ const MAKE = {
 };
 const kept = {};
 export const body = (kind) => (kept[kind] ||= MAKE[kind]());
-export const KINDS = Object.keys(MAKE);
+export const KINDS = Object.keys(MAKE).filter((k) => k !== 'toller');
 export { slice };

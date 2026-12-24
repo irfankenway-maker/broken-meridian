@@ -123,8 +123,8 @@ test('every hunter can be shattered and leaves the field', () => {
   for (const kind of Object.keys(KIND)) {
     const w = make(), f = put(w, kind, 14);
     w.hurt(f, 1e9, { x: f.x, y: f.mid, z: f.z, dx: 0, dy: 0, dz: -1, piece: -1, ember: true });
-    assert.ok(f.dead, kind);
-    w.leave();
+    if (f.K.still) { assert.equal(f.mode, 'end'); for (let i = 0; i < 60 * 5 && !f.dead; i++) w.step(1 / 60, STILL); }  // a giant takes some seconds to fall
+    const dead = f.dead; w.leave(); assert.ok(dead, kind);
   }
 });
 

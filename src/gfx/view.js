@@ -34,7 +34,7 @@ export class View {
   }
   // Leaves one land for another. The hunters, the guns and everything quick stay.
   fetch(land, url, tell = () => {}) { tell(0.1); return LandView.fetch(land, url).then((q) => { tell(0.35); return q; }); }
-  async travel(land, files, tell = () => {}) { if (this.land === land) return; this.landView?.dispose(); this.landView = null; await breath(); const view = LandView.make(land, files); tell(0.6); await breath(); this.sky.change(land.map.mood, land.map.near); this.land = land; this.landView = view; this.scene.add(view.group); this.scene.environment = this.sky.soft; this.settle(land, view); tell(0.8); await breath(); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); tell(1); }
+  async travel(land, files, tell = () => {}) { if (this.land === land) return; this.landView?.dispose(); this.landView = null; await breath(); const view = LandView.make(land, files); tell(0.6); await breath(); this.sky.change(land.map.mood, land.map.near); this.land = land; this.landView = view; this.scene.add(view.group); this.scene.environment = this.sky.soft; this.settle(land, view); this.stage.bring(land.map.id); tell(0.8); await breath(); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); tell(1); }
   settle(land, view) { const T = land.map.tide; const L = land.map.lamps ?? []; U.uLampN.value = L.length; L.forEach(([x, y, z, r, c], i) => { U.uLampP.value[i].set(x, y, z, r); U.uLampC.value[i].set(...c); }); U.uTide.value.set(T?.z ?? 0, T?.h ?? 1, T?.w ?? 1, T ? 1 : 0); this.fp.lit(this.sky.soft, MOODS[land.map.mood].sunC); this.stage.settle(land, view); this.setLevel(this.level); view.shade(this.r); }
   // Draws everything once, small, so that no first shot has to wait for the graphics chip to get ready.
   async warm(w) {
@@ -57,7 +57,7 @@ export class View {
       else if (s.t === 'slam') this.shake = Math.min(1, this.shake + 0.8 * clamp(1.2 - Math.hypot(s.x - w.p.x, s.z - w.p.z) / 30));
       else if (s.t === 'landed') { if (s.d.item.r > 3) { this.hush = 1; this.shake = Math.min(1, this.shake + 0.35); } } else if (s.t === 'tread') this.shake = Math.min(1, this.shake + (s.hard ? 0.34 : 0.17) * clamp(1.1 - Math.hypot(s.foe.x - w.p.x, s.foe.z - w.p.z) / 26));
       else if (s.t === 'pulled') { this.fade = 0; this.pulse = 1; }
-      else if (s.t === 'stage' || s.t === 'burst') this.shake = Math.min(1, this.shake + 0.3);
+      else if (s.t === 'stage' || s.t === 'burst') this.shake = Math.min(1, this.shake + 0.3); else if (s.t === 'toll' || s.t === 'felled') this.shake = 1; else if (s.t === 'crackle') this.shake = Math.min(1, this.shake + 0.22); else if (s.t === 'rise' || s.t === 'heart') this.shake = Math.min(1, this.shake + 0.6); else if (s.t === 'slam' && w.boss?.K.still) this.shake = Math.min(1, this.shake + 0.55);
       else if (s.t === 'dash') { this.pulse = 0.55; this.wide = 1; } else if (s.t === 'rewind') { this.pulse = 1; } else if (s.t === 'rewound') { this.heal = 1; this.pulse = 0.5; } else if (s.t === 'stop' || s.t === 'resume') this.pulse = 0.9;
       else if (s.t === 'fall') this.dipV -= Math.min(2.6, s.v * 0.20); else if (s.t === 'back') { this.fade = 0; this.hurt = 0; }
     }

@@ -9,6 +9,8 @@ export class Talk {
   get busy() { return !!this.now || this.q.length > 0; }
   // While the game is paused nobody speaks. The line starts again afterwards.
   hold() { this.paused = true; const id = this.now; this.cut(); if (id) this.q.unshift({ id, told: 1, wait: 0.8 }); }
+  // Drops lines that are waiting and no longer true.
+  drop(L) { this.q = this.q.filter((o) => !L.includes(o.id)); }
   stop() { this.paused = false; this.q = []; this.cut(); this.quietT = 0; }
   // ended: called with a line that was heard, or nearly.
   cut() { if (this.now && this.t < this.len * 0.3) this.ended?.(this.now); if (this.src) { this.sound.hushVoice(this.src); this.src = null; } if (this.now) { this.now = null; this.hud.talk(null); } }

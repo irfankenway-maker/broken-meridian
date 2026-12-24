@@ -6,6 +6,7 @@ import { clamp, lerp, smooth, wrap, ease } from '../rng.js';
 export const KIND = {
   splinter: { name: 'Splinter', hp: 42, speed: 7.4, r: 0.45, want: [4, 8], power: 1, eye: 0.6 }, shardling: { name: 'Shardling', hp: 48, speed: 5.6, r: 0.35, want: [6, 13], power: 1, eye: 1.05 }, prism: { name: 'Prism', hp: 135, speed: 4.4, r: 0.42, want: [10, 19], power: 2, eye: 1.55 },
   lancer: { name: 'Lancer', hp: 100, speed: 4.8, r: 0.42, want: [22, 36], power: 3, eye: 1.8 }, warden: { name: 'Warden', hp: 230, speed: 2.7, r: 0.55, want: [6, 9], power: 4, eye: 1.7 }, glazier: { name: 'The Glazier', hp: 5200, speed: 3.0, r: 1.5, want: [9, 16], power: 0, eye: 4.7, boss: 1 },
+  toller: { name: 'The Toller', hp: 21000, speed: 0, r: 0, want: [0, 0], power: 0, eye: 36, boss: 1, still: 1, wide: 60, land: 'bell' },
   manifold: { name: 'Manifold', hp: 2300, speed: 3.4, r: 0.42, want: [8, 15], power: 5, eye: 1.55 },
 };
 let ids = 1;
@@ -25,7 +26,7 @@ export class Foe {
     const w = this.w, p = this.choose(real), K = this.K; if (this.form > 0) { this.form -= real * w.flow; this.set(); return; } const drag = this.daze > 0 ? 0.35 : 1; this.daze = Math.max(0, this.daze - real * w.flow); this.slow = w.flow * w.dragAt(this.x, this.y + 1, this.z) * drag; const dt = real * this.slow; this.flash = Math.max(0, this.flash - real * 7); if (dt <= 0) return;
     this.age += dt; this.hurt = Math.max(0, this.hurt - dt * (K.boss ? 3.5 : 8)); this.kick = Math.max(0, this.kick - dt * 6); if (this.act) { this.at += dt / this.len; if (this.at >= 1) { this.act = ''; this.at = 0; } }
     const dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz); this.d = d; this.think -= dt; this.wait -= dt; if ((this.look = (this.look ?? 0) - dt) < 0) { this.look = 0.18 + w.r() * 0.1; this.sees = p.alive && w.land.sees(this.x, this.y + K.eye, this.z, p.x, p.y + p.eye - 0.1, p.z); if (this.sees) this.seen = 0; } this.seen += dt;
-    this.want = [0, 0]; this.turn = Math.atan2(dx, dz); if (this.idle) this.calm(dt, d, dx, dz); else BRAIN[this.brain].call(this, dt, d, dx, dz); this.go(dt);
+    this.want = [0, 0]; this.turn = Math.atan2(dx, dz); if (this.idle) this.calm(dt, d, dx, dz); else BRAIN[this.brain].call(this, dt, d, dx, dz); if (!K.still) this.go(dt);
     this.yaw += clamp(wrap(this.turn - this.yaw), -1, 1) * ease(this.spin ?? 7, dt) * (this.act === 'leap' ? 0 : 1); const ty = p.y + p.eye * 0.75 - (this.y + K.eye); this.pitch += (Math.atan2(ty, Math.max(d, 1)) - this.pitch) * ease(8, dt); this.set();
   }
   go(dt) {
@@ -80,6 +81,20 @@ const BRAIN = {
     if (this.act === 'leap') { if (!this.done && Math.hypot(p.x - this.x, p.z - this.z) < 1.05 && Math.abs(this.y + this.air + 0.5 - (p.y + p.eye * 0.6)) < 1.25) { this.done = 1; this.hit(20, { x: this.vx * 0.5, z: this.vz * 0.5 }); this.vx *= 0.3; this.vz *= 0.3; } this.wait = w.r.range(1.0, 2.1) / w.haste; if (this.token) w.release(this); return; } if (this.act === 'stagger') return;
     if (d < 7.2 && this.wait < 0 && this.sees && w.take(this)) { this.play('coil', 0.48); w.say('coil', { foe: this }); return; } if (d < 7.5 && this.sees) { const a = this.turn + this.side * 1.45 + (d < 4.5 ? this.side * 0.8 : -this.side * 0.25), s = this.K.speed * 0.72 * w.haste; this.want = [Math.sin(a) * s, Math.cos(a) * s]; this.turn = Math.atan2(this.want[0], this.want[1]) * 1; if (w.r() < dt * 0.3) this.side *= -1; this.turn = this.wait < 0.25 ? Math.atan2(dx, dz) : this.turn; return; }
     if (this.think < 0 || !this.goal) { this.think = 0.7 + w.r() * 0.5; this.goal = { x: p.x + w.r.range(-2, 2), y: p.y, z: p.z + w.r.range(-2, 2) }; this.path = null; } this.follow(this.goal, this.K.speed * w.haste, dt); if (Math.hypot(...this.want) > 0.5) this.turn = Math.atan2(this.want[0], this.want[1]);
+  },
+  // The Toller never leaves its place. mode: 'shut' or 'open', told by the job that brought it. hold: it waits, because its bells are ringing.
+  toller(dt, d, dx, dz) {
+    const w = this.w, p = this.p, st = this.stage; this.spin = 1.1; const a = wrap(Math.atan2(dx, dz)); this.turn = clamp(a * 0.4, -0.30, 0.30); this.glance = (this.glance ?? 0) + (clamp(wrap(a - this.yaw), -0.8, 0.8) - (this.glance ?? 0)) * ease(2.5, dt); if (this.up < 1) { this.up = Math.min(1, this.up + dt / 3.6); this.wait = 1.6; return; }
+    if (this.mode === 'end') { this.gape += (1 - this.gape) * ease(5, dt); if ((this.tick -= dt) <= 0) { this.tick = 0.36 - 0.26 * this.at; const L = this.pieces.length, i = w.r.int(0, L - 1), C = this.C; if (this.piece[i] < 5) { for (let k = 0; k < L; k++) if (this.piece[k] < 5) this.piece[k] = Math.max(this.piece[k], Math.min(0.96, this.at + w.r() * 0.3)); w.say('crackle', { x: C[i * 3], y: C[i * 3 + 1], z: C[i * 3 + 2], k: this.at }); } } if (this.at > 0.96 || !this.act) { this.act = ''; const e = this.ember; w.kill(this, { ...this.fatal, x: e[0], y: e[1], z: e[2], dx: 0, dy: 0.2, dz: 0.4, ember: 1 }); this.push[3] = 2.7; } return; }
+    this.gape += ((this.mode === 'open' ? 1 : 0) - this.gape) * ease(this.mode === 'open' ? 5 : 2.6, dt); if (this.mode === 'open') { this.act = ''; return; }
+    if (this.act === 'slam') { if (this.at > 0.56 && !this.done) { this.done = 1; const [x, y, z] = this.to; w.quake(x, y, z); w.shake?.(1); if (Math.hypot(p.x - x, p.z - z) < 5.6 && p.y < y + 3) this.hit(62, { x: (p.x - x) * 2.4, z: 7, y: 5 }); } return; }
+    if (this.act === 'fan') { if (this.at > 0.56 && !this.done) { this.done = 1; const n = 5 + st * 2; for (const s of [1, -1]) { const J = this.b.J.hand, h = through(this.M, s > 0 ? 4 : 6, [J[0] * s, J[1], J[2]]); for (let i = 0; i < n; i++) if ((i + (s > 0 ? 0 : 1)) % 2 === 0) w.bolt(this, h, { speed: 26, dmg: 20, kind: 'spear', r: 0.2, fan: (i - (n - 1) / 2) * 0.075, at: [p.x + p.vx * 0.5, p.y + 1.0, p.z + p.vz * 0.5] }); } } return; }
+    if (this.act === 'rain') { if (this.at > 0.40 && !this.done) { this.done = 1; w.rain(this, 4 + st * 2); } return; }
+    if (this.act === 'toll') { if (this.at > 0.60 && !this.done) { this.done = 1; w.toll(this); } return; }
+    if (this.wait > 0 || (this.hold && !this.cross)) return; const n = (this.turnN = (this.turnN ?? 0) + 1); if (this.cross || (st > 0 && n % 5 === 0)) { this.cross = 0; this.play('toll', 2.7); this.wait = 4.6; w.say('lift', { foe: this }); return; }
+    const kind = this.twice ? 0 : [2, 0, 1][n % 3]; if (kind === 2) { this.play('rain', 2.3); this.wait = 3.6 - st * 0.4; w.say('rear', { foe: this }); return; }
+    if (kind === 0) { const far = 66, hx = this.x, hz = this.z + 2, mx = p.x + p.vx * 0.35 - hx, mz = p.z + p.vz * 0.35 - hz, m = Math.hypot(mx, mz), k = Math.min(1, far / m), x = hx + mx * k, z = hz + mz * k, y = w.land.floor(x, z, p.y + 1.5), len = this.twice ? 1.35 : 2.0 - st * 0.18; this.arm = this.twice ? -this.arm : x > this.x ? 1 : -1; this.twice = !this.twice && st > 0; this.to = [x, y, z]; this.play('slam', len); this.wait = this.twice ? len * 0.80 : len + (1.3 - st * 0.3) / w.haste; w.omens.push({ x, y, z, r: 5.6, t: 0, len: len * 0.56 }); w.say('rear', { foe: this }); }
+    else { this.play('fan', 1.9); this.wait = 3.1 - st * 0.35; w.say('charge', { foe: this, secs: 1.05, big: 1 }); }
   },
   // Manifold and its parts. It strikes the ground when you are near, throws a fan of splinters when you are not, and never hides.
   manifold(dt, d, dx, dz) {
