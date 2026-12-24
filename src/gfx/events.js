@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U, SKY, FOG } from './light.js';
 import { dice, clamp, smooth, lerp } from '../rng.js';
 const GLOW = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
-export const HUES = { rift: [2.6, 0.45, 1.5], beacon: [0.45, 1.9, 1.75], skull: [3.0, 0.75, 0.25], chestbox: [2.6, 1.6, 0.45], star: [0.5, 1.9, 1.8], held: [2.0, 1.75, 1.2] };
+export const HUES = { rift: [2.6, 0.45, 1.5], beacon: [0.45, 1.9, 1.75], skull: [3.0, 0.75, 0.25], chestbox: [2.6, 1.6, 0.45], star: [1.55, 1.5, 1.35], held: [2.0, 1.75, 1.2] };
 const COLOUR = { seed: [2.8, 0.5, 1.6], lock: [2.7, 1.5, 0.4], seal: [0.5, 1.9, 2.2] };
 const GLASS = SKY + FOG + `uniform samplerCube uEnv; uniform vec3 uC; uniform float uFlash; varying vec3 vP, vN; varying float vK; void main() { vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float F = .05 + .95 * pow(1. - max(dot(N, V), 0.), 4.), e = pow(1. - abs(dot(N, V)), 2.); vec3 c = (uC * .16 + .05) * textureLod(uEnv, refract(-V, N, .7), 2.).rgb + textureLod(uEnv, reflect(-V, N), 1.).rgb * (F + .10) + uC * (.10 + .34 * vK + .30 * e) + uSunC * pow(max(dot(N, normalize(uSun + V)), 0.), 140.) * .9 + vec3(1.6, 1.5, 1.4) * uFlash * (.35 + e); gl_FragColor = vec4(haze(c, vP, cameraPosition), .90 + F * .1); }`;
 const LIT = SKY + FOG + 'uniform vec3 uC; uniform float uFlash; varying vec3 vP, vN; void main() { vec3 V = normalize(cameraPosition - vP); float f = max(dot(normalize(vN), V), 0.), q = fbm(vN * 2.6 + vec3(0., -uTime * .9, uTime * .3)); vec3 c = uC * (.5 + 1.5 * f * f) * (.5 + q) + vec3(1., .95, .9) * pow(f, 5.) * 1.3 + uFlash; gl_FragColor = vec4(haze(c, vP, cameraPosition), 1.); }';
