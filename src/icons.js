@@ -1,0 +1,15 @@
+// Small line drawings for buttons and powers. All on a 24 by 24 grid.
+const P = {
+  dash: '<path d="M3 7l5 5-5 5M9 7l5 5-5 5"/><path d="M18 3v4M18 10v4M18 17v4" stroke-dasharray="none"/>',
+  field: '<path d="M3 18a9 9 0 0 1 18 0"/><path d="M1.5 18h21M12 18v-5M12 9V7M6.5 12.5l1.2 1M17.5 12.5l-1.2 1"/>',
+  rewind: '<path d="M4.6 9A8.4 8.4 0 1 1 4 14.5"/><path d="M4 4.2V9.4h5.2M12 8v4.6l-3 1.8"/>',
+  ult: '<circle cx="12" cy="12" r="9"/><path d="M9.6 8.4v7.2M14.4 8.4v7.2M12 1.2v2M12 20.8v2M1.2 12h2M20.8 12h2"/>',
+  jump: '<path d="M12 19V6M6.5 11L12 5.4 17.5 11M6 21.5h12"/>', crouch: '<path d="M12 4v12M6.5 11l5.500 5.600L17.500 11M6 20.500h12"/>', reload: '<path d="M19.500 9.500A8 8 0 1 0 20 13.500"/><path d="M20 4.500v5.200h-5.200"/>',
+  swap: '<path d="M4 8.500h14M14 4.500l4 4-4 4M20 15.500H6M10 11.500l-4 4 4 4"/>', aim: '<circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/>',
+  fire: '<path d="M9 21V9.500C9 6 12 3 12 3s3 3 3 6.500V21zM9 17h6"/>', pause: '<path d="M8.500 5.500v13M15.500 5.500v13"/>', gear: '<path d="M7 3h10l-.6 3.200L13 12l3.400 5.800L17 21H7l.6-3.200L11 12 7.600 6.200z"/>',
+  helm: '<path d="M5 13a7 7.500 0 0 1 14 0v4l-3 3h-2.500L12 17l-1.500 3H8l-3-3z"/><path d="M7.500 12.500h9l-1 2.500h-7z"/>', arms: '<path d="M8 3h8l1 8-1.500 3v5l-2 2h-3l-2-2v-5L7 11z"/><path d="M7.500 9h9M8.500 14h7"/>',
+  chest: '<path d="M8 3L4 6l1 6 1 1v8h12v-8l1-1 1-6-4-3-4 3z"/><path d="M12 6v15M8 12h2.500M13.500 12H16"/>', legs: '<path d="M8 3h8l1 6-1 12h-3l-1-9-1 9H8L7 9z"/><path d="M8 13.500h2.500M13.500 13.500H16"/>',
+  glass: '<path d="M12 2.500l5 7-5 12-5-12z"/><path d="M7 9.500h10M12 2.500v19"/>', back: '<path d="M15 5l-7 7 7 7"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', up: '<path d="M12 5l6 9H6z" fill="currentColor"/>', down: '<path d="M12 19l6-9H6z" fill="currentColor"/>', same: '<path d="M6 12h12"/>',
+  star: '<path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/>', chestbox: '<path d="M3.500 10h17v9h-17zM5 10l1.500-5h11L19 10M12 10v3.500"/>', skull: '<path d="M12 3l6 6-2 6-4 6-4-6-2-6z"/><circle cx="12" cy="10.500" r="1.800"/>',
+};
+export const icon = (k, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${P[k] ?? ''}</svg>`;

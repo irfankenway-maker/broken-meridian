@@ -54,7 +54,7 @@ void main() {
 export class FP {
   constructor(hands, env) {
     this.h = hands; this.cam = new THREE.PerspectiveCamera(52, 1, 0.01, 10);
-    hands.scene.environment = env; hands.sun.position.copy(SUN); hands.sun.color.setRGB(1, 0.74, 0.47); hands.sun.intensity = 3.5;
+    hands.scene.environment = env; hands.sun.position.copy(SUN); hands.sun.color.setRGB(1, 0.74, 0.47); hands.sun.intensity = 2.5;
     this.models = new Map(); this.shown = null;
     this.back = new Spring(420, 26); this.up = new Spring(300, 20); this.roll = new Spring(260, 17); this.side = new Spring(260, 20);
     this.lagX = new Spring(120, 15); this.lagY = new Spring(120, 15); this.dip = new Spring(150, 15); this.lean = new Spring(90, 13);
