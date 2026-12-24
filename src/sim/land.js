@@ -13,7 +13,7 @@ export function edge(x, z) { let s = 1e9; const add = (d) => { const k = 5, h = 
 function shape(x, z) {
   const c = near(x, z), s = edge(x, z), y = c.y + (fbm2(x * 0.055 + 40, z * 0.055) - 0.47) * 2.2 * smooth(0.5, -9, s) * 0.8 + (n2(x * 0.4, z * 0.4) - 0.5) * 0.12; if (s <= 0) return y;
   let fall = smooth(-0.35, 0.35, (x - c.px) / Math.max(c.d, 1)); fall = Math.max(fall, smooth(-262, -280, z)); fall *= 1 - smooth(4, 16, z);
-  const ridge = Math.abs(fbm2(x * 0.045, z * 0.045 + 5, 5) - 0.47) * 2, up = Math.pow(s, 0.92) * (1.15 + ridge * 1.5) * smooth(0, 3, s) + (fbm2(x * 0.21, z * 0.21, 3) - 0.4) * Math.min(s, 6) * 0.9, down = -Math.pow(s, 1.55) * (1.0 + ridge * 1.6) - (fbm2(x * 0.16, z * 0.16 + 9, 4) - 0.35) * Math.min(s * 1.6, 26);
+  const ridge = Math.abs(fbm2(x * 0.045, z * 0.045 + 5, 5) - 0.47) * 2, up = Math.pow(s, 0.92) * (1.9 + ridge * 1.6) * smooth(0, 2.2, s) + (fbm2(x * 0.21, z * 0.21, 3) - 0.4) * Math.min(s, 6) * 0.9, down = -Math.pow(s, 1.55) * (1.0 + ridge * 1.6) - (fbm2(x * 0.16, z * 0.16 + 9, 4) - 0.35) * Math.min(s * 1.6, 26);
   return y + lerp(Math.min(up, 46 + ridge * 20), Math.max(down, -190), fall);
 }
 // Every kind of thing that stands on the land and the boxes you bump into: [x, y, z of the middle, half sizes].
@@ -24,10 +24,13 @@ export const PARTS = {
 export class Land {
   constructor() {
     this.H = new Float32Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) this.H[j * NX + i] = shape(X0 + i, Z0 + j);
+    this.E = new Float32Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) this.E[j * NX + i] = edge(X0 + i, Z0 + j);
     this.boxes = []; this.ramps = []; this.things = []; this.far = []; this.layout(); this.grid();
   }
   // Height of the bare ground.
   soil(x, z) { const a = clamp(x - X0, 0, NX - 1.001), b = clamp(z - Z0, 0, NZ - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, H = this.H, k = j * NX + i; return f + g < 1 ? H[k] + (H[k + 1] - H[k]) * f + (H[k + NX] - H[k]) * g : H[k + NX + 1] + (H[k + NX] - H[k + NX + 1]) * (1 - f) + (H[k + 1] - H[k + NX + 1]) * (1 - g); }
+  // How far outside the walkable land a point is; negative inside.
+  edge(x, z) { const a = clamp(x - X0, 0, NX - 1.001), b = clamp(z - Z0, 0, NZ - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, E = this.E, k = j * NX + i; return (E[k] * (1 - f) + E[k + 1] * f) * (1 - g) + (E[k + NX] * (1 - f) + E[k + NX + 1] * f) * g; }
   slope(x, z) { return Math.hypot(this.soil(x + 0.7, z) - this.soil(x - 0.7, z), this.soil(x, z + 0.7) - this.soil(x, z - 0.7)) / 1.4; }
   put(part, x, z, yaw = 0, o = {}) {
     const s = o.s ?? 1, y = (o.at ?? this.soil(x, z)) + (o.y ?? 0), T = { part, x, y, z, yaw, s, tilt: o.tilt ?? 0, roll: o.roll ?? 0, id: this.things.length }; this.things.push(T); const c = Math.cos(yaw), n = Math.sin(yaw);
@@ -82,7 +85,7 @@ export class Land {
   // Where hunters can walk: one height for every square metre, and how to get from one to the next.
   grid() {
     this.cells = Array.from({ length: 24 * 48 }, () => []); for (const b of this.boxes) { const R = b.r + 1.5; for (let j = Math.max(0, (b.z - R - Z0) >> 3); j <= Math.min(47, (b.z + R - Z0) >> 3); j++) for (let i = Math.max(0, (b.x - R - X0) >> 3); i <= Math.min(23, (b.x + R - X0) >> 3); i++) this.cells[j * 24 + i].push(b); }
-    this.W = new Float32Array(NX * NZ); this.ok = new Uint8Array(NX * NZ); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const x = X0 + i, z = Z0 + j, k = j * NX + i, s = this.H[k]; if (Math.abs(this.H[k + 1] - this.H[k - 1]) > 2.1 || Math.abs(this.H[k + NX] - this.H[k - NX]) > 2.1 || edge(x, z) > 0.5) continue; const y = this.floor(x, z, s + 3.4); this.W[k] = y; const p = { x, y, z }; let free = true; for (const b of this.near(x, z)) { if (b.y + b.hy <= y + 0.5 || b.y - b.hy >= y + 1.9) continue; const dx = x - b.x, dz = z - b.z, u = Math.abs(dx * b.c - dz * b.s) - b.hx, v = Math.abs(dx * b.s + dz * b.c) - b.hz; if (Math.max(u, v) < 0.42) { free = false; break; } } if (free && y > s + 0.6 && !this.top(x, z, y)) free = false; this.ok[k] = free ? 1 : 0; }
+    this.W = new Float32Array(NX * NZ); this.ok = new Uint8Array(NX * NZ); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const x = X0 + i, z = Z0 + j, k = j * NX + i, s = this.H[k]; if (Math.abs(this.H[k + 1] - this.H[k - 1]) > 2.1 || Math.abs(this.H[k + NX] - this.H[k - NX]) > 2.1 || this.E[k] > 0.5) continue; const y = this.floor(x, z, s + 3.4); this.W[k] = y; const p = { x, y, z }; let free = true; for (const b of this.near(x, z)) { if (b.y + b.hy <= y + 0.5 || b.y - b.hy >= y + 1.9) continue; const dx = x - b.x, dz = z - b.z, u = Math.abs(dx * b.c - dz * b.s) - b.hx, v = Math.abs(dx * b.s + dz * b.c) - b.hz; if (Math.max(u, v) < 0.42) { free = false; break; } } if (free && y > s + 0.6 && !this.top(x, z, y)) free = false; this.ok[k] = free ? 1 : 0; }
   }
   top(x, z, y) { for (const b of this.near(x, z)) if (b.part === 'plate' && Math.abs(b.y + b.hy - y) < 0.06) return true; for (const q of this.ramps) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.c - dz * q.s) <= q.w && Math.abs(dx * q.s + dz * q.c) <= q.l + 0.2) return true; } return false; }
   cell(x, z) { return clamp(Math.round(z - Z0), 0, NZ - 1) * NX + clamp(Math.round(x - X0), 0, NX - 1); }
