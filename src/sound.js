@@ -4,8 +4,8 @@ import { named } from './files.js';
 const S = save.set, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), LAP = 38.4;
 // name: how loud, how far it carries (m), the shortest gap between two (s), how much echo.
 const MIX = {
-  tern: [0.62, 0, 0, 0.30], magpie: [0.50, 0, 0, 0.26], bittern: [0.86, 0, 0, 0.42], grebe: [0.95, 0, 0, 0.42], heron: [0.95, 0, 0, 0.55], echo: [0.64, 0, 0, 0.32], ghost: [0.50, 0, 0.03, 0.4],
-  crack: [0.50, 26, 0.045, 0.12], ember: [0.80, 60, 0.05, 0.10], shatter: [0.92, 40, 0.05, 0.34], bigshatter: [1, 60, 0.1, 0.42], bossbreak: [1, 200, 1, 0.5], chip: [0.26, 12, 0.09, 0.1], pane: [0.9, 50, 0.1, 0.3], smash: [0.42, 14, 0.05, 0.2],
+  tern: [0.80, 0, 0, 0.34], magpie: [0.70, 0, 0, 0.28], bittern: [1.05, 0, 0, 0.50], grebe: [1.15, 0, 0, 0.50], heron: [1.15, 0, 0, 0.65], echo: [0.84, 0, 0, 0.36], ghost: [0.50, 0, 0.03, 0.4],
+  crack: [0.62, 30, 0.045, 0.12], ember: [0.95, 60, 0.05, 0.10], shatter: [1.1, 46, 0.05, 0.36], bigshatter: [1, 60, 0.1, 0.42], bossbreak: [1, 200, 1, 0.5], chip: [0.26, 12, 0.09, 0.1], pane: [0.9, 50, 0.1, 0.3], smash: [0.42, 14, 0.05, 0.2],
   stone: [0.42, 13, 0.05, 0.2], soil: [0.40, 12, 0.05, 0.05], whiz: [0.5, 0, 0.12, 0], bolt: [0.52, 22, 0.05, 0.25], charge: [0.34, 14, 0.12, 0.1], bigcharge: [0.55, 34, 0.2, 0.2], leap: [0.42, 14, 0.12, 0.15], form: [0.42, 18, 0.12, 0.25], bash: [0.7, 14, 0.1, 0.15], rear: [0.62, 24, 0.2, 0.3], slam: [1, 45, 0.2, 0.4], roar: [0.85, 90, 0.6, 0.6], hum: [0.5, 30, 0.8, 0.3], skate: [0.26, 12, 0.3, 0.1], mend: [0.6, 24, 0.3, 0.3],
   step: [0.15, 0, 0.1, 0.05], jump: [0.2, 0, 0.1, 0], jump2: [0.36, 0, 0.1, 0.15], land: [0.42, 0, 0.1, 0.08], slide: [0.32, 0, 0.2, 0.05], dash: [0.72, 0, 0.1, 0.25], ready: [0.22, 0, 0.3, 0], lob: [0.42, 0, 0.1, 0.1], field: [0.85, 50, 0.1, 0.4], rewind: [0.85, 0, 0.3, 0.3], stop: [1, 0, 0.3, 0.4], resume: [1, 0, 0.3, 0.45],
   hurt: [0.55, 0, 0.09, 0], shieldbreak: [0.72, 0, 0.3, 0.1], refill: [0.34, 0, 0.8, 0], heart: [0.55, 0, 0.3, 0], brink: [0.95, 0, 0.5, 0.1], dead: [0.9, 0, 0.5, 0.3], back: [0.6, 0, 0.5, 0.2],
@@ -26,7 +26,7 @@ export class Sound {
   }
   wake() {
     if (this.ctx) { if (this.ctx.state !== 'running' && !this.held) this.ctx.resume().catch(() => {}); return; } const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return; const c = (this.ctx = new C({ latencyHint: 'interactive' })), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }, low = (to) => { const n = c.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = 20000; n.Q.value = 0.4; n.connect(to); return n; };
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 9; lim.attack.value = 0.002; lim.release.value = 0.18; lim.connect(c.destination); this.main = g(0, lim); this.worldCut = low(this.main); this.world = g(1, this.worldCut); this.near = g(1, this.main); this.uiBus = g(1, this.main); this.musCut = low(this.main); this.duckG = g(1, this.musCut); this.mus = g(0, this.duckG);
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -7; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = 0.003; lim.release.value = 0.12; lim.connect(c.destination); this.main = g(0, lim); this.worldShot = g(1, this.main); this.worldCut = low(this.worldShot); this.world = g(1, this.worldCut); this.near = g(1, this.main); this.uiBus = g(1, this.main); this.shotG = g(1, this.main); this.musCut = low(this.shotG); this.duckG = g(1, this.musCut); this.mus = g(0, this.duckG);
     // The echo of the cliffs: three slaps, then a long soft tail.
     const v = c.createConvolver(), n = Math.floor(c.sampleRate * 1.9), b = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let q = 0; for (let i = 0; i < n; i++) { const t = i / c.sampleRate; q += (Math.random() * 2 - 1 - q) * (0.10 + 0.32 * Math.exp(-t * 3)); d[i] = q * Math.exp(-t * 3.6) * 0.11 * Math.min(1, t / 0.03); } for (const [t, a] of [[0.071 + ch * 0.009, 0.5], [0.133 - ch * 0.012, 0.34], [0.236 + ch * 0.017, 0.22]]) { const at = Math.floor(t * c.sampleRate); for (let i = 0; i < 260; i++) d[at + i] += (Math.random() * 2 - 1) * a * 0.09 * (1 - i / 260); } } v.normalize = false; v.buffer = b; v.connect(this.worldCut); this.echo = g(0.9, v);
     this.levels(); this.unpack();
@@ -43,6 +43,8 @@ export class Sound {
   hush(on) { this.held = on; if (this.ctx) (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}); }
   scene(k) { this.mode = k; if (k !== 'play') { this.drop(); this.heat = 0; } }
   drop() { for (const s of this.knocks) try { s.stop(); } catch { /* it has already ended */ } this.knocks = []; }
+  // Every shot pushes the music and the rest of the world down for a moment, so that it has the ears to itself.
+  room(big) { const n = this.ctx.currentTime, to = (g, k) => { g.cancelScheduledValues(n); g.setTargetAtTime(k, n, 0.004); g.setTargetAtTime(1, n + (big ? 0.11 : 0.05), big ? 0.16 : 0.09); }; to(this.shotG.gain, big ? 0.4 : 0.66); to(this.worldShot.gain, big ? 0.62 : 0.88); }
   duck(k, t) { if (!this.ctx) return; const n = this.ctx.currentTime, g = this.duckG.gain; g.cancelScheduledValues(n); g.setTargetAtTime(1 - k, n, 0.03); g.setTargetAtTime(1, n + t, 0.7); }
   // o: at [x, y, z], g loudness, rate, wait seconds, cut Hz, pick which one of several
   play(k, o = {}) {
@@ -57,7 +59,7 @@ export class Sound {
     if (!this.ctx) return; const p = w.p, still = p.stop > 0; this.at = { x: p.x, y: p.y + p.eye, z: p.z, yaw: p.yaw }; const f3 = (f, h = f.mid) => [f.x, h ?? f.y + 1, f.z], xyz = (s) => [s.x, s.y, s.z];
     for (const s of said) {
       const f = s.foe; switch (s.t) {
-        case 'shot': { const b = s.gun.base; this.drop(); this.play(b, still ? { cut: 1500, g: 0.8, rate: 0.9 } : { rate: 1 }); if (b === 'grebe') { this.knock('pump', 0.24); this.knock('pump2', 0.42); } else if (b === 'heron') this.knock('bolt2', 0.27, 0.7); break; }
+        case 'shot': { const b = s.gun.base; this.drop(); this.play(b, still ? { cut: 1500, g: 0.8, rate: 0.9 } : { rate: 1 }); if (!still) this.room(b === 'grebe' || b === 'heron' || b === 'bittern'); if (b === 'grebe') { this.knock('pump', 0.24); this.knock('pump2', 0.42); } else if (b === 'heron') this.knock('bolt2', 0.27, 0.7); break; }
         case 'debt': this.play('ghost'); break; case 'reload': this.drop(); for (const [k, t] of LOAD[HOW[p.guns[p.cur].base] ?? 'mag']) this.knock(k, t * s.len); break; case 'swap': this.drop(); this.play('swap'); break;
         case 'hit': if (s.ember) this.play('ember', { at: xyz(s), rate: f?.K?.boss ? 0.86 : 1 }); else this.play('crack', { at: xyz(s), rate: f?.K?.boss ? 0.8 : 1 }); break;
         case 'mark': this.play(s.soil ? 'soil' : 'stone', { at: xyz(s) }); break; case 'chip': this.play('chip', { at: xyz(s), g: 0.5 + Math.min(1, s.size ?? 0.5) }); break; case 'pane': this.play('pane', { at: f3(f) }); break; case 'bare': this.play('pane', { at: f3(f), rate: 0.8 }); this.play('roar', { at: f3(f), g: 0.6, rate: 1.15 }); break;

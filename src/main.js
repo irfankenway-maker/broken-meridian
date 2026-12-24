@@ -18,7 +18,7 @@ import * as gear from './gear.js';
 import { Foe } from './sim/foes.js';
 
 const canvas = document.getElementById('c'), root = document.getElementById('app'), html = document.documentElement, S = save.set, coarse = matchMedia('(pointer: coarse)').matches;
-const pace = new Pace(), LEVELS = ['low', 'medium', 'high'], level = () => (S.quality === 'auto' ? save.auto ?? (coarse ? 'medium' : 'high') : S.quality);
+const pace = new Pace(), LEVELS = ['low', 'medium', 'high'], level = () => (S.quality === 'auto' ? save.auto ?? (coarse || window.deck ? 'medium' : 'high') : S.quality);
 const game = new Game(canvas, level()), sound = new Sound();
 let mode = 'load', last = 0, slow = { t: 0, n: 0 }, wake = null, bench = null, won = 0, shelf = null, dirty = true, idle = 0;
 
@@ -31,16 +31,19 @@ const input = (app.input = new Input(canvas, { pause, gear: openGear, wear: quic
 const hud = new Hud(hudE, game, (it) => shelf.thumb(it)); hudE.insertBefore(touchE, hudE.querySelector('.cards')); hud.thumbs(touchE); hud.onwear = (it) => wearNow(it); const ui = new Ui(root, app); input.touch(touchE, touchE.querySelector('#stick'));
 const fps = document.createElement('div'); fps.className = 'fps'; root.append(fps); let fpsT = 0, fpsN = 0;
 
-function device() { html.classList.toggle('dev-touch', input.dev === 'touch'); html.classList.toggle('lefty', !!S.lefty); hud.names(input.dev); layout(); if (ui.now && ui.now !== 'load') ui.draw(); }
+function device() { html.classList.toggle('dev-touch', input.dev === 'touch'); html.classList.toggle('deck', !!window.deck); html.classList.toggle('dev-pad', input.dev === 'pad'); html.classList.toggle('lefty', !!S.lefty); hud.names(input.dev); layout(); if (ui.now && ui.now !== 'load') ui.draw(); }
 function layout() { place.all(touchE, S); }
 function size() { if (!game.view.post) return; game.view.size(innerWidth, innerHeight, devicePixelRatio || 1); layout(); dirty = true; if (ui.now === 'gear') ui.place(); }
+if (window.deck) { let t = 0; addEventListener('mousemove', () => { html.classList.add('mouse'); clearTimeout(t); t = setTimeout(() => html.classList.remove('mouse'), 2500); }); } // the pointer shows only while it moves
 addEventListener('device', device); addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
-addEventListener('error', (e) => { if (mode === 'load') ui.loading(1, `Something went wrong: ${e.message}. Reload the page to try again.`); });
+const AGAIN = window.deck ? 'Close the game and open it again.' : 'Reload the page to try again.';
+addEventListener('error', (e) => { if (mode === 'load') ui.loading(1, `Something went wrong: ${e.message}. ${AGAIN}`); });
 
 // --- What the menus do ---
 function awake(on) { if (on && !wake && navigator.wakeLock) navigator.wakeLock.request('screen').then((w) => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {}); else if (!on) wake?.release?.(); }
 function full() { if (input.dev !== 'touch' || document.fullscreenElement || !html.requestFullscreen) return; html.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); }
-function take() { mode = 'play'; input.live = true; hudE.classList.add('on'); if (input.dev === 'keys') input.lock(); mute(); awake(true); sound.scene('play'); slow = { t: 0, n: 0 }; }
+// On the Deck the mouse is caught too, so the trackpad and gyro can aim beside the sticks.
+function take() { mode = 'play'; input.live = true; hudE.classList.add('on'); if (input.dev === 'keys' || window.deck) input.lock(); mute(); awake(true); sound.scene('play'); slow = { t: 0, n: 0 }; }
 function play() {
   const P = prof(), T = gear.twistOf(P, P.danger), rule = save.mode === 'free' ? 'easy' : S.rule; const w = game.fresh({ danger: P.danger, rule, seed: P.seed, first: P.first, worn: P.worn, twist: T }); P.runs++; P.seed = (P.seed * 16807 + 11) % 2147483647; store(); won = 0; w.finds = [];
   ui.close(); input.start(0); game.view.fade = 0; hud.start(w); hud.names(input.dev); full(); take(); hud.say(`Danger ${P.danger}`, T ? `${TWISTS[T][0]}. ${TWISTS[T][1]}` : 'Follow the path to the Steps'); news();
@@ -68,7 +71,7 @@ game.hear((said, w) => {
   for (const s of said) {
     if (s.t === 'got') { w.finds.push(s.item); const gone = gear.keep(P, s.item); if (gear.versus(s.item, P.worn) > 0) hud.tip('wear', input.dev === 'touch' ? 'That is better than what you wear. Tap the card to put it on.' : 'That is better than what you wear. {wear} puts it on right away.', 8); if (gone) hud.notice('Bag full: the poorest find became glass'); store(); }
     else if (s.t === 'won') { const D = w.danger, t = w.score.time, best = !P.best[D] || t < P.best[D]; if (best) P.best[D] = t; P.wins++; P.top = Math.max(P.top, D + 1); P.kills += w.score.kills; ui.result = { w, best, finds: w.finds }; won = 0.001; store(true); }
-    else if (s.t === 'shot') rumble(...({ grebe: [0.7, 0.5, 90], heron: [0.6, 0.5, 90], bittern: [0.5, 0.4, 70] }[s.gun.base] ?? [0.05, 0.22, 40])); else if (s.t === 'hurt') rumble(0.55, 0.4, 110); else if (s.t === 'shatter') rumble(0.3, 0.6, s.boss ? 500 : 80); else if (s.t === 'slam') rumble(0.8, 0.4, 200); else if (s.t === 'stop' || s.t === 'resume') rumble(0.6, 0.6, 180); else if (s.t === 'got' && s.item.r > 2) rumble(0.4, 0.8, 300);
+    else if (s.t === 'shot') rumble(...({ grebe: [1, 0.8, 130], heron: [1, 0.7, 130], bittern: [0.9, 0.6, 100], magpie: [0.16, 0.34, 34] }[s.gun.base] ?? [0.26, 0.42, 48])); else if (s.t === 'hurt') rumble(0.55, 0.4, 110); else if (s.t === 'shatter') rumble(s.clean ? 0.7 : 0.45, 0.8, s.boss ? 500 : 95); else if (s.t === 'slam') rumble(0.8, 0.4, 200); else if (s.t === 'stop' || s.t === 'resume') rumble(0.6, 0.6, 180); else if (s.t === 'got' && s.item.r > 2) rumble(0.4, 0.8, 300);
   }
 });
 
@@ -85,7 +88,7 @@ function frame(t) {
 function step(dt, ms = dt * 1000) {
   const w = game.w; if (S.fps && ms < 1000) { fpsT += ms; if (++fpsN >= 30) { fps.textContent = Math.round(1000 * fpsN / fpsT); fpsT = fpsN = 0; } } else if (!S.fps && fps.textContent) fps.textContent = '';
   if (mode === 'play') {
-    const I = input.read(dt, w); if (mode !== 'play') return; game.step(dt, I); hud.update(dt, w, input); if (ms < 200) watch(ms); game.show(dt, [input.dx, input.dy]); sound.update(dt, w);
+    const I = input.read(dt, w); if (mode !== 'play') return; game.step(w.p.stop > 0 ? dt : game.view.pass(dt), I); hud.update(dt, w, input); if (ms < 200) watch(ms); game.show(dt, [input.dx, input.dy]); sound.update(dt, w);
     if (won) { const c = w.chests.find((q) => q.kind === 'crown'); if (c?.open) { won += dt; if (won > 3.4) w.call(); if (won > 4.6 && !w.drops.length && !c.give?.length) { stop(); ui.go('end'); } } }
   } else if (mode === 'bench') {
     const b = bench, i = b.bot.input(dt); game.step(dt, i); hud.update(dt, w, input); game.show(dt, [i.yaw - b.last[0], i.pitch - b.last[1]]); b.last = [i.yaw, i.pitch]; w.p.hp = w.p.maxHp; if (ms < 1000) b.n.push(ms); b.t += dt; if (b.t > 15) tested();
@@ -104,5 +107,5 @@ function news() { if (upd.ready) hud.notice(`Version ${upd.v} is ready in the me
   await game.load('/data/', (k, text) => ui.loading(k, text)); ui.loading(0.85, 'Your gear'); shelf = await Shelf.load('/data/', V); await sound.load((k) => ui.loading(0.85 + k * 0.13, 'The sounds')); size(); ui.loading(1); home();
   // For tests and pictures: the page can be driven from outside, one step at a time.
   window.bm = { game, ui, hud, input, save, sound, app, clock, step, set hold(v) { S.limit = v ? 0.001 : 60; }, get mode() { return mode; } }; window.ready = 1;
-})().catch((e) => { console.error(e); ui.loading(1, `Something went wrong: ${e.message}. Reload the page to try again.`); });
+})().catch((e) => { console.error(e); ui.loading(1, `Something went wrong: ${e.message}. ${AGAIN}`); });
 if ('serviceWorker' in navigator && import.meta.env.PROD && !window.deck) navigator.serviceWorker.register('/sw.js').catch(() => {});

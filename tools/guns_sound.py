@@ -30,18 +30,31 @@ def balance(x, want=(.14, .31, .31, .17, .07)):
         for hz, k in zip(EDGE, g): part = flt(rest, hz, 'low', 2); y = y + part * k; rest = rest - part
         x = y + rest * g[-1]; x = x / abs(x).max()
     return x
-def bang(near, behind, d, weight, ratio=2.7, tone=.8, rate=1): y = np.zeros((int(d * SR), 2)); put(y, squeeze(cut(*behind, d, rate=rate), ratio)); put(y, squeeze(cut(*near, d, rate=rate), ratio), 0, tone); put(y, low(.3, *weight[:3]), .0004, weight[3]); return balance(y)
+# The blow you feel in your chest: a drum that falls from a to b Hz, driven hard, so that a phone's small speaker still plays its overtones.
+def blow(d, a, b, r, drive=2.5): t = T(d); x = np.sin(2 * np.pi * np.cumsum(b + (a - b) * np.exp(-t / .016)) / SR) * np.minimum(1, t / .0008) * np.exp(-t / r); return st(flt(np.tanh(x * drive) / np.tanh(drive), 1500))
+# Adds x so that it holds `share` as much energy as y already has in its first tenth of a second.
+def under(y, x, at, share): n = int(.12 * SR); return put(y, x, at, np.sqrt(share * (y[:n] ** 2).sum() / (x[:n] ** 2).sum()))
+# The air that rolls away after a big shot.
+def roll(d, r, hz=(70, 420)): t = T(d); x = np.stack([flt(noise(d), hz, 'band') for _ in (0, 1)], 1); return x / abs(x).max() * (np.minimum(1, t / .02) * np.exp(-t / r))[:, None]
+# weight: the low note under it. chest: (share, from Hz, to Hz, how long). air: (share, how long). want: how much low, body, middle, edge and air the first tenth of a second has.
+def bang(near, behind, d, weight, ratio=2.7, tone=.8, rate=1, chest=None, air=None, want=(.15, .32, .30, .16, .07)):
+    y = np.zeros((int(d * SR), 2)); put(y, squeeze(cut(*behind, d, rate=rate), ratio)); put(y, squeeze(cut(*near, d, rate=rate), ratio), 0, tone); put(y, low(.3, *weight[:3]), .0004, weight[3]); y = balance(y, want)
+    if chest: under(y, blow(min(d, .4), *chest[1:]), 0, chest[0])
+    if air: under(y, roll(d, air[1]), .012, air[0])
+    return y
 # The power inside the guns: a short falling voltage under the bang and a warm breath after it.
 def power(d, a, b, r, dirt=.5, wide=.12): t = T(d); s = sweep(d, a, b, 9) + dirt * np.sign(sweep(d, a * .5, b * .5, 9)) * .4; y = flt(s, 2600) * np.minimum(1, t / .002) * np.exp(-t / r); return np.stack([y, np.roll(y, int(.0004 * SR))], 1)
-def gun(name, y, p, g, a, b, soft=2.2, peak=.95): z = y.copy(); put(z, p, .001, g); save(name, fade(z, a, b), peak, 104, soft)
+# The first hundredths of a second stand well above the rest: that is what makes a shot hit instead of hiss. What rolls on after it is dull, so that nothing rings.
+def gun(name, y, p, g, a, b, soft=2.2, peak=.98, hit=.75): z = y.copy(); under(z, p, .001, g); z = z / abs(z).max(); z = np.tanh(z * soft) / np.tanh(soft); t = T(len(z) / SR)[:len(z)]; z = z * (1 + hit * np.exp(-np.maximum(0, t - .012) / .022))[:, None]; w = np.clip((t - .05) / .08, 0, 1)[:, None]; z = z * (1 - w) + flt(z, 1700) * w; save(name, fade(z, a, b), peak, 112)
+BIG = (.20, .33, .28, .13, .06)
 for i in range(3):
     j = i % 2
-    gun('tern', bang(((('D_31', 'D_32')[j]), i), (('D_27', 'D_29')[j], i), .5, (56, 90, .03, .54)), power(.3, 1500, 170, .035), .34, .07, .24)
-    gun('magpie', bang(((('X_39', 'X_41')[j]), i), (('X_38', 'X_40')[j], i), .4, (76, 80, .017, .42), rate=1.12), power(.2, 2100, 320, .022, .3), .30, .045, .16)
-    gun('bittern', bang(((('A_41', 'A_42')[j]), i), (('A_35', 'A_36')[j], i), .8, (50, 100, .045, .72), rate=.86), power(.5, 900, 80, .085, .8), .50, .14, .52, 2.8)
-    gun('grebe', bang(((('O_19', 'O_21')[j]), i), (('O_18', 'O_20')[j], i), .85, (44, 95, .05, .76), rate=.94), power(.5, 620, 60, .10, 1), .42, .14, .55, 3)
-    gun('heron', bang(((('W_27', 'W_29')[j]), i), (('W_26', 'W_28')[j], i), 1.1, (42, 110, .055, .74), tone=.95), power(.9, 2300, 90, .13, .4), .48, .2, .8, 2.6)
-    e = bang(((('C_25', 'C_28')[j]), i), (('C_39', 'U_15')[j], i), .55, (52, 95, .033, .6)); t = T(.4); ring = np.sin(2 * np.pi * 311 * t) + .6 * np.sin(2 * np.pi * 466 * t) + .3 * np.sin(2 * np.pi * 622 * t); gun('echo', e, st(ring * np.exp(-t / .07)) * .5 + power(.4, 1200, 150, .04), .42, .08, .32)
+    gun('tern', bang(((('D_31', 'D_32')[j]), i), (('D_27', 'D_29')[j], i), .5, (56, 90, .03, .54), chest=(.40, 300, 92, .042), air=(.10, .08)), power(.3, 1500, 170, .035), .16, .09, .30, 6)
+    gun('magpie', bang(((('X_39', 'X_41')[j]), i), (('X_38', 'X_40')[j], i), .4, (76, 80, .017, .42), rate=1.06, chest=(.36, 320, 100, .030), air=(.06, .05)), power(.2, 1900, 280, .022, .3), .14, .055, .19, 5)
+    gun('bittern', bang(((('A_41', 'A_42')[j]), i), (('A_35', 'A_36')[j], i), 1.0, (50, 100, .045, .72), rate=.84, chest=(.60, 320, 58, .10, 3.2), air=(.22, .22), want=BIG), power(.5, 900, 70, .085, .8), .18, .20, .85, 6, hit=.9)
+    gun('grebe', bang(((('O_19', 'O_21')[j]), i), (('O_18', 'O_20')[j], i), 1.1, (44, 95, .05, .76), rate=.90, chest=(.70, 280, 50, .13, 3.4), air=(.30, .26), want=BIG), power(.5, 620, 55, .10, 1), .18, .22, .95, 8, hit=.9)
+    gun('heron', bang(((('W_27', 'W_29')[j]), i), (('W_26', 'W_28')[j], i), 1.4, (42, 110, .055, .74), tone=.95, chest=(.55, 340, 54, .12, 3), air=(.28, .36), want=BIG), power(.9, 2100, 80, .13, .4), .22, .30, 1.3, 13, hit=1)
+    e = bang(((('C_25', 'C_28')[j]), i), (('C_39', 'U_15')[j], i), .55, (52, 95, .033, .6), chest=(.42, 300, 82, .055), air=(.12, .10)); t = T(.4); ring = np.sin(2 * np.pi * 311 * t) + .6 * np.sin(2 * np.pi * 466 * t) + .3 * np.sin(2 * np.pi * 622 * t); gun('echo', e, st(flt(ring, 900) * np.exp(-t / .06)) * .4 + power(.4, 1200, 150, .04), .22, .11, .40, 6)
     # The ghost pays the shot back: the same bang, breathed in instead of out, then a soft knock.
     b = flt(e[:int(.16 * SR)][::-1], 1500); z = np.zeros((int(.45 * SR), 2)); put(z, b, 0, .55); put(z, flt(e, 1900)[:int(.28 * SR)], .15, .8); put(z, st(ring * np.exp(-t / .09)), .15, .3); save('ghost', fade(z, .25, .45), .8, 72, 1.6)
 def steel(k, n, d=.12, hz=700): return fade(squeeze(flt(cut(k, n, d, .002, gap=.35), hz, 'high'), 1.7), d * .5, d)

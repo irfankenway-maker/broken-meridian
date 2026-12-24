@@ -5,7 +5,7 @@ import { Post } from './post.js';
 import { LandView } from './land.js';
 import { Stage } from './stage.js';
 import { Hands } from './hands.js';
-import { FP, DEG } from './fp.js';
+import { FP, Spring, DEG } from './fp.js';
 import { U, SUN } from './light.js';
 import { roll, ECHO } from '../sim/arms.js';
 import { clamp, lerp, ease, smooth, dice } from '../rng.js';
@@ -17,12 +17,15 @@ export const LEVELS = {
   high: { scale: 1, most: 1600, samples: 4, shadow: true, fx: 1, veil: 320, grass: 1, rain: 1 },
 };
 
+// What a shot does to your head: shake, a nod up (degrees), a lean to one side (degrees) and a push outwards (degrees of view). The Screen shake setting turns all of it down.
+const BLOW = { tern: [0.30, 0.30, 0.42, 1.1], magpie: [0.24, 0.20, 0.30, 0.7], bittern: [0.52, 1.1, 1.5, 3.4], grebe: [0.66, 1.7, 1.9, 5.0], heron: [0.58, 1.5, 1.6, 4.2], echo: [0.32, 0.34, 0.48, 1.2] };
+const HEAVY = new Set(['bittern', 'heron']);
 export class View {
   constructor(canvas, level = 'high') {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.r;
     r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0, 1, 2); this.cam = new THREE.PerspectiveCamera(62, 1, 0.05, 2000); this.level = level; this.fov = 62; this.bright = 1; this.t = 0;
-    this.shake = 0; this.pulse = 0; this.hurt = 0; this.heal = 0; this.stop = 0; this.low = 0; this.fade = 1; this.wide = 0; this.sunK = 0; this.sunT = 0; this.scaleK = 1; this.r01 = dice(3); this.nudge = [0, 0]; this.dipY = 0; this.dipV = 0;
+    this.shake = 0; this.pulse = 0; this.hurt = 0; this.heal = 0; this.stop = 0; this.low = 0; this.fade = 1; this.wide = 0; this.sunK = 0; this.sunT = 0; this.scaleK = 1; this.r01 = dice(3); this.nudge = [0, 0]; this.dipY = 0; this.dipV = 0; this.blow = { up: new Spring(680, 34), lean: new Spring(420, 24), wide: new Spring(520, 34) };
   }
   async load(land, url, tell = () => {}) {
     tell(0.1, 'The sky'); await breath(); this.sky = new Sky(this.r); this.post = new Post(this.r); this.scene.environment = this.sky.soft; tell(0.25, 'The ring'); await breath();
@@ -40,9 +43,10 @@ export class View {
   size(W, H, D = 1) { this.W = W; this.H = H; this.D = D; const L = LEVELS[this.level]; let k = Math.min(D, 2) * L.scale * this.scaleK; k = Math.min(k, (L.most * this.scaleK) / Math.min(W, H) , 3); const w = Math.max(160, Math.round(W * k)), h = Math.max(90, Math.round(H * k)); this.r.setSize(w, h, false); this.post?.size(w, h, L.samples); this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); }
   hear(w, said) {
     this.fp.hear(said, w); this.stage.hear(w, said, this.fp); for (const s of said) {
-      if (s.t === 'shot') { const b = s.gun.base; this.shake = Math.min(1, this.shake + (b === 'grebe' ? 0.30 : b === 'heron' ? 0.24 : b === 'bittern' ? 0.18 : 0.035)); }
+      if (s.t === 'shot') { const [q, up, lean, wide] = BLOW[s.gun.base] ?? BLOW.tern, a = lerp(1, 0.6, w.p.ads), side = (this.shots = (this.shots ?? 0) + 1) % 2 ? 1 : -1; this.shake = Math.max(this.shake, Math.min(1, q * lerp(1, 0.75, w.p.ads) + this.shake * 0.25)); this.blow.up.v += up * a * 55; this.blow.lean.v += side * lean * a * (0.7 + Math.random() * 0.5) * 40; this.blow.wide.v += wide * a * 52; }
       else if (s.t === 'hurt') { this.hurt = Math.min(1, this.hurt + 0.16 + s.dmg / 160); this.shake = Math.min(1, this.shake + 0.15 + s.dmg / 160); const a = Math.atan2(-(s.x - w.p.x), -(s.z - w.p.z)) - w.p.yaw; this.nudge[0] += Math.sin(a) * 2.2; this.nudge[1] += 1.2; }
-      else if (s.t === 'shatter') { const d = Math.hypot(s.x - w.p.x, s.z - w.p.z); this.shake = Math.min(1, this.shake + (s.boss ? 0.9 : 0.26 * clamp(1 - d / 16))); }
+      else if (s.t === 'shatter') { const d = Math.hypot(s.x - w.p.x, s.z - w.p.z); this.shake = Math.min(1, this.shake + (s.boss ? 0.9 : 0.42 * clamp(1.1 - d / 24))); this.hold(s.boss ? 0.16 : s.clean ? 0.055 : 0.03); }
+      else if (s.t === 'hit') { if (s.ember && HEAVY.has(s.src)) this.hold(0.035); }
       else if (s.t === 'slam') this.shake = Math.min(1, this.shake + 0.8 * clamp(1.2 - Math.hypot(s.x - w.p.x, s.z - w.p.z) / 30));
       else if (s.t === 'landed') { if (s.d.item.r > 3) { this.hush = 1; this.shake = Math.min(1, this.shake + 0.35); } } else if (s.t === 'tread') this.shake = Math.min(1, this.shake + (s.hard ? 0.34 : 0.17) * clamp(1.1 - Math.hypot(s.foe.x - w.p.x, s.foe.z - w.p.z) / 26));
       else if (s.t === 'pulled') { this.fade = 0; this.pulse = 1; }
@@ -51,12 +55,16 @@ export class View {
       else if (s.t === 'fall') this.dipV -= Math.min(2.6, s.v * 0.20); else if (s.t === 'back') { this.fade = 0; this.hurt = 0; }
     }
   }
+  // A blow that lands hard holds the fight still for a blink. You can keep turning, only the hunters and their shots wait.
+  hold(t) { this.held = Math.max(this.held ?? 0, t); }
+  // How much of dt passes for the fight.
+  pass(dt) { const h = Math.min(dt, this.held ?? 0); if (h <= 0) return dt; this.held -= h; return dt - h * 0.9; }
   camera(w, dt) {
-    const p = w.p, c = this.cam, real = Math.min(dt, 0.05); this.shake = Math.max(0, this.shake - real * 2.4); const q = this.shake * this.shake * (this.shakeK ?? 1), t = this.t * 31, n = (a) => Math.sin(t * a + a * 9) * Math.sin(t * a * 0.63 + a); this.dipV += (-this.dipY * 160 - this.dipV * 19) * real; this.dipY += this.dipV * real; for (const i of [0, 1]) this.nudge[i] *= Math.exp(-real * 9);
+    const p = w.p, c = this.cam, real = Math.min(dt, 0.05); this.shake = Math.max(0, this.shake - real * 2.4); const q = this.shake * this.shake * (this.shakeK ?? 1), t = this.t * 31, n = (a) => Math.sin(t * a + a * 9) * Math.sin(t * a * 0.63 + a); this.dipV += (-this.dipY * 160 - this.dipV * 19) * real; this.dipY += this.dipV * real; for (const i of [0, 1]) this.nudge[i] *= Math.exp(-real * 9); const B = this.blow, K = this.shakeK ?? 1, up = B.up.step(real) * K, lean = B.lean.step(real) * K, wide = B.wide.step(real) * K;
     const g = this.fp?.a ?? 0, v = Math.hypot(p.vx, p.vz), f = p.step * Math.PI, bob = (p.ground && p.slide <= 0 ? Math.min(1, v / 6) : 0) * lerp(1, 0.25, g), cs = Math.cos(p.yaw), sn = Math.sin(p.yaw), side = p.vx * cs - p.vz * sn; this.bob = (this.bob ?? 0) + (bob - (this.bob ?? 0)) * ease(8, real); this.tilt = (this.tilt ?? 0) + ((-side * 0.0035 - (p.slide > 0 ? 0.05 : 0)) * lerp(1, 0.3, g) - (this.tilt ?? 0)) * ease(9, real);
     this.fall = (this.fall ?? 0) + ((p.alive ? 0 : 1) - (this.fall ?? 0)) * ease(p.alive ? 20 : 3.4, real); const y = p.y + p.eye - Math.abs(Math.sin(f)) * 0.032 * this.bob + this.dipY * 0.16; c.position.set(p.x + Math.cos(f) * 0.012 * this.bob * cs, this.fall > 0.02 ? Math.max(lerp(y, p.y + 0.5, this.fall), this.land.floor(p.x, p.z, p.y + 1) + 0.42) : y, p.z - Math.cos(f) * 0.012 * this.bob * sn);
-    c.rotation.set(clamp(p.pitch + p.kp * DEG * 0.72 + (this.nudge[1] + n(1.1) * q * 2.6) * DEG, -1.55, 1.55), p.yaw + p.ky * DEG * 0.72 + n(1.7) * q * 2.2 * DEG, this.tilt + (n(1.35) * q * 3 + this.nudge[0]) * DEG + this.fall * 0.9, 'YXZ');
-    this.run = (this.run ?? 0) + ((p.run && v > 6 ? 1 : 0) - (this.run ?? 0)) * ease(7, real); this.wide += (0 - this.wide) * ease(6, real); const zoom = lerp(1, w.gun.zoom, g), base = this.fov + this.run * 5 + this.wide * 13 + (p.slide > 0 ? 3 : 0); const fov = (Math.atan(Math.tan(base * DEG / 2) / zoom) * 2) / DEG; if (Math.abs(fov - c.fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(true);
+    c.rotation.set(clamp(p.pitch + p.kp * DEG + (up + this.nudge[1] + n(1.1) * q * 2.6) * DEG, -1.55, 1.55), p.yaw + p.ky * DEG + n(1.7) * q * 2.2 * DEG, this.tilt + (n(1.35) * q * 3 + this.nudge[0] + lean) * DEG + this.fall * 0.9, 'YXZ');
+    this.run = (this.run ?? 0) + ((p.run && v > 6 ? 1 : 0) - (this.run ?? 0)) * ease(7, real); this.wide += (0 - this.wide) * ease(6, real); const zoom = lerp(1, w.gun.zoom, g), base = this.fov + this.run * 5 + this.wide * 13 + wide + (p.slide > 0 ? 3 : 0); const fov = (Math.atan(Math.tan(base * DEG / 2) / zoom) * 2) / DEG; if (Math.abs(fov - c.fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(true);
   }
   // dt: real seconds. look: how far the view turned this frame.
   update(dt, w, look) {

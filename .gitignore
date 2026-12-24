@@ -3,3 +3,5 @@ dist
 work
 .DS_Store
 __pycache__
+desktop/app
+desktop/out

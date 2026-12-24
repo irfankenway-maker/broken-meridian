@@ -1,0 +1,48 @@
+{
+  "name": "broken-meridian",
+  "productName": "Broken Meridian",
+  "version": "0.2.0",
+  "description": "A solo sci-fi looter shooter on the pieces of a shattered ring world.",
+  "author": "Broken Meridian",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build": "npm --prefix .. run build && rm -rf app && cp -r ../dist app && electron-builder --linux AppImage --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.brokenmeridian.game",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "update.cjs",
+      "art.cjs",
+      "art/**",
+      "app/**",
+      "!app/sw.js"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "directories": {
+      "output": "out"
+    },
+    "linux": {
+      "category": "Game",
+      "icon": "../public/icon-512.png",
+      "artifactName": "Broken-Meridian-SteamDeck.${ext}",
+      "target": "AppImage",
+      "syncDesktopName": true
+    },
+    "publish": null,
+    "afterPack": "./after-pack.cjs"
+  },
+  "desktopName": "broken-meridian.desktop"
+}

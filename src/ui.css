@@ -5,6 +5,8 @@
 @import '@fontsource/saira-extra-condensed/latin-600.css';
 @import '@fontsource/saira-extra-condensed/latin-700.css';
 :root { --ink: #060c10; --ink2: #0d171c; --line: #2a3a40; --bone: #ece6d9; --dim: #9fadb0; --time: #5ff0df; --ember: #ffab52; --hurt: #ff6048; --head: 'Saira Extra Condensed', 'Arial Narrow', sans-serif; --body: 'Saira', system-ui, sans-serif; --out: cubic-bezier(.16, 1, .3, 1); font-size: clamp(11px, min(1.25vw, 2.5vh), 25px); }
+.deck { font-size: clamp(11px, min(1.4vw, 2.8vh), 28px); } .deck.dev-pad:not(.mouse), .deck.dev-pad:not(.mouse) * { cursor: none; }
+.deck #title nav { flex-flow: row wrap; max-width: 31rem; } .deck #title nav .danger, .deck #title nav > .btn.main, .deck #title nav > .upd { width: 100%; } .deck #title nav > .btn { flex: 1 1 40%; min-width: 0; } .deck .logo { font-size: min(7.2rem, 17vh); }
 @media (max-height: 520px) { :root { font-size: clamp(11px, min(1.5vw, 3.05vh), 16px); } }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; background: var(--ink); color: var(--bone); font-family: var(--body); font-size: 1.15rem; line-height: 1.4; user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none; }
@@ -28,9 +30,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .cross.hot { color: var(--ember); } .cross.hot i { background: var(--ember); }
 .cross.wide i:nth-child(-n+4) { border-radius: 2px; } .cross.wide i:nth-child(1), .cross.wide i:nth-child(2) { height: 2px; width: 12px; left: -6px; } .cross.wide i:nth-child(3), .cross.wide i:nth-child(4) { width: 2px; height: 12px; top: -6px; }
 .mark { left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
-.mark i { position: absolute; width: 2.5px; height: 10px; left: -1.25px; background: #fff; box-shadow: 0 0 2px #000; transform-origin: 50% 0; }
+.mark i { position: absolute; width: 3px; height: 11px; left: -1.5px; background: #fff; box-shadow: 0 0 2px #000; transform-origin: 50% 0; }
 .mark i:nth-child(1) { transform: rotate(45deg) translateY(8px); } .mark i:nth-child(2) { transform: rotate(135deg) translateY(8px); } .mark i:nth-child(3) { transform: rotate(225deg) translateY(8px); } .mark i:nth-child(4) { transform: rotate(315deg) translateY(8px); }
-.mark.gold i { background: var(--ember); height: 12px; } .mark.dead i { background: var(--ember); height: 17px; width: 3px; } .mark.dull i { background: #9fc6cc; height: 7px; }
+.mark.gold i { background: var(--ember); height: 14px; } .mark.dead i { background: var(--ember); height: 20px; width: 4px; left: -2px; } .mark.dull i { background: #9fc6cc; height: 7px; }
 .nums b { position: absolute; left: 0; top: 0; font: 600 1.9rem/1 var(--head); color: #fff; opacity: 0; will-change: transform; white-space: nowrap; }
 .nums b.gold { color: var(--ember); font-size: 2.5rem; } .nums b.dull { color: #a9d3d8; font-size: 1.6rem; }
 .foe { left: 0; top: 0; width: 9rem; text-align: center; opacity: 0; will-change: transform; }

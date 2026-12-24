@@ -8,23 +8,25 @@ import { clamp, lerp, smooth, ease } from '../rng.js';
 
 const DEG = Math.PI / 180;
 // A value on a spring: pushed, it swings and comes to rest.
-class Spring {
+export class Spring {
   constructor(stiff, damp) { this.k = stiff; this.c = damp; this.x = 0; this.v = 0; }
   step(dt, to = 0) {
     for (let left = dt; left > 0; left -= 1 / 120) { const d = Math.min(left, 1 / 120); this.v += ((to - this.x) * this.k - this.v * this.c) * d; this.x += this.v * d; }
     return this.x;
   }
 }
+// A jump whose highest point is `top`: most of it at once, the rest as speed. What is left of the last shot counts, so a long burst doesn't walk away with the gun.
+const throwBack = (s, top) => { const go = Math.max(top * 0.45, top - s.x * 0.4); s.x += go * 0.7; s.v = Math.max(s.v, 0) * 0.3 + go * 0.6 * Math.sqrt(s.k); };
 // 0 before a, 1 between b and c, 0 after d.
 const span = (a, b, c, d, t) => smooth(a, b, t) * (1 - smooth(c, d, t));
-// How each gun sits, kicks and loads.
+// How each gun sits, kicks and loads. kick: how far it jumps back (cm) and up (degrees) when fired from the hip. big: the size of its flash. set: how quickly it settles again.
 const HOLD = {
-  tern: { at: [0.122, -0.148, -0.335], sight: 0.150, kick: [1.0, 1.0], load: 'mag', racks: true },
-  magpie: { at: [0.112, -0.135, -0.30], sight: 0.150, kick: [0.6, 0.7], load: 'top', racks: false },
-  bittern: { at: [0.100, -0.125, -0.36], sight: 0.300, kick: [2.0, 3.6], load: 'wheel' },
-  grebe: { at: [0.122, -0.148, -0.33], sight: 0.400, kick: [3.0, 2.6], load: 'shells', pump: true },
-  heron: { at: [0.128, -0.155, -0.31], sight: 0.120, kick: [2.8, 2.0], load: 'mag', racks: true, cycle: true },
-  echo: { at: [0.122, -0.145, -0.335], sight: 0.150, kick: [1.1, 1.0], load: 'mag', racks: true },
+  tern: { at: [0.122, -0.148, -0.335], sight: 0.150, kick: [4.2, 4.0], big: 1.25, set: 1000, load: 'mag', racks: true },
+  magpie: { at: [0.112, -0.135, -0.30], sight: 0.150, kick: [2.8, 3.0], big: 1.0, set: 1500, load: 'top', racks: false },
+  bittern: { at: [0.100, -0.125, -0.36], sight: 0.300, kick: [6.2, 15], big: 1.55, set: 460, load: 'wheel' },
+  grebe: { at: [0.122, -0.148, -0.33], sight: 0.400, kick: [8.6, 11], big: 1.8, set: 340, load: 'shells', pump: true },
+  heron: { at: [0.128, -0.155, -0.31], sight: 0.120, kick: [8.0, 9.5], big: 1.7, set: 330, load: 'mag', racks: true, cycle: true },
+  echo: { at: [0.122, -0.145, -0.335], sight: 0.150, kick: [4.4, 4.2], big: 1.35, set: 850, load: 'mag', racks: true },
 };
 const LEFT = { off: V3(-0.035, -0.035, 0.055), q: Qe(0.35, -0.75, Math.PI - 0.25), elbow: V3(-0.34, -0.46, -0.02) };
 const LEFT_PISTOL = { off: V3(-0.042, -0.062, 0.050), q: Qe(-0.25, -0.35, Math.PI / 2 + 0.25, 'ZXY'), elbow: V3(-0.30, -0.50, 0.1) };
@@ -56,7 +58,7 @@ export class FP {
     this.h = hands; this.cam = new THREE.PerspectiveCamera(52, 1, 0.01, 10);
     hands.scene.environment = env; hands.sun.position.copy(SUN); hands.sun.color.setRGB(1, 0.74, 0.47); hands.sun.intensity = 2.5;
     this.models = new Map(); this.shown = null;
-    this.back = new Spring(420, 26); this.up = new Spring(300, 20); this.roll = new Spring(260, 17); this.side = new Spring(260, 20);
+    this.back = new Spring(520, 30); this.up = new Spring(330, 22); this.roll = new Spring(300, 17); this.side = new Spring(300, 20);
     this.lagX = new Spring(120, 15); this.lagY = new Spring(120, 15); this.dip = new Spring(150, 15); this.lean = new Spring(90, 13);
     this.t = 0; this.run = 0; this.bob = 0; this.shot = 9; this.shots = 0; this.pump = 9; this.swapT = 1; this.swapLen = 0.4; this.load = null; this.cast = null; this.down = 0; this.empty = false; this.spin = 0;
     this.flashes(); this.scope(); this.brass();
@@ -95,19 +97,20 @@ export class FP {
     for (const s of said) {
       const H = HOLD[this.base] ?? HOLD.tern;
       if (s.t === 'shot') {
-        this.shots++; this.shot = 0; this.pump = 0; const a = w.p.ads, k = H.kick, hard = lerp(1, 0.55, a);
-        this.back.v += 1.35 * k[0] * hard; this.up.v += 4.2 * k[1] * hard; this.roll.v += (Math.random() - 0.5) * 9 * Math.sqrt(k[1]) * hard; this.side.v += (Math.random() - 0.5) * 0.45 * Math.sqrt(k[0]) * hard;
+        this.shots++; this.shot = 0; this.pump = 0; const a = w.p.ads, k = H.kick, hard = lerp(1, 0.72, a), side = (this.shots % 2 ? 1 : -1) * (0.55 + Math.random() * 0.6);
+        // Most of the jump is there in the very first picture after the shot; the spring carries it a little further and then sets the gun back down.
+        this.back.k = H.set; this.back.c = 1.4 * Math.sqrt(H.set); this.up.k = H.set * 0.7; this.up.c = 1.25 * Math.sqrt(this.up.k); throwBack(this.back, k[0] * 0.01 * hard); throwBack(this.up, k[1] * DEG * lerp(1, 0.6, a)); this.roll.v += side * 0.36 * Math.sqrt(k[1]) * hard; this.side.v += side * 0.055 * Math.sqrt(k[0]) * hard;
         this.fm.forEach((m) => { m.uniforms.uSeed.value = Math.random() * 50; }); if (this.shown?.at.port && !H.pump && !H.cycle && H.load !== 'wheel') this.eject();
         if (H.load === 'wheel') this.spin -= Math.PI / 3;
       } else if (s.t === 'reload') this.load = { t: 0, len: s.len };
       else if (s.t === 'swap') { this.load = null; this.swapT = 0; this.swapLen = w.p.swap; }
       else if (s.t === 'fall') this.dip.v -= Math.min(3.2, s.v * 0.22);
       else if (s.t === 'jump') this.dip.v += 0.55;
-      else if (s.t === 'dash') { const c = Math.cos(w.p.yaw), n = Math.sin(w.p.yaw), x = s.dx * c - s.dz * n, z = -(s.dx * n + s.dz * c); this.lagX.v -= x * 1.7; this.back.v += z * 0.9; this.lean.v -= x * 3.2; this.load = this.load && w.p.reload > 0 ? this.load : null; }
+      else if (s.t === 'dash') { const c = Math.cos(w.p.yaw), n = Math.sin(w.p.yaw), x = s.dx * c - s.dz * n, z = -(s.dx * n + s.dz * c); this.lagX.v -= x * 1.7; this.back.v += z * 0.5; this.lean.v -= x * 3.2; this.load = this.load && w.p.reload > 0 ? this.load : null; }
       else if (s.t === 'lob') this.cast = { kind: 'throw', t: 0, len: 0.55 };
       else if (s.t === 'rewind') { this.cast = { kind: 'rewind', t: 0, len: 0.75 }; this.load = null; }
       else if (s.t === 'stop') this.cast = { kind: 'stop', t: 0, len: 0.85 };
-      else if (s.t === 'hurt') { this.roll.v += (Math.random() - 0.5) * 7; this.up.v -= 1; }
+      else if (s.t === 'hurt') { this.roll.v += (Math.random() - 0.5) * 0.3; this.up.v -= 0.25; }
     }
   }
   eject() {
@@ -128,22 +131,22 @@ export class FP {
     // Where the gun sits when you look through its sights.
     const ironed = g.at.back ? Math.atan2(S[1] - g.at.back[1], g.at.back[2] - S[2]) : 0, ax = -S[0], ay = -S[1] * Math.cos(ironed) + (g.at.back ? -0.0032 : 0), az = -HB.sight - S[2] * (g.at.back ? 0.35 : 1);
     const pos = V3(lerp(HB.at[0], ax, a), lerp(HB.at[1], ay, a), lerp(HB.at[2], az, a)), rot = V3(-ironed * a, 0.03 * hip, 0);
-    pos.x += bx + this.lagX.x * lerp(1, 0.25, a) + sx * 0.02 * hip; pos.y += by + br + this.lagY.x * lerp(1, 0.25, a) + this.dip.x * 0.10 * lerp(1, 0.35, a) - (p.crouch ? 0.006 : 0) * hip; pos.z += back * lerp(0.56, 0.50, a) + room * 0.09;
+    pos.x += bx + this.lagX.x * lerp(1, 0.25, a) + sx * hip; pos.y += by + br + this.lagY.x * lerp(1, 0.25, a) + this.dip.x * 0.10 * lerp(1, 0.35, a) - (p.crouch ? 0.006 : 0) * hip; pos.z += back + room * 0.09;
     // The gun climbs around its sight while you look through it, so that the target stays in view.
-    const rise = up * lerp(0.23, 0.13, a); pos.y += S[2] * rise * a * 0.85; pos.z -= S[1] * rise * a * 0.85;
-    rot.x += rise + this.lagY.x * 1.3 * hip + room * 0.35; rot.y += -this.lagX.x * 1.7 * hip + Math.sin(f) * 0.012 * bw * hip; rot.z += roll * 0.030 * lerp(1, 0.45, a) + this.lean.x * lerp(0.8, 0.35, a) + Math.sin(f) * 0.015 * bw * hip;
+    const rise = up; pos.y += S[2] * rise * a * 0.85; pos.z -= S[1] * rise * a * 0.85;
+    rot.x += rise + this.lagY.x * 1.3 * hip + room * 0.35; rot.y += -this.lagX.x * 1.7 * hip + Math.sin(f) * 0.012 * bw * hip; rot.z += roll * lerp(1, 0.5, a) + this.lean.x * lerp(0.8, 0.35, a) + Math.sin(f) * 0.015 * bw * hip;
     // Sprinting, sliding, putting away.
     const R = this.run * hip; pos.x += -0.045 * R; pos.y += -0.045 * R; pos.z += 0.055 * R; rot.x += 0.10 * R; rot.y += 0.72 * R; rot.z += 0.24 * R + Math.sin(f) * 0.05 * R; pos.y += -0.02 * slide * hip; rot.z += 0.30 * slide * hip; pos.y -= away * 0.24; rot.x -= away * 0.75; rot.z += away * 0.35;
     const L = this.reload(dt, g, HB, p); pos.add(L.pos); rot.add(L.rot); this.down += ((p.alive ? 0 : 1) - this.down) * ease(5, dt); pos.y -= this.down * 0.4; rot.x -= this.down * 0.9; const C = this.casting(dt); pos.x += C.k * 0.018; pos.y -= C.k * 0.022; rot.z -= C.k * 0.10;
-    const through = g.at.scope ? smooth(0.80, 0.97, a) : 0; this.lens.visible = through > 0; this.lens.material.uniforms.uA.value = through; this.lens.material.uniforms.uOff.value.set((this.lagX.x * 1.4 - sx * 0.06), this.lagY.x * 1.4 - back * 0.10 + (1 - through) * 0.4); this.h.root.visible = through < 0.6;
+    const through = g.at.scope ? smooth(0.80, 0.97, a) : 0; this.lens.visible = through > 0; this.lens.material.uniforms.uA.value = through; this.lens.material.uniforms.uOff.value.set((this.lagX.x * 1.4 - sx * 0.8), this.lagY.x * 1.4 - back * 0.9 + (1 - through) * 0.4); this.h.root.visible = through < 0.6;
     h.gun.position.copy(pos); h.gun.rotation.set(rot.x, rot.y, rot.z, 'YXZ'); h.gun.updateMatrix();
     this.parts(dt, g, HB, p);
     // Hands.
     h.R.bend(GRIPS.hold, 1); const trig = this.shot < 0.09 ? 1 - this.shot / 0.09 : 0; h.R.g.i[1] += trig * 0.22; h.R.bend(h.R.g, 0); h.put(h.R, h.gun.matrix, GRIP.p, GRIP.q, RIGHT_ELBOW); this.left(g, L, C, a, away, ease(24, dt));
     if (g.dot) g.dot.material.uniforms.uA.value = 0.25 + 0.75 * a;
     // Light of the shot.
-    this.shot += dt; const fl = this.shot < 0.05 ? 1 - this.shot / 0.05 : 0, big = base === 'grebe' ? 1.6 : base === 'heron' || base === 'bittern' ? 1.35 : base === 'magpie' ? 0.8 : 1; this.fl.visible = fl > 0; this.fl.scale.setScalar(big * (0.75 + (this.shots % 3) * 0.16)); this.fm.forEach((m, i) => { m.uniforms.uA.value = fl * lerp(1, i ? 0.4 : 0.2, a); const T = base === 'echo' ? [3.4, 1.3, 0.35] : [3.2, 1.75, 0.62]; m.uniforms.uC.value.setRGB(...(still ? [0.9, 2.6, 2.6] : T)); });
-    h.flash.intensity = fl * 1.5 * big; h.flash.position.set(...g.at.muzzle).applyMatrix4(h.gun.matrix); this.muzzle = h.flash.position; this.moveCases(dt);
+    this.shot += dt; const big = HB.big, len = 0.045 + 0.012 * big, fl = this.shot < len ? 1 - (this.shot / len) ** 2 : 0; this.fl.visible = fl > 0; this.fl.scale.setScalar(big * (0.8 + (this.shots % 3) * 0.17) * lerp(1, 0.72, a)); this.fm.forEach((m, i) => { m.uniforms.uA.value = fl * lerp(1, i ? 0.6 : 0.42, a); const T = base === 'echo' ? [3.4, 1.3, 0.35] : [3.2, 1.75, 0.62]; m.uniforms.uC.value.setRGB(...(still ? [0.9, 2.6, 2.6] : T)); });
+    h.flash.intensity = fl * 3.4 * big; h.flash.position.set(...g.at.muzzle).applyMatrix4(h.gun.matrix); this.muzzle = h.flash.position; this.moveCases(dt);
     return this;
   }
   parts(dt, g, H, p) {

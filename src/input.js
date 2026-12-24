@@ -23,7 +23,7 @@ export class Input {
     });
     addEventListener('keyup', (e) => this.held.delete(e.code)); addEventListener('blur', () => { this.held.clear(); this.touchFire = false; });
     addEventListener('mousemove', (e) => { if (this.live && document.pointerLockElement === canvas && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) { this.mouse[0] += e.movementX; this.mouse[1] += e.movementY; } });
-    addEventListener('mousedown', (e) => { if (!this.live || this.dev === 'touch') return; setPad(false); dev('keys'); if (document.pointerLockElement !== canvas) { this.lock(); return; } press('Mouse' + e.button); });
+    addEventListener('mousedown', (e) => { if (!this.live || this.dev === 'touch') return; if (DECK && this.dev === 'pad') { if (document.pointerLockElement !== canvas) this.lock(); return; } setPad(false); dev('keys'); if (document.pointerLockElement !== canvas) { this.lock(); return; } press('Mouse' + e.button); });
     addEventListener('mouseup', (e) => this.held.delete('Mouse' + e.button));
     addEventListener('wheel', (e) => { const t = performance.now(); if (this.live && this.dev === 'keys' && Math.abs(e.deltaY) > 3 && t - (this.wheelAt || 0) > 260) { this.wheelAt = t; this.taps.add('swap'); } }, { passive: true });
     addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
