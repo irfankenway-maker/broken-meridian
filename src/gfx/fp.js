@@ -29,8 +29,8 @@ const HOLD = {
   echo: { at: [0.122, -0.145, -0.335], sight: 0.150, kick: [5.8, 5.8], big: 1.35, set: 850, load: 'mag', racks: true },
   loud: { at: [0.122, -0.150, -0.33], sight: 0.400, kick: [9.6, 13], big: 2.1, set: 310, load: 'shells', pump: true },
   // The heavy ones: they sit lower and further out, and the whole of you moves with the shot.
-  skua: { at: [0.156, -0.212, -0.30], sight: 0.200, kick: [12, 6.5], big: 2.0, set: 250, load: 'mag', racks: true, tube: true },
-  rain: { at: [0.156, -0.212, -0.30], sight: 0.200, kick: [12, 7], big: 1.9, set: 240, load: 'mag', racks: true, tube: true },
+  skua: { at: [0.168, -0.222, -0.30], sight: 0.200, kick: [12, 6.5], big: 2.0, set: 250, load: 'mag', racks: true, tube: true },
+  rain: { at: [0.172, -0.228, -0.30], sight: 0.200, kick: [12, 7], big: 1.9, set: 240, load: 'mag', racks: true, tube: true },
   gannet: { at: [0.142, -0.178, -0.32], sight: 0.200, kick: [4.6, 3.2], big: 1.65, set: 900, load: 'mag', racks: false },
 };
 const LEFT = { off: V3(-0.035, -0.035, 0.055), q: Qe(0.35, -0.75, Math.PI - 0.25), elbow: V3(-0.34, -0.46, -0.02) };

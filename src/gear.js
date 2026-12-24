@@ -22,7 +22,7 @@ export function make(P, base, r = Math.random) { if (!MAKES.includes(base) || P.
 // Puts a find in the bag. A full bag breaks down its poorest find first.
 // A second one of a gun there is only one of does not lie around: it goes into the first, which grows by two.
 export function twin(P, it) { return it.r === 4 && [...P.bag, ...Object.values(P.worn)].find((o) => o && o !== it && o.r === 4 && o.base === it.base); }
-export function keep(P, it) { const was = twin(P, it); if (was) { was.power = Math.max(was.power, it.power) + 2; return 0; } it.fresh = 1; P.bag.push(it); let gone = 0; while (P.bag.length > FULL) { const w = P.bag.filter((q) => q !== it && q.r < 4).reduce((a, b) => (!a || b.r < a.r || (b.r === a.r && rate(b) < rate(a)) ? b : a), null); if (!w) break; breakUp(P, w); gone++; } return gone; }
+export function keep(P, it) { const was = twin(P, it); if (was) { const most = cap(P) + 2; if (was.power >= most) P.glass += scrap(it); else was.power = Math.min(most, Math.max(was.power, it.power) + 2); return 0; } it.fresh = 1; P.bag.push(it); let gone = 0; while (P.bag.length > FULL) { const w = P.bag.filter((q) => q !== it && q.r < 4).reduce((a, b) => (!a || b.r < a.r || (b.r === a.r && rate(b) < rate(a)) ? b : a), null); if (!w) break; breakUp(P, w); gone++; } return gone; }
 // The rule that makes one run differ from the next, known before you start it.
 export const twistOf = (P, danger) => (danger < 2 ? null : dice(P.seed * 131 + danger * 17).pick(Object.keys(TWISTS)));
 export const wanted = (danger) => 10 + (danger - 1) * 4; // the power a danger level is made for

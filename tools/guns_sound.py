@@ -65,7 +65,7 @@ def rush(d, a, b, up, r):
 for i in range(3):
     j = i % 2
     # The repeater: the rifle's bang, slower and with far more chest.
-    gun('gannet', bang(((('D_31', 'D_32')[j]), i), (('W_26', 'W_28')[j], i), .55, (46, 95, .034, .7), rate=.80, chest=(.58, 300, 60, .062, 3), air=(.14, .10), want=BIG), power(.3, 1000, 110, .045), .16, .10, .40, 6, hit=.9)
+    gun('gannet', bang(((('D_31', 'D_32')[j]), i), (('W_26', 'W_28')[j], i), .55, (46, 95, .034, 1.0), rate=.78, chest=(.95, 300, 52, .075, 3), air=(.14, .10), want=BIG), power(.3, 1000, 110, .045), .16, .10, .40, 6, hit=.9)
     # Loud Goodbye: a shotgun in a barrel organ, and glass that falls after it.
     e = bang(((('O_19', 'O_21')[j]), i), (('O_18', 'O_20')[j], i), 1.2, (38, 90, .06, .82), rate=.76, chest=(.80, 260, 44, .15, 3.6), air=(.34, .30), want=BIG)
     for k in range(9): d = .10 + .05 * R.random(); t = T(d); hz = 700 + 1500 * R.random(); put(e, st(flt(noise(d), (hz * .8, hz * 1.3), 'band') * np.exp(-t / .018)), .10 + .045 * k + .03 * R.random(), .10, (R.random() - .5) * 1.2)
