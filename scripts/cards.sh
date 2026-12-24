@@ -7,3 +7,7 @@ python3 - "${OUT:-/tmp/cards}" <<'P'
 import sys; from PIL import Image
 for i, n in enumerate(['m1', 'm2', 'm3', 'crown', 'm4', 'tide', 'station'], 1): Image.open(f'{sys.argv[1]}/{i:02d}.png').convert('RGB').resize((540, 690), Image.LANCZOS).save(f'public/art/{n}.webp', quality=80, method=6)
 P
+# The Long Fall: a made piece near the sun, with a tear in front of it.
+F="const m=await import('/src/sim/maps/fall.js'),l=await import('/src/sim/land.js'),f=await import('/src/sim/fall.js'),g=bm.game,L=new l.Land(m.piece(7,{look:'forge',deep:24,boss:false}));await g.travel(L);const run=f.begin(7,10);run.depth=24;run.way.look='forge';g.fresh({quiet:true,kind:f.Fall,run});const w=g.w,q=w.p,s=L.map.start;w.job=null;q.x=s.x;q.z=s.z-14;q.y=L.floor(q.x,q.z)+1;q.yaw=s.yaw;q.pitch=0.12;g.view.fov=70;g.view.fade=1;const cx=q.x-Math.sin(q.yaw)*10-Math.cos(q.yaw)*1.4,cz=q.z-Math.cos(q.yaw)*10+Math.sin(q.yaw)*1.4;w.doors=[{x:cx,z:cz,y:L.floor(cx,cz),yaw:0,t:9,way:{look:'nest',gift:'guns',work:'hunt'}}];for(let i=0;i<30;i++)g.view.update(0.03,w,[0,0]);document.querySelectorAll('#app > *').forEach((e)=>{if(e.id!=='c')e.style.display='none'});g.view.paint(undefined,false);return 1"
+node scripts/shots.mjs ${OUT:-/tmp/cards}/fall "$F" 720 920 keys 2>&1 | tail -1
+python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').resize((540, 690), Image.LANCZOS).save('public/art/fall.webp', quality=82, method=6)" "${OUT:-/tmp/cards}/fall/00.png"
