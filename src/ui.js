@@ -54,7 +54,7 @@ export class Ui {
       ${M ? card('story', art(M.id), `Story ${MISSIONS.indexOf(M) + 1} of ${MISSIONS.length}`, M.name, M.tale, need(M.level), 1) : `<div class="spot told"><img alt="" src="${art('m4')}"><span class="h">Story</span><b>All told, for now</b><p>Every mission is done. What came after the hour is still out there, and so is the rest of the ring.</p></div>`}
       ${card('tide', art('tide'), 'Open harbour', 'The Held Tide', 'Roam freely. Something is always happening.', `${n} of 8 moments found`, !M)}
       ${card('crown', art('crown'), 'The climb', 'The Crown', 'Four fights and the Glazier. Win it to open the next danger.', P.best[d] ? `Best time ${clock(P.best[d])}` : `Danger ${d} is not won yet`)}
-      ${card('raid', art('bell'), 'The raid', 'The Last Bell', 'Bells that want an answer, and a giant. Its crate always holds a Prime gun.', P.raid?.[d] ? `Best time ${clock(P.raid[d])}` : `Danger ${d} is not won yet`)}
+      ${card('raid', art('bell'), 'The raid', 'The Last Bell', 'A giant that wants an answer. Always gives a Prime gun.', P.raid?.[d] ? `Best time ${clock(P.raid[d])}` : `Danger ${d} is not won yet`)}
       ${card('fall', art('fall'), 'No end', 'The Long Fall', 'Falling pieces of the ring, different every time. How deep can you go?', P.run ? `Carry on at depth ${P.run.depth}` : P.deep ? `Your deepest is ${P.deep}` : 'Not tried yet')}</div>
       <div class="low grow">${this.steps(d, T)}<p>${want > pw + 1 ? `Made for power ${want}, you have ${pw}` : `Power ${pw} is enough`}<small>For everything but the story</small></p>${old.length ? '<button class="btn" data-do="old">Play a mission again</button>' : ''}<button class="btn" data-do="today">Today, ${today(P).filter((g) => g.done).length} of 3 done</button></div>`;
   }
