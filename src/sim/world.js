@@ -41,7 +41,7 @@ export class World {
   // How far outside the fight a point lies.
   within(x, z) { const P = this.places[this.place]; return Math.max(Math.hypot(x - P.x, z - P.z) - P.r - 1, this.land.edge(x, z) + 1); }
   dragAt(x, y, z) { for (const f of this.fields) if (Math.hypot(x - f.x, y - f.y, z - f.z) < f.r) return 0.22; return 1; }
-  route(f, g) { if (this.routes >= 2) return [{ x: g.x, y: g.y ?? f.y, z: g.z }]; this.routes++; return this.land.way(f.x, f.z, g.x, g.z, 1400); }
+  route(f, g) { if (this.routes >= 2) return [{ x: g.x, y: g.y ?? f.y, z: g.z }]; this.routes++; return this.land.way(f.x, f.z, g.x, g.z, 1400, f.y); }
   step(real, i) {
     real = Math.min(real, 0.1); while (real > 1e-6) { const d = Math.min(real, 1 / 60); this.tick(d, i); real -= d; i = { ...i, fireHit: false, jump: false, dash: false, field: false, rewind: false, ult: false, reload: false, swap: false, heavy: false, pick: null, crouchHit: false }; }
   }
