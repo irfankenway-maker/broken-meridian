@@ -1,18 +1,20 @@
 // The sky: air, thin cloud, stars high up, and the broken ring that runs right through the sun. The ring is real geometry in its own far scene.
 import * as THREE from 'three';
-import { U, SKY, SUN } from './light.js';
+import { U, SKY, SUN, light } from './light.js';
 import { dice } from '../rng.js';
 import { gem, hull, mesh, shatter } from '../glass/crystal.js';
 const FLAT = { depthWrite: false, depthTest: false, fog: false };
 export class Sky {
-  constructor(renderer) {
-    this.r = renderer; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 1, 9000);
+  constructor(renderer, mood) {
+    light(mood); this.r = renderer; this.kept = {}; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 1, 9000);
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 48, 32), new THREE.ShaderMaterial({ ...FLAT, side: THREE.BackSide, uniforms: { ...U, uDisc: { value: 1 } }, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: SKY + `varying vec3 d; uniform float uDisc; void main() { vec3 v = normalize(d); vec3 c = air(v); float s = dot(v, uSun);
+      fragmentShader: SKY + `varying vec3 d; uniform float uDisc, uCloud; void main() { vec3 v = normalize(d); vec3 c = air(v); float s = dot(v, uSun); if (uDisc < .5) { vec4 w = tideSeen(vec3(0., 2., 0.), v); if (w.a > .99) { gl_FragColor = vec4(w.rgb, 1.); return; } c = mix(c, w.rgb, w.a); }
         vec3 q = floor(v * 190.), f = fract(v * 190.) - .5; vec3 o = h33(q) - .5; float st = step(.965, h13(q + 3.)) * smoothstep(.16, .0, length(f - o * .6)); c += st * vec3(.8, .95, 1.) * smoothstep(.35, .95, v.y) * (.35 + .65 * h13(q + 9.)) * .8;
-        if (v.y > .005) { vec2 p = v.xz / (v.y + .16); float a = fbm(vec3(p * vec2(1.1, 2.6) + vec2(uTime * .004, 0.), 1.)), b = fbm(vec3(p * 3.7 - a * 1.5, 5.)); float k = smoothstep(.50, .82, a * .72 + b * .36) * smoothstep(.0, .16, v.y) * (1. - smoothstep(.55, .95, v.y) * .6); vec3 lit = mix(vec3(.55, .60, .64), vec3(1.7, 1.05, .62), pow(max(s, 0.), 2.5)); c = mix(c, lit, k * .55); }
-        c += uDisc * (vec3(9., 6.4, 4.) * smoothstep(.99965, .99985, s)); gl_FragColor = vec4(c, 1.); }` })); this.dome.renderOrder = -10; this.scene.add(this.dome); this.ring(); this.reflect();
+        if (v.y > .005) { vec2 p = v.xz / (v.y + .16); float a = fbm(vec3(p * vec2(1.1, 2.6) + vec2(uTime * .004, 0.), 1.)), b = fbm(vec3(p * 3.7 - a * 1.5, 5.)); float k = smoothstep(.50, .82, (a * .72 + b * .36) * (.88 + .12 * uCloud)) * smoothstep(.0, .16, v.y) * (1. - smoothstep(.55, .95, v.y) * .6); vec3 lit = mix(uAir[9], uAir[10], pow(max(s, 0.), 2.5)); c = mix(c, lit, k * min(.9, .55 * uCloud)); }
+        c += uDisc * (vec3(9., 6.4, 4.) * smoothstep(.99965, .99985, s)); gl_FragColor = vec4(c, 1.); }` })); this.dome.renderOrder = -10; this.scene.add(this.dome); this.ring(); this.reflect(mood);
   }
+  // Another land, another light: the ring is built again around the new place of the sun.
+  change(mood) { light(mood); for (const m of this.parts) { m.removeFromParent(); m.geometry.dispose(); } this.mat.dispose(); this.ring(); this.reflect(mood); }
   // We stand on the ring, the sun hangs in its middle. So from here the ring is a band that starts beside us, goes through the sun and comes back on the other side.
   ring() {
     const R = 1500, r = dice(9), S = SUN.clone(), up = new THREE.Vector3(-1, 0.46, 0.1), T = up.sub(S.clone().multiplyScalar(up.dot(S))).normalize(), A = new THREE.Vector3().crossVectors(S, T).normalize(); // T: along the ring where we stand, A: its axle
@@ -44,14 +46,14 @@ export class Sky {
         float amb = .10 + .10 * max(dot(N, normalize(-p)), 0.); vec3 o = c * (vec3(1.0, .80, .60) * 1.9 * lit + vec3(.30, .42, .50) * amb * 2.) + e;
         // Air between us and it: a lot near the horizon and by daylight, less above.
         float far = 1. - exp(-length(p) / 2400.); vec3 sky = air(v); float low = smoothstep(.34, .0, v.y); float m = clamp(.26 + .18 * far + .50 * low, 0., 1.); m = max(m, smoothstep(.985, .9998, dot(v, uSun))); gl_FragColor = vec4(mix(o, sky, m) + sky * .25 * (1. - m), 1.); }` });
-    this.scene.add(new THREE.Mesh(geo, mat));
+    const band = new THREE.Mesh(geo, mat); this.scene.add(band);
     // Rubble that never drifted away.
     const M = mesh([{ bone: 0, pieces: [gem([0, -1, 0], [0.2, 1, 0], [[0, 0.3, 0.2], [0.4, 0.8, 0.6], [0.8, 0.5, 0.6], [1, 0.1, 0.1]], 6, r, 0.3)] }]), rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); rg.setAttribute('normal', new THREE.BufferAttribute(M.nor, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(M.count * 2), 2)); const n = 700, inst = new THREE.InstancedMesh(rg, mat, n), q = new THREE.Object3D();
-    for (let i = 0; i < n; i++) { const [a, w] = r.pick(this.gaps), t = r(); q.position.copy(at(a + w * t + r.range(-0.012, 0.012), R + r.range(-30, 60), r.range(-1, 1) * 270)); const s = Math.pow(r(), 3.5) * 21 + 1.6; q.scale.set(s * r.range(0.6, 1.5), s * r.range(0.6, 1.4), s); q.rotation.set(r() * 6, r() * 6, r() * 6); q.updateMatrix(); inst.setMatrixAt(i, q.matrix); } inst.frustumCulled = false; this.scene.add(inst);
+    for (let i = 0; i < n; i++) { const [a, w] = r.pick(this.gaps), t = r(); q.position.copy(at(a + w * t + r.range(-0.012, 0.012), R + r.range(-30, 60), r.range(-1, 1) * 270)); const s = Math.pow(r(), 3.5) * 21 + 1.6; q.scale.set(s * r.range(0.6, 1.5), s * r.range(0.6, 1.4), s); q.rotation.set(r() * 6, r() * 6, r() * 6); q.updateMatrix(); inst.setMatrixAt(i, q.matrix); } inst.frustumCulled = false; this.scene.add(inst); this.parts = [band, inst];
   }
   // Pictures of this sky for reflections: a sharp one with smaller copies for glass, a soft one for everything else.
-  reflect() {
-    const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(1, 9000, rt); const D = this.dome.material.uniforms.uDisc; D.value = 0.25; cc.update(this.r, this.scene); D.value = 1; U.uEnv.value = rt.texture; const pm = new THREE.PMREMGenerator(this.r); this.soft = pm.fromCubemap(rt.texture).texture; pm.dispose();
+  reflect(mood) {
+    const had = this.kept[mood]; if (had) { U.uEnv.value = had.env; this.soft = had.soft; return; } const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(1, 9000, rt); const D = this.dome.material.uniforms.uDisc; D.value = 0.25; cc.update(this.r, this.scene); D.value = 1; U.uEnv.value = rt.texture; const pm = new THREE.PMREMGenerator(this.r); this.soft = pm.fromCubemap(rt.texture).texture; pm.dispose(); this.kept[mood] = { env: rt.texture, soft: this.soft };
   }
   draw(cam) { const c = this.cam; c.quaternion.copy(cam.quaternion); if (c.fov !== cam.fov || c.aspect !== cam.aspect) { c.fov = cam.fov; c.aspect = cam.aspect; c.updateProjectionMatrix(); } this.r.render(this.scene, c); }
 }

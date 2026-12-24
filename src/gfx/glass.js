@@ -20,12 +20,12 @@ float place(out vec3 p, out vec3 n, out vec3 c) {
   }
   p = c + d; return s;
 }`;
-const uniforms = (own) => ({ ...U, uBone: own.bones, uPiece: own.piece, uHit: own.hit, uPush: own.push, uFloor: own.floor, uDead: own.dead, uEmber: own.ember, uEmberC: own.emberC, uFlash: own.flash, uGlassC: own.glassC, uAlpha: own.alpha });
+const uniforms = (own) => ({ ...U, uBone: own.bones, uPiece: own.piece, uHit: own.hit, uPush: own.push, uFloor: own.floor, uDead: own.dead, uEmber: own.ember, uEmberC: own.emberC, uFlash: own.flash, uGlassC: own.glassC, uAlpha: own.alpha, uRim: own.rim });
 const BODY_VS = 'invariant gl_Position;\n' + POSE + /* glsl */`
 varying vec3 vP, vN; varying vec4 vI; varying float vS;
 void main() { vec3 p, n, c; float s = place(p, n, c); vP = p; vN = n; vI = vec4(info.z, info.w, info.y, c.y); vS = s; gl_Position = s > 5. ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const BODY_FS = SKY + FOG + /* glsl */`
-uniform samplerCube uEnv; uniform vec4 uEmber; uniform vec3 uEmberC, uGlassC; uniform float uFlash, uDead, uAlpha; varying vec3 vP, vN; varying vec4 vI; varying float vS;
+uniform samplerCube uEnv; uniform vec4 uEmber; uniform vec3 uEmberC, uGlassC; uniform float uFlash, uDead, uAlpha, uRim; varying vec3 vP, vN; varying vec4 vI; varying float vS;
 void main() {
   vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; vec3 j = h33(vec3(vI.z, 3., 7.)) - .5, k = h33(vec3(vI.z, 11., 5.)) - .5;
   float nv = max(dot(N, V), 0.), F = .045 + .955 * pow(1. - nv, 4.2);
@@ -41,6 +41,7 @@ void main() {
   c += (vec3(1., .97, .92) * .9 + hot * .6) * crack * (line * 1.3 + smoothstep(.62, .9, n3(vP * 34. + vI.z)) * .35) + vec3(.35, .8, .85) * line * .035;  // cracked glass turns white along the break
   c += vec3(1., .92, .8) * uFlash * (.5 + F * 1.5);
   float far = smoothstep(9., 24., distance(vP, cameraPosition)) * (1. - smoothstep(0., .3, uDead)); c = mix(c, min(c, vec3(.9)) * (.36 - .24 * pow(1. - nv, 1.5)), far); c += hot * far * .5 * exp(-dE * .5);  // from afar: a darker body around a stronger light
+  if (uRim > 0.) { float q = pow(1. - nv, 2.2); c = mix(c, c * (.45 + .4 * bev), .8 * uRim) + uEmberC * (q * .55 + edge * .045 + bev * .012) * uRim * (1. - smoothstep(0., .5, uDead)); }  // a dark body with burning edges
   float a = clamp(.92 + F * .3 + bev * .2 + crack * .22 + uFlash * .5, 0., 1.); if (vI.y < 0.) { a *= .8; c += hot * .2; }
   gl_FragColor = vec4(mix(haze(c, vP, cameraPosition), c, far * .55), a * uAlpha);
 }`;
@@ -64,7 +65,7 @@ function geometry(b, kind) {
 export class Glass {
   constructor(b, kind) {
     const v4 = () => ({ value: new THREE.Vector4() }), I = new Float32Array(BONES * 16); for (let i = 0; i < BONES; i++) I[i * 16] = I[i * 16 + 5] = I[i * 16 + 10] = I[i * 16 + 15] = 1;
-    this.own = { bones: { value: I }, piece: { value: new Float32Array(MAXP) }, hit: v4(), push: v4(), floor: { value: 0 }, dead: { value: 0 }, ember: v4(), emberC: { value: new THREE.Color(2.2, 0.72, 0.16) }, flash: { value: 0 }, glassC: { value: new THREE.Color(0.13, 0.52, 0.62) }, alpha: { value: 1 } }; const u = uniforms(this.own), [g, k] = geometry(b, kind);
+    this.own = { bones: { value: I }, piece: { value: new Float32Array(MAXP) }, hit: v4(), push: v4(), floor: { value: 0 }, dead: { value: 0 }, ember: v4(), emberC: { value: new THREE.Color(2.2, 0.72, 0.16) }, flash: { value: 0 }, glassC: { value: new THREE.Color(0.13, 0.52, 0.62) }, alpha: { value: 1 }, rim: { value: 0 } }; const u = uniforms(this.own), [g, k] = geometry(b, kind);
     const depth = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }', colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 40 }), body = new THREE.ShaderMaterial({ uniforms: u, vertexShader: BODY_VS, fragmentShader: BODY_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide }), core = new THREE.ShaderMaterial({ uniforms: u, vertexShader: CORE_VS, fragmentShader: CORE_FS }); depth.transparent = body.transparent = true;
     this.group = new THREE.Group(); const add = (geo, m, o) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.renderOrder = o; this.group.add(q); return q; }; this.core = add(k, core, 0); this.pre = add(g, depth, 10); this.body = add(g, body, 11);
     const shade = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }', side: THREE.DoubleSide }); this.pre.castShadow = true; this.pre.customDepthMaterial = shade; const halo = new THREE.ShaderMaterial({ uniforms: u, vertexShader: HALO_VS, fragmentShader: HALO_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); this.halo = add(QUAD, halo, 12); this.mats = [depth, body, core, shade, halo];

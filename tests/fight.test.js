@@ -1,6 +1,6 @@
-import test from 'node:test';
+import test from 'node:test'; import { PLACES } from '../src/sim/maps/crown.js';
 import assert from 'node:assert/strict';
-import { Land, PLACES } from '../src/sim/land.js';
+import { Land } from '../src/sim/land.js';
 import { World, scrap } from '../src/sim/world.js';
 import { Foe, KIND } from '../src/sim/foes.js';
 import { START, roll, tuned, body, power } from '../src/sim/arms.js';

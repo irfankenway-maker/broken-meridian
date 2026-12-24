@@ -6,15 +6,15 @@ import { LandView } from './land.js';
 import { Stage, BREAK } from './stage.js';
 import { Hands } from './hands.js';
 import { FP, Spring, DEG } from './fp.js';
-import { U, SUN } from './light.js';
+import { U, SUN } from './light.js'; import { MOODS } from './moods.js';
 import { roll, ECHO } from '../sim/arms.js';
 import { clamp, lerp, ease, smooth, dice } from '../rng.js';
 
-// scale: how many of the screen's dots are drawn. samples: smoothing of edges. grass, rain: share of the full amount.
+// scale: how many of the screen's dots are drawn. samples: smoothing of edges. grass, rain: share of the full amount. near: metres from which houses are drawn in their simple shape. tiny: size over distance below which something is left out.
 export const LEVELS = {
-  low: { scale: 0.62, most: 900, samples: 2, shadow: false, fx: 0.6, veil: 170, grass: 0.35, rain: 0.4 },
-  medium: { scale: 0.8, most: 1200, samples: 4, shadow: true, fx: 0.85, veil: 240, grass: 0.65, rain: 0.7 },
-  high: { scale: 1, most: 1600, samples: 4, shadow: true, fx: 1, veil: 320, grass: 1, rain: 1 },
+  low: { scale: 0.62, most: 900, samples: 2, shadow: false, fx: 0.6, veil: 170, grass: 0.35, rain: 0.4, near: 14, tiny: 0.0095 },
+  medium: { scale: 0.8, most: 1200, samples: 4, shadow: true, fx: 0.85, veil: 240, grass: 0.65, rain: 0.7, near: 24, tiny: 0.0065 },
+  high: { scale: 1, most: 1600, samples: 4, shadow: true, fx: 1, veil: 320, grass: 1, rain: 1, near: 42, tiny: 0.0035 },
 };
 
 // What a shot does to your head: shake, a nod up (degrees), a lean to one side (degrees) and a push outwards (degrees of view). The Screen shake setting turns all of it down.
@@ -28,10 +28,14 @@ export class View {
     this.shake = 0; this.pulse = 0; this.hurt = 0; this.heal = 0; this.stop = 0; this.low = 0; this.fade = 1; this.wide = 0; this.sunK = 0; this.sunT = 0; this.scaleK = 1; this.r01 = dice(3); this.nudge = [0, 0]; this.dipY = 0; this.dipV = 0; this.blow = { up: new Spring(680, 34), lean: new Spring(420, 24), wide: new Spring(520, 34) };
   }
   async load(land, url, tell = () => {}) {
-    tell(0.1, 'The sky'); await breath(); this.sky = new Sky(this.r); this.post = new Post(this.r); this.scene.environment = this.sky.soft; tell(0.25, 'The ring'); await breath();
+    tell(0.1, 'The sky'); await breath(); this.sky = new Sky(this.r, land.map.mood); this.post = new Post(this.r); this.scene.environment = this.sky.soft; tell(0.25, 'The ring'); await breath();
     const [view, hands] = await Promise.all([LandView.load(land, url), Hands.load(url)]); this.land = land; this.landView = view; this.scene.add(view.group); tell(0.6, 'The guns'); await breath();
-    this.fp = new FP(hands, this.sky.soft); const L = LEVELS[this.level]; this.stage = new Stage(land, view, { fx: L.fx, veil: L.veil }); this.stage.ghostGun(hands.model('echo', { shell: ECHO.shell, trim: ECHO.trim, glow: ECHO.glow, brass: ECHO.brass }, { glow: 3 })); this.scene.add(this.stage.group); this.setLevel(this.level); view.shade(this.r); tell(0.7, 'The glass'); await breath();
+    this.fp = new FP(hands, this.sky.soft); const L = LEVELS[this.level]; this.stage = new Stage(land, view, { fx: L.fx, veil: L.veil }); this.stage.ghostGun(hands.model('echo', { shell: ECHO.shell, trim: ECHO.trim, glow: ECHO.glow, brass: ECHO.brass }, { glow: 3 })); this.scene.add(this.stage.group); this.settle(land, view); tell(0.7, 'The glass'); await breath();
   }
+  // Leaves one land for another. The hunters, the guns and everything quick stay.
+  fetch(land, url, tell = () => {}) { tell(0.1); return LandView.fetch(land, url).then((q) => { tell(0.35); return q; }); }
+  async travel(land, files, tell = () => {}) { if (this.land === land) return; this.landView?.dispose(); this.landView = null; await breath(); const view = LandView.make(land, files); tell(0.6); await breath(); this.sky.change(land.map.mood); this.land = land; this.landView = view; this.scene.add(view.group); this.scene.environment = this.sky.soft; this.settle(land, view); tell(0.8); await breath(); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); tell(1); }
+  settle(land, view) { const T = land.map.tide; const L = land.map.lamps ?? []; U.uLampN.value = L.length; L.forEach(([x, y, z, r, c], i) => { U.uLampP.value[i].set(x, y, z, r); U.uLampC.value[i].set(...c); }); U.uTide.value.set(T?.z ?? 0, T?.h ?? 1, T?.w ?? 1, T ? 1 : 0); this.fp.lit(this.sky.soft, MOODS[land.map.mood].sunC); this.stage.settle(land, view); this.setLevel(this.level); view.shade(this.r); }
   // Draws everything once, small, so that no first shot has to wait for the graphics chip to get ready.
   async warm(w) {
     const S = this.stage, k = this.scaleK; const L = S.warm(); L.forEach((g, i) => { g.group.position.set(0, 0, 0); const I = g.own.bones.value; for (let b = 0; b < 14; b++) { I[b * 16 + 12] = w.p.x + (i % 5) - 2; I[b * 16 + 13] = w.p.y; I[b * 16 + 14] = w.p.z - 9; } });
@@ -39,7 +43,7 @@ export class View {
     S.dome.forEach((m) => { m.visible = m.ring.visible = true; }); S.wave.forEach((m) => (m.visible = true)); S.beam.forEach((m) => (m.visible = true)); S.hung.count = S.wake.count = 1; S.boltMesh.count = S.tailMesh.count = 1; const r = dice(9), drops = [0, 3, 4].map((rar, i) => ({ item: roll(r, { power: 10, base: 'tern', rar: Math.min(rar, 3) }), x: w.p.x + i, y: w.p.y + 1, z: w.p.z - 5, t: 1, rest: 1 }));
     const own = w.drops; w.drops = drops; S.lying(0.016, w); S.boxes(w); S.curtains(w); this.fp.fl.visible = true; this.fp.dial.visible = this.fp.orb.visible = true; this.camera(w, 0.016); this.fp.update(0.016, w, [0, 0]); this.r.setSize(160, 90, false); this.post.size(160, 90, LEVELS[this.level].samples); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); await breath(); this.paint(16 / 9); w.drops = own; S.lying(0.016, w); S.fx.clear(); S.warmDone(); this.scaleK = k; this.size(this.W ?? 1280, this.H ?? 720, this.D ?? 1);
   }
-  setLevel(level) { this.level = level; const L = LEVELS[level]; this.stage && (this.stage.sun.castShadow = L.shadow); this.r.shadowMap.enabled = L.shadow; this.landView?.amount?.(L.grass, L.rain); if (this.W) this.size(this.W, this.H, this.D); }
+  setLevel(level) { this.level = level; const L = LEVELS[level]; this.stage && (this.stage.sun.castShadow = L.shadow); this.r.shadowMap.enabled = L.shadow; this.landView?.amount?.(L.grass, L.rain, L.near, L.tiny); if (this.W) this.size(this.W, this.H, this.D); }
   size(W, H, D = 1) { this.W = W; this.H = H; this.D = D; const L = LEVELS[this.level]; let k = Math.min(D, 2) * L.scale * this.scaleK; k = Math.min(k, (L.most * this.scaleK) / Math.min(W, H) , 3); const w = Math.max(160, Math.round(W * k)), h = Math.max(90, Math.round(H * k)); this.r.setSize(w, h, false); this.post?.size(w, h, L.samples); this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); }
   hear(w, said) {
     this.fp.hear(said, w); this.stage.hear(w, said, this.fp); for (const s of said) {

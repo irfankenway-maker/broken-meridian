@@ -65,7 +65,26 @@ function crawler(h, seed) {
   return { M: mesh(parts), J, h, four: true, ember: { bone: B.chest, at: [0, 0.7 * h, 0.12 * h], r: 0.12 * h }, need: 0, pane: null };
 }
 
+// Manifold has your outline: a round helmet with a dark band across it, shoulder plates, a coat, a pack on its back and your gun in its hands.
+function salvor(h, seed) {
+  const r = dice(seed), J = joints(h, { wide: 1.12, arm: 1.02 }), parts = [], S = (a, b, rings, sides = 8, rough = 0.03, turn = 0) => gem(a, b, rings.map(([t, w, d]) => [t, w * h, d * h]), sides, r, rough, turn), off = (p, x, y, z) => [p[0] + x * h, p[1] + y * h, p[2] + z * h], add = (name, bone, shape, n) => parts.push({ name, bone, pieces: shatter(shape, n, r) }), two = (name, L, R, shape, n) => { add(name, L, shape, n); add(name, R, mirror(shape), n); };
+  add('head', B.head, S(off(J.head, 0, -0.035, 0.004), off(J.head, 0, 0.125, -0.006), [[0, 0.030, 0.034], [0.16, 0.052, 0.060], [0.52, 0.064, 0.074], [0.80, 0.052, 0.062], [1, 0.016, 0.020]], 10, 0.01), 12);
+  add('visor', B.head, S(off(J.head, -0.050, 0.047, 0.060), off(J.head, 0.050, 0.047, 0.060), [[0, 0.004, 0.010], [0.2, 0.017, 0.020], [0.8, 0.017, 0.020], [1, 0.004, 0.010]], 6, 0.01), 2);
+  add('collar', B.chest, S(off(J.neck, -0.10, -0.022, 0.0), off(J.neck, 0.10, -0.022, 0.0), [[0, 0.012, 0.016], [0.3, 0.032, 0.056], [0.7, 0.032, 0.056], [1, 0.012, 0.016]], 7, 0.03), 5);
+  two('rib', B.chest, B.chest, S(off(J.chest, 0.052, -0.03, 0.002), off(J.shoulder, -0.040, 0.035, 0.0), [[0, 0.036, 0.048], [0.35, 0.052, 0.074], [0.75, 0.066, 0.080], [1, 0.034, 0.040]], 7, 0.03, 0.3), 9);
+  add('pack', B.chest, S(off(J.chest, 0, -0.02, -0.105), off(J.neck, 0, 0.012, -0.108), [[0, 0.050, 0.026], [0.12, 0.076, 0.044], [0.86, 0.076, 0.044], [1, 0.046, 0.024]], 8, 0.02, 0.39), 8); two('tank', B.chest, B.chest, S(off(J.chest, 0.052, -0.04, -0.158), off(J.neck, 0.052, 0.035, -0.158), [[0, 0.010, 0.010], [0.12, 0.026, 0.026], [0.88, 0.026, 0.026], [1, 0.008, 0.008]], 7, 0.01), 3);
+  two('shoulder', B.uarmL, B.uarmR, S(off(J.shoulder, -0.018, 0.050, 0), off(J.shoulder, 0.062, -0.075, 0.0), [[0, 0.022, 0.030], [0.3, 0.048, 0.066], [0.8, 0.038, 0.058], [1, 0.016, 0.030]], 7, 0.03), 4);
+  add('hips', B.hips, S(off(J.hips, 0, 0.075, 0), off(J.hips, 0, -0.05, 0.004), [[0, 0.070, 0.050], [0.35, 0.082, 0.058], [0.62, 0.092, 0.064], [1, 0.060, 0.044]], 9, 0.02), 7);
+  two('skirt', B.hips, B.hips, S(off(J.hips, 0.074, 0.0, -0.004), off(J.hips, 0.102, -0.215, -0.02), [[0, 0.020, 0.050], [0.4, 0.024, 0.068], [0.94, 0.018, 0.070], [1, 0.010, 0.050]], 6, 0.03), 5);
+  two('arm', B.uarmL, B.uarmR, S(J.shoulder, J.elbow, [[0, 0.028, 0.030], [0.4, 0.038, 0.042], [1, 0.026, 0.028]], 7, 0.03), 4); two('fore', B.farmL, B.farmR, S(off(J.elbow, 0, 0.018, -0.008), J.hand, [[0, 0.020, 0.022], [0.3, 0.037, 0.041], [0.82, 0.030, 0.034], [1, 0.018, 0.020]], 7, 0.03), 5); two('hand', B.farmL, B.farmR, S(off(J.hand, 0, 0.012, 0), off(J.hand, 0, -0.045, 0.014), [[0, 0.016, 0.018], [0.4, 0.024, 0.028], [1, 0.012, 0.014]], 6, 0.03), 2);
+  two('thigh', B.thighL, B.thighR, S(off(J.hip, 0.004, 0.0, 0), J.knee, [[0, 0.040, 0.044], [0.35, 0.054, 0.060], [1, 0.032, 0.036]], 7, 0.03), 6);
+  const boot = off([J.toe[0], 0, J.ankle[2] + 0.03 * h], 0, 0.075, 0); two('shin', B.shinL, B.shinR, S(off(J.knee, 0, 0.032, 0.006), boot, [[0, 0.026, 0.030], [0.25, 0.041, 0.047], [0.8, 0.036, 0.042], [1, 0.032, 0.038]], 7, 0.03), 5); two('foot', B.footL, B.footR, S([J.toe[0], 0.036 * h, J.ankle[2] - 0.022 * h], [J.toe[0], 0.022 * h, J.toe[2] + 0.052 * h], [[0, 0.026, 0.030], [0.3, 0.036, 0.036], [0.75, 0.034, 0.022], [1, 0.018, 0.012]], 8, 0.02, 0.39), 3);
+  // Your own rifle, a size too large.
+  const H = [-J.hand[0], J.hand[1], J.hand[2]]; add('gun', B.extra, S(off(H, 0, 0.012, -0.11), off(H, 0, 0.018, 0.20), [[0, 0.012, 0.026], [0.2, 0.017, 0.034], [0.72, 0.017, 0.030], [1, 0.010, 0.014]], 8, 0.02, 0.39), 6); add('gun', B.extra, S(off(H, 0, 0.018, 0.17), off(H, 0, 0.018, 0.36), [[0, 0.010, 0.010], [0.8, 0.009, 0.009], [0.86, 0.014, 0.014], [1, 0.012, 0.012]], 8, 0.0), 3); add('gun', B.extra, S(off(H, 0, 0.055, -0.01), off(H, 0, 0.055, 0.07), [[0, 0.009, 0.010], [0.5, 0.011, 0.012], [1, 0.009, 0.010]], 8, 0.0), 1);
+  return finish(parts, J, h, { ember: 0.05 });
+}
 const MAKE = {
+  manifold: () => salvor(2.0, 97),
   prism: () => biped(2.15, 11, { more: bolt }),
   shardling: () => biped(1.45, 23, { count: 0.6, more: bolt, crest: 0.7 }),
   lancer: () => biped(2.5, 31, { bulk: 0.86, arm: 1.05, crest: 1.6, wing: 1.5, more: lance }),
