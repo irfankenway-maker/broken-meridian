@@ -125,7 +125,7 @@ export class Hud {
     const B = J?.big; this.put('big', B ? B.name : '', (q) => { this.boss.classList.toggle('on', !!q); this.boss.classList.toggle('big', !!q); this.root.classList.toggle('hasbig', !!q); if (q) { this.boss.firstElementChild.textContent = q; this.lagBoss = 1; } }); if (B) { this.lagBoss += (B.k - this.lagBoss) * Math.min(1, dt * 4); this.put('bi', B.k.toFixed(3), (q) => { this.boss.querySelector('i').style.transform = `scaleX(${q})`; }); this.put('be', this.lagBoss.toFixed(3), (q) => { this.boss.querySelector('em').style.transform = `scaleX(${q})`; }); this.put('bn', B.note, (q) => { this.boss.lastElementChild.textContent = q; }); }
   }
   // A goal of the day is done.
-  goal(text, all) { const c = el(`<div class="card goal">${icon('goal')}<b>${text}</b><p>${all ? 'All three done today. ' : ''}A crate waits at Tether Station</p></div>`); this.cards.append(c); this.cardL.push({ c, t: 0, len: 7 }); }
+  goal(text, all) { const c = el(`<div class="card feat">${icon('goal')}<b>${text}</b><p>${all ? 'All three done today. ' : ''}A crate waits at Tether Station</p></div>`); this.cards.append(c); this.cardL.push({ c, t: 0, len: 7 }); }
   // Somebody (or something) you can turn to: who, and what for.
   near(q) { this.useE.classList.toggle('on', !!q); if (!q) return; this.useE.firstElementChild.textContent = WHO[q.id]?.[0] ?? 'Your boat'; this.useE.lastElementChild.innerHTML = `${this.dev === 'touch' ? '<kbd>Tap</kbd>' : this.words('{reload}')}${q.does}`; }
   // Marks in an open place: the work, what has to be shot, crates close by.
