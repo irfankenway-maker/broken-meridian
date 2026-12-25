@@ -46,6 +46,9 @@ export class View {
   // The squad: its models are fetched and drawn once before the first journey with them.
   async squad(url) { const M = this.stage.mates; if (M.P) return; await M.load(url); M.warm(this.w0 ?? { x: 0, y: 0, z: 0 }); await this.r.compileAsync(this.scene, this.cam).catch(() => {}); M.warm(null); }
   setLevel(level) { this.level = level; const L = LEVELS[level]; this.stage && (this.stage.sun.castShadow = L.shadow); this.r.shadowMap.enabled = L.shadow; this.landView?.amount?.(L.grass, L.rain, L.near, L.tiny); if (this.W) this.size(this.W, this.H, this.D); }
+  // How many lines the picture has at this level, and how many the screen could show.
+  lines() { const L = LEVELS[this.level], k = Math.min(Math.min(this.D, 2) * L.scale, L.most / Math.min(this.W, this.H), 3); return Math.max(90, Math.round(this.H * k)); }
+  most() { return Math.round(this.H * Math.min(this.D, 2)); }
   size(W, H, D = 1) { this.W = W; this.H = H; this.D = D; const L = LEVELS[this.level]; let k = Math.min(D, 2) * L.scale * this.scaleK; k = Math.min(k, (L.most * this.scaleK) / Math.min(W, H) , 3); const w = Math.max(160, Math.round(W * k)), h = Math.max(90, Math.round(H * k)); this.r.setSize(w, h, false); this.post?.size(w, h, L.samples); this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); }
   hear(w, said) {
     this.fp.hear(said, w); this.stage.hear(w, said, this.fp); for (const s of said) {
