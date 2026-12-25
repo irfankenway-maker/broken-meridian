@@ -7,13 +7,13 @@ import { Input, poll } from './input.js';
 import { Sound } from './sound.js';
 import { Shelf } from './gfx/shelf.js';
 import { Bot } from './sim/bot.js';
-import { Pace } from './pace.js';
+import { Pace, Sharp } from './pace.js'; import { Gauge } from './gfx/gauge.js';
 import { icon } from './icons.js';
 import { rumble, mute } from './pad.js';
 import { place, near } from './thumbs.js';
 import { save, prof, store } from './save.js';
 import { gather } from './files.js';
-import { upd, watchUpdates } from './update.js';
+import { upd, watchUpdates, HERE } from './update.js';
 import { TWISTS } from './sim/world.js';
 import { Zone } from './sim/zone.js';
 import { Station } from './sim/station.js';
@@ -24,15 +24,18 @@ import * as gear from './gear.js'; import * as goals from './goals.js';
 import { Foe } from './sim/foes.js';
 
 const canvas = document.getElementById('c'), root = document.getElementById('app'), html = document.documentElement, S = save.set, coarse = matchMedia('(pointer: coarse)').matches;
-const pace = new Pace(), LEVELS = ['low', 'medium', 'high'], level = () => (S.quality === 'auto' ? save.auto ?? (coarse || window.deck ? 'medium' : 'high') : S.quality);
-const game = new Game(canvas, level()), sound = new Sound();
-let mode = 'load', last = 0, slow = { t: 0, n: 0 }, wake = null, bench = null, won = 0, where = { map: 'crown', job: null }, shelf = null, dirty = true, idle = 0;
+const pace = new Pace(!!window.deck || (/Linux x86_64/.test(navigator.userAgent) && Math.min(screen.width, screen.height) === 800)), sharp = new Sharp(), LEVELS = ['low', 'medium', 'high'], BEST = coarse || window.deck ? 'medium' : 'high', level = () => (S.quality === 'auto' ? save.auto ?? BEST : S.quality);
+// Each version may try the full quality again: one bad evening must not make the picture worse for good.
+if (save.autoAt !== HERE) { save.auto = undefined; save.autoAt = HERE; }
+window.deck?.onScreen?.((s) => pace.told(s.hz, s.limit));
+const game = new Game(canvas, level()), sound = new Sound(), gauge = new Gauge(game.view.r.getContext());
+let mode = 'load', last = 0, held = false, work = 0, seen = { gaps: [], t: 0 }, room = 0, wake = null, bench = null, won = 0, where = { map: 'crown', job: null }, shelf = null, dirty = true, idle = 0;
 
 // --- The page ---
 const hudE = document.createElement('div'); hudE.id = 'hud'; root.append(hudE);
 const touchE = document.createElement('div'); touchE.id = 'touch'; const dial = (k) => `<div class="tb" data-b="${k}"><div class="dial">${icon(k)}</div>${k === 'dash' ? '<div class="pips"></div>' : ''}</div>`, plain = (k) => `<div class="tb" data-b="${k}"><div class="plain">${icon(k)}</div></div>`;
 touchE.innerHTML = `<div id="stick"><i></i></div>${['swap', 'heavy', 'fire', 'aim', 'jump', 'crouch', 'reload', 'pause', 'gear'].map(plain).join('')}${['dash', 'field', 'rewind', 'ult'].map(dial).join('')}`;
-const app = { save, get shelf() { return mode === 'play' ? null : shelf; }, thumb: (it) => shelf.thumb(it), sound: (k) => sound.ui(k), play, resume, home, test, update, dressed, go, again: () => play(where), world: () => game.w, at: () => game.land?.map.id, stay, hearAgain: (id) => { talk.stop(); talk.say(id, 1); }, moving, changed, sized: (b, d) => { place.size(b, d); layout(); } };
+const app = { save, gives: (n) => (pace.hz ? pace.gives(n) : n), get shelf() { return mode === 'play' ? null : shelf; }, thumb: (it) => shelf.thumb(it), sound: (k) => sound.ui(k), play, resume, home, test, update, dressed, go, again: () => play(where), world: () => game.w, at: () => game.land?.map.id, stay, hearAgain: (id) => { talk.stop(); talk.say(id, 1); }, moving, changed, sized: (b, d) => { place.size(b, d); layout(); } };
 const input = (app.input = new Input(canvas, { pause, gear: openGear, wear: quickWear }));
 const hud = new Hud(hudE, game, (it) => shelf.thumb(it)); hudE.insertBefore(touchE, hudE.querySelector('.cards')); hud.thumbs(touchE); hud.onwear = (it) => wearNow(it); hud.tapped(() => { if (game.w?.home) game.w.tap = true; }); const ui = new Ui(root, app); input.touch(touchE, touchE.querySelector('#stick'));
 const talk = new Talk(hud, sound); const fps = document.createElement('div'); fps.className = 'fps'; root.append(fps); let fpsT = 0, fpsN = 0;
@@ -49,9 +52,9 @@ addEventListener('error', (e) => { if (mode === 'load') ui.loading(1, `Something
 function awake(on) { if (on && !wake && navigator.wakeLock) navigator.wakeLock.request('screen').then((w) => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {}); else if (!on) wake?.release?.(); }
 function full() { if (input.dev !== 'touch' || document.fullscreenElement || !html.requestFullscreen) return; html.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); }
 // On the Deck the mouse is caught too, so the trackpad and gyro can aim beside the sticks.
-function take() { mode = 'play'; talk.paused = false; input.live = true; hudE.classList.add('on'); if (input.dev === 'keys' || window.deck) input.lock(); mute(); awake(true); sound.scene('play'); slow = { t: 0, n: 0 }; }
+function take() { mode = 'play'; talk.paused = false; input.live = true; hudE.classList.add('on'); if (input.dev === 'keys' || window.deck) input.lock(); mute(); awake(true); sound.scene('play'); pace.back(); seen = { gaps: [], t: 0 }; }
 // Brings another land in, with the loading page in front of it.
-async function travel(map, text) { if (game.land.map.id === map || game.land === map) return; mode = 'travel'; input.live = false; hudE.classList.remove('on'); talk.stop(); ui.go('load'); ui.loading(0.05, text ?? { tide: 'Going down to the harbour', crown: 'Climbing the ring', station: 'Coming home', bell: 'Going down to the last bell' }[map] ?? 'Letting go'); await new Promise((ok) => setTimeout(ok, 60)); await game.travel(map, (k) => ui.loading(0.05 + k * 0.95)); size(); }
+async function travel(map, text) { const here = game.land.map.id === map || game.land === map; if (!refit() && here) return; mode = 'travel'; input.live = false; hudE.classList.remove('on'); talk.stop(); ui.go('load'); ui.loading(0.05, text ?? { tide: 'Going down to the harbour', crown: 'Climbing the ring', station: 'Coming home', bell: 'Going down to the last bell' }[map] ?? 'Letting go'); await new Promise((ok) => setTimeout(ok, 60)); if (here) await game.view.warm(game.w); else await game.travel(map, (k) => ui.loading(0.05 + k * 0.95)); size(); }
 // Where you want to be: a story mission, the open harbour, the Crown.
 // The squad comes only where there is something to shoot at.
 const along = async (map) => { if (!S.squad || map === 'station') return; try { await game.view.squad(game.url); } catch (e) { console.warn(e); lone = 1; } }; let lone = 0;
@@ -62,7 +65,7 @@ async function fall(to) { const P = prof(), had = !to.anew && P.run; if (to.anew
 const dive = document.createElement('div'); dive.id = 'dive'; dive.innerHTML = '<div><em></em><b></b><hr><span></span></div>'; root.append(dive); const pause1 = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function plunge(way) {
   const w = game.w, run = w.run, t0 = performance.now(); mode = 'plunge'; talk.stop(); input.live = false; sweep(); run.keep = w.pack(); run.way = way; run.at = null; run.depth++; keepRun(run); dive.className = way.look; const nameE = dive.querySelector('em'); nameE.classList.remove('in'); dive.querySelector('b').textContent = `Depth ${run.depth}`; dive.querySelector('span').textContent = boss(run.depth) ? `${WORK[way.work][0]} is waiting` : WORK[way.work][0]; void dive.offsetWidth; dive.classList.add('on'); hudE.classList.remove('on'); rumble(0.7, 0.9, 420);
-  await pause1(520); try { game.away = true; const land = game.piece(run); await pause1(16); await along('fall'); game.away = false; nameE.textContent = land.map.name; nameE.classList.add('in'); await game.travel(land); } catch (e) { console.error(e); game.away = false; dive.classList.remove('on', 'off'); home(); ui.tell('The way is blocked', 'The next piece could not be made. Your fall is kept, so you can carry on from there.', 'Carry on', () => go({ map: 'fall' })); return; } const left = 1500 - (performance.now() - t0); if (left > 0) await pause1(left); if (mode !== 'plunge') return; play({ map: 'fall', run, dived: 1 }); dive.classList.add('off'); setTimeout(() => dive.classList.remove('on', 'off'), 700);
+  await pause1(520); try { game.away = true; const land = game.piece(run); await pause1(16); await along('fall'); game.away = false; nameE.textContent = land.map.name; nameE.classList.add('in'); refit(); await game.travel(land); } catch (e) { console.error(e); game.away = false; dive.classList.remove('on', 'off'); home(); ui.tell('The way is blocked', 'The next piece could not be made. Your fall is kept, so you can carry on from there.', 'Carry on', () => go({ map: 'fall' })); return; } const left = 1500 - (performance.now() - t0); if (left > 0) await pause1(left); if (mode !== 'plunge') return; play({ map: 'fall', run, dived: 1 }); dive.classList.add('off'); setTimeout(() => dive.classList.remove('on', 'off'), 700);
 }
 // What is written down at the start of every piece, so that you can come back to it.
 function keepRun(run, now = true) { const P = prof(); P.deep = Math.max(P.deep ?? 0, run.depth); P.run = structuredClone(run); store(now); }
@@ -83,7 +86,7 @@ function fell(w, run, had) {
 }
 // After a mission in the harbour you can stay there.
 function stay() { const p = game.w.p, at = { x: p.x, y: p.y, z: p.z, yaw: p.yaw }; play({ map: 'tide', job: null }); const q = game.w.p; Object.assign(q, at); q.safe = { x: at.x, y: at.y, z: at.z }; input.start(at.yaw); }
-function pause() { if (mode !== 'play') return; stop(); ui.go('pause'); }
+function pause() { if (mode !== 'play') return; stop(); if (lower) tier(lower); ui.go('pause'); }
 function stop() { mode = 'pause'; talk.hold(); input.live = false; input.clear(); hudE.classList.remove('on'); if (document.pointerLockElement) document.exitPointerLock(); awake(false); sound.scene('pause'); dirty = true; mute(); }
 function resume() { if (mode === 'pause' && !ui.now) take(); }
 function openGear() { if (mode !== 'play') return; stop(); ui.go('gear'); }
@@ -91,7 +94,7 @@ function wearNow(it) { if (gear.wear(prof(), it)) { dressed(); hud.wore(it); sou
 function quickWear() { const it = hud.best(); if (it) wearNow(it); }
 function dressed() { const w = game.w; if (!w || w.quiet) return; w.worn = prof().worn; const p = w.p, hp = p.hp / p.maxHp, sh = p.sh / p.maxSh; w.dress(); p.hp = hp * p.maxHp; p.sh = sh * p.maxSh; game.view.fp.tidy(new Set([w.worn.a.id, w.worn.b.id, w.worn.h?.id])); }
 function home() { sweep(); talk.stop(); mode = 'title'; input.live = false; hudE.classList.remove('on'); bench = null; backdrop(); ui.go('title'); sound.scene('title'); awake(false); }
-function changed(k) { if (k === 'quality') { save.auto = undefined; game.view.scaleK = 1; game.view.setLevel(level()); size(); } else if (k === 'bright') game.view.bright = S.bright; else if (k === 'fov') game.view.fov = S.fov; else if (k === 'shake') game.view.shakeK = S.shake; else if (k === 'vol' || k === 'mus' || k === 'say') sound.levels(); else if (k === 'lefty' || k === 'keys' || k === 'thumbs') device(); dirty = true; }
+function changed(k) { if (k === 'limit') { pace.back(); sharp.reset(); } else if (k === 'quality') { save.auto = undefined; lower = null; sharp.reset(); gauge.clear(); game.view.scaleK = 1; game.view.setLevel(level()); size(); } else if (k === 'bright') game.view.bright = S.bright; else if (k === 'fov') game.view.fov = S.fov; else if (k === 'shake') game.view.shakeK = S.shake; else if (k === 'vol' || k === 'mus' || k === 'say') sound.levels(); else if (k === 'lefty' || k === 'keys' || k === 'thumbs') device(); dirty = true; }
 function moving(on) { html.classList.toggle('moving', on); hudE.classList.toggle('on', on); }
 async function update() { if (window.deck?.update) { window.deck.update(); return; } store(true); try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); const n = r?.installing || r?.waiting; if (n) await new Promise((ok) => { n.addEventListener('statechange', () => n.state === 'activated' && ok()); setTimeout(ok, 6000); }); } catch { /* reload anyway */ } location.reload(); }
 near(touchE, () => ui.now === 'move', (b) => { ui.mb = b; ui.draw(); }); const wasBack = ui.back.bind(ui); ui.back = () => { if (ui.now === 'move') moving(false); wasBack(); };
@@ -132,23 +135,35 @@ function finish(w) { const P = prof(), M = w.tale; let best = false; if (M.raid)
 function lost(w) { const P = prof(), R = w.run, had = P.first.deep ?? 0; P.run = null; P.deep = Math.max(P.deep ?? 0, R.depth); P.first.deep = P.deep; P.kills += w.score.kills; store(true); talk.stop(); talk.say(['f_lost1', 'f_lost2', 'f_lost3'][R.depth % 3], 1); ui.result = { w, fall: R, best: R.depth > had, finds: R.finds }; setTimeout(() => { if (mode === 'play' && game.w === w) { sweep(); stop(); talk.paused = false; ui.go('end'); } }, 2600); }
 
 // --- Smoothness test: a computer player fights while the frames are counted ---
-async function test() { const from = ui.stack.slice(); await travel('crown'); ui.close(); void from; const w = game.fresh({ danger: 1, rule: 'easy', seed: 3, first: { supply: 1 }, worn: prof().worn, twist: 'pack' }); bench = { w, bot: new Bot(w, 0.8), t: 0, n: [], from: ui.stack, last: [0, 0] }; mode = 'bench'; hud.start(w); hudE.classList.add('on'); const p = w.p; p.x = 2; p.z = -28; p.y = game.land.floor(p.x, p.z); game.view.fade = 0.4; hud.notice('Smoothness test', 0); }
-function tested() { const L = bench.n.slice(20).sort((a, b) => a - b), avg = L.reduce((a, b) => a + b, 0) / L.length, low = L[Math.floor(L.length * 0.99)] ?? avg, f = Math.round(1000 / avg), s = Math.round(1000 / low); bench = null; hud.notice(''); const Lv = game.view.level, i = LEVELS.indexOf(Lv), good = f >= Math.min(S.limit, pace.hz || 60) * 0.93; home(); ui.tell(`${f} pictures per second`, `The slowest moments ran at ${s}. Quality was ${Lv}, the limit is ${S.limit}, and your screen shows up to ${pace.hz || 60}. ${good ? (i < 2 ? 'Smooth. You can try a higher quality.' : 'Smooth. Nothing to change.') : i > 0 ? `Quality ${LEVELS[i - 1]} would run smoother.` : 'A lower frame limit will feel steadier.'}`, 'Settings', () => { ui.tab = 'Picture'; ui.go('title'); ui.go('set', true); }); }
+async function test() { const from = ui.stack.slice(); await travel('crown'); ui.close(); void from; const w = game.fresh({ danger: 1, rule: 'easy', seed: 3, first: { supply: 1 }, worn: prof().worn, twist: 'pack' }); pace.back(); bench = { w, bot: new Bot(w, 0.8), t: 0, n: [], from: ui.stack, last: [0, 0] }; mode = 'bench'; hud.start(w); hudE.classList.add('on'); const p = w.p; p.x = 2; p.z = -28; p.y = game.land.floor(p.x, p.z); game.view.fade = 0.4; hud.notice('Smoothness test', 0); }
+function tested() { const N = bench.n.slice(40), L = N.map((x, i) => (x + N[i ? i - 1 : 1]) / 2).sort((a, b) => a - b), avg = L.reduce((a, b) => a + b, 0) / L.length, low = L[Math.floor(L.length * 0.99)] ?? avg, f = Math.round(1000 / avg), s = Math.round(1000 / low); bench = null; hud.notice(''); const Lv = game.view.level, i = LEVELS.indexOf(Lv), goal = pace.gives(S.limit), good = f >= goal * 0.93; home(); ui.tell(`${f} pictures per second`, `The slowest moments ran at ${s}. Quality was ${Lv}, the limit is ${S.limit}${goal < S.limit ? `, which this screen shows as an even ${goal}` : ''}. ${good ? (i < 2 ? 'Smooth. You can try a higher quality.' : 'Smooth. Nothing to change.') : i > 0 ? `Quality ${LEVELS[i - 1]} would run smoother.` : 'A lower frame limit will feel steadier.'}`, 'Settings', () => { ui.tab = 'Picture'; ui.go('title'); ui.go('set', true); }); }
 
-// Auto quality: when pictures keep coming late, draw fewer dots first, then drop a level.
-function watch(ms) { if (S.quality !== 'auto' || document.hidden) return; slow.t += ms; slow.n++; if (slow.t < 2500) return; const avg = slow.t / slow.n, goal = 1000 / Math.min(S.limit, pace.hz || 60); slow = { t: 0, n: 0 }; if (avg < goal * 1.18) return; const v = game.view; if (v.scaleK > 0.72) { v.scaleK = Math.max(0.7, v.scaleK - (avg > goal * 1.6 ? 0.18 : 0.1)); size(); } else { const i = LEVELS.indexOf(v.level); if (i > 0) { v.scaleK = 0.95; save.auto = LEVELS[i - 1]; store(); v.setLevel(save.auto); size(); } } }
+// Auto quality. Fewer lines only when the graphics chip is what makes pictures late, never because a limiter holds them back, and the lines come back when there is room. A level lower only when the fewest lines are still too many.
+function watch(real) {
+  if (!pace.sure) { seen = { gaps: [], t: 0 }; return; } seen.gaps.push(real); if ((seen.t += real) < 0.8) return; const gaps = seen.gaps, v = game.view; seen = { gaps: [], t: 0 }; if (S.quality !== 'auto' || document.hidden || gaps.length < 8) return;
+  const full = v.lines(), px = Math.round(full * v.scaleK), min = Math.round(full * 0.7), chip = gauge.ms, want = pace.goal(S.limit), top = chip ? Math.max(full, Math.min(v.most(), Math.round(full * 1.25))) : full, n = sharp.look({ gaps, chip, want, px, min, top, full, work, now: performance.now() }), i = LEVELS.indexOf(v.level);
+  if (n !== px) { v.scaleK = n / full; size(); gauge.clear(); room = 0; return; }
+  if (px <= min && sharp.slow >= 3 && i > 0) lower = LEVELS[i - 1]; if (lower && (++owing > 25 || !game.w.foes.some((f) => !f.dead && !f.idle))) { tier(lower); return; }
+  room = chip && px >= full && chip < want * 450 ? room + 1 : 0;
+}
+// Another level means new light and shadow for everything, and the first picture of it takes long. So never in the middle of a fight if it can wait: after it, on the next page, or between two missions.
+let lower = null, owing = 0; function tier(l) { lower = null; owing = 0; save.auto = l === BEST ? undefined : l; store(); room = 0; sharp.reset(); gauge.clear(); game.view.scaleK = 1; game.view.setLevel(l); size(); }
+// Between two missions, where nobody sees it: half a minute with plenty of room earns the lost level back.
+function refit() { const i = LEVELS.indexOf(game.view.level); if (S.quality !== 'auto') return false; if (lower) { tier(lower); return true; } if (room > 40 && i < LEVELS.indexOf(BEST)) { tier(LEVELS[i + 1]); return true; } return false; }
 
 function frame(t) {
-  requestAnimationFrame(frame); if (!pace.wants(t, S.limit)) return; const ms = t - last, dt = Math.min(0.05, ms / 1000); last = t; if (mode === 'load') { sound.update(dt, null); return; } poll(); step(dt, ms);
+  requestAnimationFrame(frame); if (held) return; const draws = mode === 'play' || mode === 'bench' || mode === 'plunge' || (mode === 'title' && ui.now !== 'set') || ui.now === 'gear';
+  if (!pace.wants(t, S.limit, { draws, busy: Math.max(gauge.ms, work), known: gauge.ms > 0 })) { if (mode === 'play') poll(true); return; } const w0 = performance.now(), real = last ? (t - last) / 1000 : 1 / 60, even = pace.even(real), dt = Math.min(0.05, even); last = t; if (mode === 'load') { sound.update(dt, null); return; } poll(); step(dt, real * 1000, Math.min(0.1, even)); work = performance.now() - w0;
 }
-function step(dt, ms = dt * 1000) {
+// go: how far the world moves on. Down to ten pictures a second it keeps its speed; what only looks nice moves less then.
+function step(dt, ms = dt * 1000, go = dt) {
   const w = game.w; if (S.fps && ms < 1000) { fpsT += ms; if (++fpsN >= 30) { fps.textContent = Math.round(1000 * fpsN / fpsT); fpsT = fpsN = 0; } } else if (!S.fps && fps.textContent) fps.textContent = '';
   if (mode === 'play') {
-    const I = input.read(dt, w); if (mode !== 'play') return; input.ease(w.p, I); w.speaker = talk.now && LINES[talk.now][0]; game.step(dt, I); if (mode !== 'play') return; if (ms < 200) watch(ms); game.show(dt, [input.dx, input.dy]); hud.update(dt, w, input); sound.update(dt, w); talk.update(dt);
+    const I = input.read(dt, w); if (mode !== 'play') return; input.ease(w.p, I); w.speaker = talk.now && LINES[talk.now][0]; game.step(go, I); if (mode !== 'play') return; if (ms < 200) watch(ms / 1000); gauge.start(); game.show(dt, [input.dx, input.dy]); gauge.stop(); hud.update(dt, w, input); sound.update(dt, w); talk.update(dt);
     if (won) { const c = w.chests.find((q) => q.kind === 'crown' || (w.zone && (q.kind === 'story' || q.kind === 'raid'))); if (c?.open) { won += dt; if (won > 3.4) w.call(); if (won > 4.6 && !w.drops.length && !c.give?.length && (!talk.busy || won > 26)) { won = 0; stop(); talk.stop(); ui.go('end'); } } }
   } else if (mode === 'plunge') { if (!game.away && w.over) { game.view.wide = Math.min(2.4, game.view.wide + dt * 9); game.show(dt); } sound.update(dt, null);
   } else if (mode === 'bench') {
-    const b = bench, i = b.bot.input(dt); game.step(dt, i); game.show(dt, [i.yaw - b.last[0], i.pitch - b.last[1]]); hud.update(dt, w, input); b.last = [i.yaw, i.pitch]; w.p.hp = w.p.maxHp; if (ms < 1000) b.n.push(ms); b.t += dt; if (b.t > 15) tested();
+    const b = bench, i = b.bot.input(dt); game.step(go, i); gauge.start(); game.show(dt, [i.yaw - b.last[0], i.pitch - b.last[1]]); gauge.stop(); hud.update(dt, w, input); b.last = [i.yaw, i.pitch]; w.p.hp = w.p.maxHp; if (ms < 1000) b.n.push(ms); b.t += dt; if (b.t > 15) tested();
   } else {
     ui.pads(dt); sound.update(dt, null); talk.update(dt); if (ui.now === 'gear' && shelf?.rect) shelf.draw(dt, app.colour);
     else if (mode === 'title' && (ui.stack[0] === 'title' && ui.now !== 'set')) { if ((idle = (idle + 1) % 9) === 0) shelf.warm([...Object.values(prof().worn), ...prof().bag].filter(Boolean)); for (const f of w.foes) { f.age += dt; f.set(); } game.view.camera(w, 0); game.view.update(dt, w, [0, 0]); game.view.paint(undefined, false); } else if (dirty) { dirty = false; if (mode === 'pause') game.show(0); }
@@ -168,6 +183,6 @@ function news() { if (upd.ready) hud.notice(`Version ${upd.v} is ready in the me
   ui.loading(0.05); ui.go('load'); requestAnimationFrame(frame); document.fonts?.load?.("700 20px 'Saira Extra Condensed'"); device(); const V = game.view; V.fov = S.fov; V.bright = S.bright; V.shakeK = S.shake;
   await game.load('/data/', (k, text) => ui.loading(k, text), prof().runs ? 'station' : 'tide'); ui.loading(0.85, 'Your gear'); shelf = await Shelf.load('/data/', V); await sound.load((k) => ui.loading(0.85 + k * 0.13, 'The sounds')); size(); ui.loading(1); home(); setTimeout(() => gather(() => mode === 'play'), 6000);
   // For tests and pictures: the page can be driven from outside, one step at a time.
-  window.bm = { plunge, fall, begin, game, ui, hud, talk, go, Zone, input, save, sound, app, clock, step, set hold(v) { S.limit = v ? 0.001 : 60; }, get mode() { return mode; } }; window.ready = 1;
+  window.bm = { plunge, fall, begin, game, ui, hud, talk, go, Zone, input, save, sound, app, clock, step, pace, sharp, gauge, set hold(v) { held = !!v; }, get mode() { return mode; } }; window.ready = 1;
 })().catch((e) => { console.error(e); ui.loading(1, `Something went wrong: ${e.message}. ${AGAIN}`); });
 if ('serviceWorker' in navigator && import.meta.env.PROD && !window.deck) navigator.serviceWorker.register('/sw.js').catch(() => {});

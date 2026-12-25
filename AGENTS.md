@@ -40,6 +40,7 @@ A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.
 
 ## Steam Deck
 - `desktop/` wraps the built game in Electron as one file that updates itself from the latest GitHub release and puts its own pictures into the Steam library. `cd desktop && npm ci && npm run build` makes `desktop/out/Broken-Meridian-SteamDeck.AppImage`.
+- `src/pace.js` draws only every Nth refresh, moves the game by even steps, and lowers the sharpness only when the graphics chip is the reason (`src/gfx/gauge.js`). The Deck's own limit slows the screen without telling the browser, so `desktop/screen.cjs` reads the real rate. `node scripts/rate.mjs` plays the real loop on more than forty made-up screens, limits, slow devices and busy moments and measures stutter, delay and sharpness. Run it after touching the loop.
 - `node scripts/deck.mjs FILE FOLDER` opens that file on a made-up screen and plays with a made-up controller and Steam folder; with `BM_FEED` it also checks an update from start to restart.
 - `node scripts/steam.mjs [name] [size]` draws the Steam pictures from the game itself (scenes in `scripts/steam.json`).
 - Publishing a GitHub release with the tag `vX.Y.Z` builds the file and attaches it (`.github/workflows/steam-deck.yml`).

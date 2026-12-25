@@ -14,16 +14,19 @@ function fill(g, ax, v) {
 }
 export const setPad = (on) => { if (pad.on !== on) { pad.on = on; dispatchEvent(new Event('device')); } };
 // Reads once per frame. Of several pads, the one touched last wins.
-export function poll() {
+// early: read between two pictures. A short press then still counts at the next picture, instead of falling between them.
+const early = new Uint8Array(24);
+export function poll(between = false) {
   let best = null; for (const g of navigator.getGamepads?.() || []) { if (!g?.connected || (g.mapping !== 'standard' && !raw(g))) continue; fill(g, tax, tv); const busy = tax.some((a) => Math.abs(a) > 0.35) || tv.some((x) => x > 0.4); if (busy) seen.set(g.index, performance.now()); if (!best || (seen.get(g.index) || 0) > (seen.get(best.index) || 0)) best = g; if (busy) setPad(true); }
   pad.g = best; if (best) fill(best, pad.axes, pad.v); else { pad.axes.fill(0); pad.v.fill(0); }
   for (let i = 0; i < 4; i++) { const a = pad.axes[i], k = (i < 2 ? 16 : 20) + (i % 2 ? 0 : 2); pad.v[k] = Math.max(0, -a); pad.v[k + 1] = Math.max(0, a); }
   for (let i = 0; i < 24; i++) { const d = pad.v[i] > (i > 15 ? (pad.down[i] ? 0.4 : 0.6) : pad.down[i] ? 0.25 : 0.4) ? 1 : 0; if (!d) muted[i] = 0; pad.hit[i] = d && !pad.down[i] && !muted[i] ? 1 : 0; pad.down[i] = d; }
+  for (let i = 0; i < 24; i++) if (between) { early[i] |= pad.hit[i]; pad.hit[i] = 0; } else if (early[i]) { pad.hit[i] = 1; early[i] = 0; }
   if (pad.hit.includes(1)) dispatchEvent(new Event('padpress')); // the browser itself says nothing when a button is pressed
 }
 export const isDown = (i) => !!pad.down[i] && !muted[i];
 // Buttons held right now stop counting until they are let go, so closing a menu with A doesn't also make you jump.
-export const mute = () => { muted.set(pad.down); pad.hit.fill(0); };
+export const mute = () => { muted.set(pad.down); pad.hit.fill(0); early.fill(0); };
 export function stick(i, dead = 0.14) { const x = pad.axes[i], y = pad.axes[i + 1], l = Math.hypot(x, y); if (l < dead) return [0, 0]; const k = Math.min(1, (l - dead) / (0.96 - dead)) / l; return [x * k, y * k]; }
 // now: cuts off whatever is still shaking.
 export function rumble(strong, weak, ms, now = false) { if (!save.set.buzz) return; if (!pad.on) { if (matchMedia('(pointer: coarse)').matches && strong > 0.1) navigator.vibrate?.(Math.round(Math.min(60, Math.max(14, ms * strong * 0.42)))); return; } const a = pad.g?.vibrationActuator, t = performance.now(), p = strong + weak; if (!a?.playEffect || (!now && t < quiet && p < loud)) return; quiet = t + ms; loud = p; a.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => {}); }
