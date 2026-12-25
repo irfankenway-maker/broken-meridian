@@ -139,7 +139,7 @@ function tested() { const L = bench.n.slice(20).sort((a, b) => a - b), avg = L.r
 function watch(ms) { if (S.quality !== 'auto' || document.hidden) return; slow.t += ms; slow.n++; if (slow.t < 2500) return; const avg = slow.t / slow.n, goal = 1000 / Math.min(S.limit, pace.hz || 60); slow = { t: 0, n: 0 }; if (avg < goal * 1.18) return; const v = game.view; if (v.scaleK > 0.72) { v.scaleK = Math.max(0.7, v.scaleK - (avg > goal * 1.6 ? 0.18 : 0.1)); size(); } else { const i = LEVELS.indexOf(v.level); if (i > 0) { v.scaleK = 0.95; save.auto = LEVELS[i - 1]; store(); v.setLevel(save.auto); size(); } } }
 
 function frame(t) {
-  requestAnimationFrame(frame); if (!pace.wants(t, S.limit)) return; const ms = t - last, dt = Math.min(0.05, ms / 1000); last = t; if (mode === 'load') return; poll(); step(dt, ms);
+  requestAnimationFrame(frame); if (!pace.wants(t, S.limit)) return; const ms = t - last, dt = Math.min(0.05, ms / 1000); last = t; if (mode === 'load') { sound.update(dt, null); return; } poll(); step(dt, ms);
 }
 function step(dt, ms = dt * 1000) {
   const w = game.w; if (S.fps && ms < 1000) { fpsT += ms; if (++fpsN >= 30) { fps.textContent = Math.round(1000 * fpsN / fpsT); fpsT = fpsN = 0; } } else if (!S.fps && fps.textContent) fps.textContent = '';
@@ -155,11 +155,16 @@ function step(dt, ms = dt * 1000) {
   }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.hush(true); } else sound.hush(false); }); addEventListener('blur', () => { if (input.dev !== 'touch') pause(); });
-addEventListener('pointerdown', () => sound.wake(), true); addEventListener('keydown', () => sound.wake(), true);
+addEventListener('pointerdown', () => sound.wake(), true); addEventListener('keydown', () => sound.wake(), true); addEventListener('pointerup', () => sound.wake(), true); addEventListener('padpress', hear); // on a phone only letting go counts as permission
+// Some browsers do not take a controller button as permission for sound. Then say what does.
+let asked = false; function hear() { sound.wake(); if (!asked && !window.deck) setTimeout(() => { if (asked || sound.held || sound.ctx?.state !== 'suspended') return; asked = true; hud.notice('Tap the screen or press a key once for sound', 8); sound.ctx.addEventListener('statechange', () => hud.notice(''), { once: true }); }, 800); }
+if (window.deck) { window.deck.onAwake?.(() => sound.again()); navigator.mediaDevices?.addEventListener?.('devicechange', () => sound.again()); }
 watchUpdates(() => { if (ui.now === 'title' || ui.now === 'pause') ui.draw(); news(); });
 function news() { if (upd.ready) hud.notice(`Version ${upd.v} is ready in the menu`, 9); }
 
 (async () => {
+  // The Steam Deck file may make sound from the start. A browser has to wait for the first press.
+  if (window.deck) sound.wake();
   ui.loading(0.05); ui.go('load'); requestAnimationFrame(frame); document.fonts?.load?.("700 20px 'Saira Extra Condensed'"); device(); const V = game.view; V.fov = S.fov; V.bright = S.bright; V.shakeK = S.shake;
   await game.load('/data/', (k, text) => ui.loading(k, text), prof().runs ? 'station' : 'tide'); ui.loading(0.85, 'Your gear'); shelf = await Shelf.load('/data/', V); await sound.load((k) => ui.loading(0.85 + k * 0.13, 'The sounds')); size(); ui.loading(1); home(); setTimeout(() => gather(() => mode === 'play'), 6000);
   // For tests and pictures: the page can be driven from outside, one step at a time.

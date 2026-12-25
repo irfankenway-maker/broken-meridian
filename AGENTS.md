@@ -33,6 +33,7 @@ A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.
 - No flat pictures moving around: finds, guns, hunters and effects are real models.
 - Menus stand still and are easy to read. Things move when they arrive or when you press them.
 - No loud, high or ringing sounds. `ear.py` reports how bright each sound is and how long a clear high note lasts.
+- Sound must not wait for a tap or a key: the browser has no event for controller buttons, so `poll()` sends `padpress`, and the Deck file starts its sound at once.
 - Sprinting while crouched stands you up and runs. The fire button on the phone aims first, then shoots.
 - Big files carry a print of their contents in their built name (`named()` in `src/files.js`), so an update never mixes old models with new code.
 - About 1.1 to 1.7 million triangles and 110 to 220 draws per picture (the most with several hunters close by). Keep it there: the phone has to stay smooth.
@@ -44,7 +45,7 @@ A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.
 - Publishing a GitHub release with the tag `vX.Y.Z` builds the file and attaches it (`.github/workflows/steam-deck.yml`).
 
 ## Releasing
-Raise `version` in `package.json`, `package-lock.json`, `desktop/package.json` and `desktop/package-lock.json`, or running games will not notice the update. Before going live, a picky critic plays the build and what it finds gets fixed. Pushing to `main` puts it online.
+Raise `version` in `package.json`, `package-lock.json`, `desktop/package.json` and `desktop/package-lock.json`, or running games will not notice the update. Before going live, a picky critic plays the build and what it finds gets fixed. Pushing to `main` puts it online. Other branches are not uploaded (`vercel.json`): all of the owner's games share 100 uploads a day.
 
 ## Credits
 Gun recordings: Free Firearm Sound Library (CC0) by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney. Ground surfaces: see `tools/tex.py`. Fonts: Saira (OFL). Everything else is made by the code in `tools/`.
