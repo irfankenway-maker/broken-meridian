@@ -1,5 +1,5 @@
 // The Steam Deck and Linux build: one full-screen window around the same game, with its files inside.
-const { app, BrowserWindow, Menu, ipcMain, net, powerSaveBlocker, protocol, session } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, net, powerMonitor, powerSaveBlocker, protocol, session } = require('electron');
 const update = require('./update.cjs'), { dress } = require('./art.cjs'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const ROOT = path.join(__dirname, 'app'), HOME = 'game://play/', window_ = process.argv.includes('--window');
 // Gamescope and the desktop both serve X11. The Deck's graphics driver is fine, so never fall back to software for being "unknown".
@@ -14,6 +14,7 @@ app.whenReady().then(() => {
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(HOME)) e.preventDefault(); });
   // Pointer lock needs a click. Starting a run with a button isn't one, so grant it here for gyro and trackpad aiming.
   ipcMain.on('lock', () => w.webContents.executeJavaScript("document.getElementById('c').requestPointerLock()?.catch?.(() => {}); 0", true).catch(() => {}));
+  powerMonitor.on('resume', () => { if (!w.isDestroyed()) w.webContents.send('awake'); });   // the Deck slept: the game opens its sound again
   ipcMain.on('quit', () => app.quit()); ipcMain.on('restart', update.restart);
   let news = null; update.watch((u) => { news = u; if (!w.isDestroyed()) w.webContents.send('update', u); }); w.webContents.on('did-finish-load', () => news && w.webContents.send('update', news));
   w.webContents.on('render-process-gone', (_, d) => { if (d.reason !== 'clean-exit') w.reload(); });

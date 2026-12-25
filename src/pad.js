@@ -19,6 +19,7 @@ export function poll() {
   pad.g = best; if (best) fill(best, pad.axes, pad.v); else { pad.axes.fill(0); pad.v.fill(0); }
   for (let i = 0; i < 4; i++) { const a = pad.axes[i], k = (i < 2 ? 16 : 20) + (i % 2 ? 0 : 2); pad.v[k] = Math.max(0, -a); pad.v[k + 1] = Math.max(0, a); }
   for (let i = 0; i < 24; i++) { const d = pad.v[i] > (i > 15 ? (pad.down[i] ? 0.4 : 0.6) : pad.down[i] ? 0.25 : 0.4) ? 1 : 0; if (!d) muted[i] = 0; pad.hit[i] = d && !pad.down[i] && !muted[i] ? 1 : 0; pad.down[i] = d; }
+  if (pad.hit.includes(1)) dispatchEvent(new Event('padpress')); // the browser itself says nothing when a button is pressed
 }
 export const isDown = (i) => !!pad.down[i] && !muted[i];
 // Buttons held right now stop counting until they are let go, so closing a menu with A doesn't also make you jump.
