@@ -1,0 +1,3 @@
+// Joins the corners of a shape that lie at the same place, so that light runs smoothly over it and the graphics chip works out each corner once.
+import * as THREE from 'three';
+export function weld(g) { const p = g.attributes.position, map = new Map(), at = [], pos = []; for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) * 4000)},${Math.round(p.getY(i) * 4000)},${Math.round(p.getZ(i) * 4000)}`; let j = map.get(k); if (j === undefined) { j = pos.length / 3; map.set(k, j); pos.push(p.getX(i), p.getY(i), p.getZ(i)); } at.push(j); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(g.index ? [...g.index.array].map((i) => at[i]) : at); o.computeVertexNormals(); return o; }

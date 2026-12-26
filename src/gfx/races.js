@@ -1,6 +1,7 @@
 // Draws the two other peoples: the living reef (wet flesh, shell and light) and the machines (cut stone, gold and light), and what only they do: acid on the ground, arms that hold you, beams, seeds that burst.
 import * as THREE from 'three';
 import { U, SKY, FOG, SHADE } from './light.js';
+import { wear } from './metal.js';
 import { BONES } from '../glass/bodies.js';
 import { POSE, MAXP } from './glass.js';
 import { KIND } from '../sim/foes.js';
@@ -64,7 +65,7 @@ export class Alien {
     this.own = { bones: { value: I }, piece: { value: new Float32Array(MAXP) }, hit: v4(), push: v4(), floor: { value: 0 }, dead: { value: 0 }, ember: v4(), emberC: { value: new THREE.Color(2.2, 0.72, 0.16) }, flash: { value: 0 }, glassC: { value: new THREE.Color() }, alpha: { value: 1 }, rim: { value: 0 }, big: { value: 1 }, ripe: { value: 0 } }; const o = this.own;
     const u = { ...U, uBone: o.bones, uPiece: o.piece, uHit: o.hit, uPush: o.push, uFloor: o.floor, uDead: o.dead, uEmber: o.ember, uEmberC: o.emberC, uFlash: o.flash, uRim: o.rim, uRipe: o.ripe, uSize: { value: b.h }, uA: C(T[0]), uB: C(T[1]), uC: C(T[2]), uGlow: C(T[3]) }, g = geometry(b, kind);
     const body = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: reef ? REEF_FS : STONE_FS, side: THREE.DoubleSide }), shade = new THREE.ShaderMaterial({ uniforms: u, vertexShader: SHADOW_VS, fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }', side: THREE.DoubleSide }), halo = new THREE.ShaderMaterial({ uniforms: u, vertexShader: HALO_VS, fragmentShader: HALO_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.group = new THREE.Group(); const add = (geo, m, r) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.renderOrder = r; this.group.add(q); return q; }; this.body = add(g, body, 1); this.body.castShadow = true; this.body.customDepthMaterial = shade; this.halo = add(QUAD, halo, 12); this.mats = [body, shade, halo];
+    this.group = new THREE.Group(); const add = (geo, m, r) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.renderOrder = r; this.group.add(q); return q; }; this.body = add(g, body, 1); this.lean = (d) => wear([this.body], g, kind + ':', d, 5.5 * Math.min(b.h, 3)); this.body.castShadow = true; this.body.customDepthMaterial = shade; this.halo = add(QUAD, halo, 12); this.mats = [body, shade, halo];
   }
   dispose() { this.mats.forEach((m) => m.dispose()); this.group.removeFromParent(); }
 }

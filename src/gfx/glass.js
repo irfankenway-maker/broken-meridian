@@ -1,6 +1,7 @@
 // Draws a glass hunter: first what burns inside, then the clear body over it. Every piece can crack, come loose, and fly when the hunter shatters.
 import * as THREE from 'three';
 import { U, SKY, FOG } from './light.js';
+import { wear } from './metal.js';
 import { BONES } from '../glass/bodies.js';
 export const MAXP = 192;
 export const POSE = /* glsl */`
@@ -67,7 +68,7 @@ export class Glass {
     const v4 = () => ({ value: new THREE.Vector4() }), I = new Float32Array(BONES * 16); for (let i = 0; i < BONES; i++) I[i * 16] = I[i * 16 + 5] = I[i * 16 + 10] = I[i * 16 + 15] = 1;
     this.own = { bones: { value: I }, piece: { value: new Float32Array(MAXP) }, hit: v4(), push: v4(), floor: { value: 0 }, dead: { value: 0 }, ember: v4(), emberC: { value: new THREE.Color(2.2, 0.72, 0.16) }, flash: { value: 0 }, glassC: { value: new THREE.Color(0.13, 0.52, 0.62) }, alpha: { value: 1 }, rim: { value: 0 }, big: { value: b.giant ? 5 : 1 } }; const u = uniforms(this.own), [g, k] = geometry(b, kind);
     const depth = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }', colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 40 }), body = new THREE.ShaderMaterial({ uniforms: u, vertexShader: BODY_VS, fragmentShader: BODY_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide }), core = new THREE.ShaderMaterial({ uniforms: u, vertexShader: CORE_VS, fragmentShader: CORE_FS }); depth.transparent = body.transparent = true;
-    this.group = new THREE.Group(); const add = (geo, m, o) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.renderOrder = o; this.group.add(q); return q; }; this.core = add(k, core, 0); this.pre = add(g, depth, 10); this.body = add(g, body, 11);
+    this.group = new THREE.Group(); const add = (geo, m, o) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.renderOrder = o; this.group.add(q); return q; }; this.core = add(k, core, 0); this.pre = add(g, depth, 10); this.body = add(g, body, 11); this.lean = (d) => wear([this.pre, this.body], g, kind + ':', d, 5.5 * Math.min(b.h, 3));
     const shade = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEPTH_VS, fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }', side: THREE.DoubleSide }); this.pre.castShadow = true; this.pre.customDepthMaterial = shade; const halo = new THREE.ShaderMaterial({ uniforms: u, vertexShader: HALO_VS, fragmentShader: HALO_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); this.halo = add(QUAD, halo, 12); this.mats = [depth, body, core, shade, halo];
   }
   dispose() { this.mats.forEach((m) => m.dispose()); this.group.removeFromParent(); }

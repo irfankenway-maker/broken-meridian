@@ -11,13 +11,21 @@ export function unpack(head, buf, flip = false) {
   const L = I.length, J = I.slice(); let a = 0; for (const last of [false, true]) for (let i = 0; i < L; i += 3) if ((mat[J[i] * 4] === 6) === last) { I[a] = J[i]; I[a + 1] = J[i + 1]; I[a + 2] = J[i + 2]; a += 3; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('mat', new THREE.BufferAttribute(mat, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
+// The simple shape of a model from tools/far.mjs: the same points with fewer faces between them.
+export const thin = (g, F, name) => { const h = F.head[name], t = new THREE.BufferGeometry(); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]); t.setIndex(new THREE.BufferAttribute(h.big ? new Uint32Array(F.buf.slice(h.at, h.at + h.tri * 12)) : new Uint16Array(F.buf.slice(h.at, h.at + h.tri * 6)), 1)); g.boundingSphere ?? g.computeBoundingSphere(); t.boundingSphere = g.boundingSphere; return t; };
+// Lets some meshes wear the real shape of a model up close and its simple one from `far` metres on. The simple shape is made when it is first needed.
+const lean = { F: null };
+export function wear(ms, full, name, d, far) {
+  if (full.lite === undefined && lean.F) { const h = lean.F.head[name]; full.lite = h && (!h.n || h.n === full.attributes.position.count) ? thin(full, lean.F, name) : null; }
+  const now = ms[0].geometry === full.lite, g = full.lite && d > far * (now ? 0.88 : 1) ? full.lite : full; if (ms[0].geometry !== g) for (const m of ms) m.geometry = g;
+}
 const ok = (r) => { if (!r.ok) throw new Error(`${r.url} did not arrive (${r.status})`); return r; };
 const had = new Map();
 // Each file is fetched once, whoever asks for it.
 export const pack = (name) => { if (!had.has(name)) had.set(name, bring(name).catch((e) => { had.delete(name); throw e; })); return had.get(name); };
 // Two files that are used as if they were one.
 export const both = (a, b) => ({ head: { ...a.head, ...b.head }, get: (k, flip) => (a.head[k] ? a : b).get(k, flip) });
-async function bring(name) { const [head, buf] = await Promise.all([fetch('/' + named(`${name}.json`.slice(1))).then((r) => ok(r).json()), fetch('/' + named(`${name}.bin`.slice(1))).then((r) => ok(r).arrayBuffer())]); return { head, buf, get: (k, flip) => unpack(head[k], buf, flip) }; }
+async function bring(name) { const [head, buf] = await Promise.all([fetch('/' + named(`${name}.json`.slice(1))).then((r) => ok(r).json()), fetch('/' + named(`${name}.bin`.slice(1))).then((r) => ok(r).arrayBuffer())]); const P = { head, buf, get: (k, flip) => unpack(head[k], buf, flip) }; if (name.endsWith('/far')) lean.F = P; return P; }
 // Colour, then how rough, for each of the eight kinds of surface.
 export const PAINT = { shell: [0.62, 0.595, 0.54], trim: [0.72, 0.30, 0.10], dark: [0.045, 0.05, 0.056], steel: [0.42, 0.44, 0.46], grip: [0.028, 0.03, 0.033], glow: [0.25, 1.0, 0.92], lens: [0.02, 0.05, 0.06], brass: [0.78, 0.50, 0.20] };
 const ORDER = ['shell', 'trim', 'dark', 'steel', 'grip', 'glow', 'lens', 'brass'], ROUGH = [0.42, 0.46, 0.5, 0.3, 0.84, 0.5, 0.04, 0.32], METAL = [0.04, 0.1, 0.7, 1, 0, 0, 0.2, 1];
