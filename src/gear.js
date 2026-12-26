@@ -8,12 +8,18 @@ export const all = (P) => [...P.bag, ...Object.values(P.worn)].filter(Boolean);
 // Power belongs to you. Everything you own always has yours, so nothing you like ever gets too weak to use.
 export function level(P) { for (const it of all(P)) it.power = P.power; return P.power; }
 // Every run makes you stronger, whatever it brought. weight: 1 for a short run, more for a strike or the raid. Returns how much.
-export function grow(P, danger, weight = 1) { const was = P.power, n = gain(was, wanted(danger), weight); P.power = Math.round((was + n) * 100) / 100; level(P); return P.power - was; }
+// to: the power it was made for, when that is not what the danger says (a mission of the story).
+export function grow(P, danger, weight = 1, to = wanted(danger)) { const was = P.power, n = gain(was, to, weight); P.power = Math.round((was + n) * 100) / 100; level(P); return P.power - was; }
 // The place a find goes to when you wear it. A gun replaces the same kind of gun, or else the weaker of the two.
 export const slotFor = (it, worn) => (it.slot !== 'gun' ? it.slot : GUNS[it.base].heavy ? 'h' : worn.a.base === it.base && worn.b.base !== it.base ? 'a' : worn.b.base === it.base && worn.a.base !== it.base ? 'b' : worn.a.fav && !worn.b.fav ? 'b' : worn.b.fav && !worn.a.fav ? 'a' : rate(worn.a) <= rate(worn.b) ? 'a' : 'b');
 // How much better a find is than what it would replace, in power.
 export const versus = (it, worn, slot = slotFor(it, worn)) => { const old = worn[slot]; return rate(it) - (old ? rate(old) : Math.round(worn.a.power) - 1); };
 export function wear(P, it, slot = slotFor(it, P.worn)) { const was = P.worn[slot], k = P.bag.indexOf(it); if (k < 0 || was === it) return false; P.bag.splice(k, 1); if (was) P.bag.push(was); P.worn[slot] = it; delete it.fresh; return true; }
+export { wear as takeOn };
+// The other way round: what you just put on goes back into the bag, and what was there before comes back. was: null when the place was empty.
+export function takeBack(P, slot, was) { const it = P.worn[slot], k = was ? P.bag.indexOf(was) : -1; if (!it || (was && k < 0)) return false; if (was) P.bag.splice(k, 1); P.worn[slot] = was ?? null; P.bag.push(it); return true; }
+// Locked finds stay: nothing breaks them, and the quick button never takes them off.
+export const lock = (P, it) => { if (it.fav) delete it.fav; else it.fav = 1; return !!it.fav; };
 // Your favourites can never be broken, not by hand and not by a full bag.
 export function breakUp(P, it) { const k = P.bag.indexOf(it); if (k < 0 || it.fav) return 0; P.bag.splice(k, 1); const n = scrap(it); P.glass += n; return n; }
 // Finds that are weaker than what you wear and not rare enough to miss.

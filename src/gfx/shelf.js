@@ -34,7 +34,7 @@ export class Shelf {
   }
   // Draws one small picture ahead of time, your own finds first, so that neither the gear page nor a pick-up in a fight has to wait for one.
   warm(own) {
-    const L = (this.todo ??= [...own, ...[1, 2, 0].flatMap((r) => MAKERS.flatMap((_, maker) => [...['tern', 'magpie', 'bittern', 'grebe', 'heron', ...(r ? ['skua', 'gannet'] : [])].map((base) => ({ slot: 'gun', base, maker, r })), ...(r > 1 ? [] : ['helm', 'arms', 'chest', 'legs'].map((slot) => ({ slot, maker, r })))])), ...['echo', 'loud', 'rain'].map((base) => ({ slot: 'gun', base, maker: 0, r: 4 }))]);
+    const L = (this.todo ??= [...own, ...[1, 2, 0].flatMap((r) => MAKERS.flatMap((_, maker) => [...['tern', 'magpie', 'bittern', 'grebe', 'heron', 'swift', 'finch', 'rook', 'wren', 'coot', 'kestrel', 'dipper', 'ibis', 'raven', ...(r ? ['skua', 'gannet'] : [])].map((base) => ({ slot: 'gun', base, maker, r })), ...(r > 1 ? [] : ['helm', 'arms', 'chest', 'legs'].map((slot) => ({ slot, maker, r })))])), ...['echo', 'loud', 'rain', 'prime', 'twins', 'shrike'].map((base) => ({ slot: 'gun', base, maker: 0, r: 4 }))]);
     while (L.length) { const it = L.shift(); if (!this.kept.has(this.key(it))) { this.thumb(it); return; } }
   }
   // The big one. rect: where it should stand on the screen, in CSS pixels.
