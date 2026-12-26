@@ -26,7 +26,7 @@ export class Maker {
     for (const e of this.extra) feel(A, e, M.pieces);
     const cat = (a, b) => { const c = new Float32Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; }; const out = { pieces: M.pieces, pos: cat(D.pos, A.pos), nor: cat(D.nor, A.nor), core: cat(D.core, A.core), info: cat(D.info, A.info), skin: cat(skin, A.skin) }; out.count = out.pos.length / 3;
     const pane = out.pieces.map((p, i) => (p.part === 'pane' ? i : -1)).filter((i) => i >= 0);
-    return { M: out, J, h, ember: { bone: o.emberBone ?? B.chest, at: o.ember, r: o.r * h }, need: 0, pane: pane.length ? pane : null, ...o.flags };
+    return { M: out, J, h, ember: { bone: o.emberBone ?? B.chest, at: o.ember, r: o.r * h }, need: 0, pane: pane.length ? pane : null, ...(o.flags?.plan ? { giant: 1 } : null), ...o.flags };
   }
 }
 // Round flesh: normals that run smoothly over every outer face, one more cut of every triangle, and small lumps.
