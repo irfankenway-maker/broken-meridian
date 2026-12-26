@@ -201,8 +201,8 @@ export class World {
     if (s.perks?.includes('bye')) this.goodbye(f, s); this.earn(f);
     if (f.K.boss) return this.won(f); this.leaves(f);
   }
-  // What somebody leaves behind: glass, sometimes something that heals or brings your powers back, and gear only from those with a name and, now and then, from the biggest ones.
-  leaves(f) { const p = this.p, W = f.K.power || 1; if (f.elite) this.drop(this.find({ least: 1 }), f.x, f.y + 1, f.z); else if (W >= 3 && this.r() < 0.05) this.drop(this.find({ least: 1 }), f.x, f.y + 1, f.z); const n = f.elite ? 5 : this.r() < 0.35 + W * 0.15 ? 1 + (W > 2 ? 1 : 0) : 0; for (let i = 0; i < n; i++) this.bit('glass', f.x, f.mid, f.z); if (this.r() < (p.hp < p.maxHp * 0.6 ? 0.34 : 0.08)) this.bit('heal', f.x, f.mid, f.z); if (this.r() < 0.035 * (1 + W)) this.bit('spark', f.x, f.mid, f.z); }
+  // What somebody leaves behind: glass, sometimes something that heals or brings your powers back, and gear only from those with a name and, now and then, from the biggest ones, and never twice within two minutes: a find has to stay something special.
+  leaves(f) { const p = this.p, W = f.K.power || 1, gift = (f.elite || (W >= 3 && this.r() < 0.05)) && this.real > (this.sated ?? -1); if (gift) { this.sated = this.real + 110; this.drop(this.find({ least: 1 }), f.x, f.y + 1, f.z); } const n = f.elite ? (gift ? 5 : 9) : this.r() < 0.35 + W * 0.15 ? 1 + (W > 2 ? 1 : 0) : 0; for (let i = 0; i < n; i++) this.bit('glass', f.x, f.mid, f.z); if (this.r() < (p.hp < p.maxHp * 0.6 ? 0.34 : 0.08)) this.bit('heal', f.x, f.mid, f.z); if (this.r() < 0.035 * (1 + W)) this.bit('spark', f.x, f.mid, f.z); }
   // Glass that is yours. owed: what the save has not been told about yet.
   coin(n) { this.score.glass = (this.score.glass ?? 0) + n; this.owed = (this.owed ?? 0) + n; }
   bit(kind, x, y, z, up = 4) { const a = this.r() * 6.283, v = this.r.range(1, 2.6); this.bits.push({ kind, x, y, z, vx: Math.sin(a) * v, vy: up + this.r() * 1.5, vz: Math.cos(a) * v, t: 0, rest: 0, id: (this.bid = (this.bid ?? 0) + 1) }); }
