@@ -103,7 +103,7 @@ export class Ui {
   // --- The end of a run ---
   // What every run gives, whatever it brought: your power, and a step of the gun hunt.
   gains(E) { const w = E.w, up = w.grew ?? 0, P = prof(); return `<div class="gains"><p>${icon('up')}<span>Power ${up >= 0.05 ? `+${up.toFixed(1)}` : 'as before'}</span></p>${this.hunt(P, E.moved ? `, +${+E.moved.toFixed(1)}` : '')}</div>`; }
-  home3(E, up) { const P = prof(); return `<div class="finds grow">${this.gains(E)}<h3>What you bring home${up ? `. ${up} better than what you wear` : ''}</h3><div class="grid scroll">${E.finds.slice().sort((a, b) => b.r - a.r || gear.rate(b) - gear.rate(a)).map((i) => this.tile(i)).join('') || `<p class="empty">${P.bag.length ? 'Nothing you kept this time. Everything plain became glass.' : 'Nothing this time.'}</p>`}</div></div>`; }
+  home3(E, up) { const P = prof(); return `<div class="finds grow">${this.gains(E)}<h3>What you bring home${up ? `. ${up} better than what you wear` : ''}</h3><div class="grid scroll${E.finds.length > 6 ? ' many' : ''}">${E.finds.slice().sort((a, b) => b.r - a.r || gear.rate(b) - gear.rate(a)).map((i) => this.tile(i)).join('') || `<p class="empty">${P.bag.length ? 'Nothing you kept this time. Everything plain became glass.' : 'Nothing this time.'}</p>`}</div></div>`; }
   tally(L) { return `<div class="nums2">${L.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`; }
   end() {
     const E = this.result, w = E.w, s = w.score, P = prof(), acc = s.shots ? Math.round(s.hits / s.shots * 100) : 0, up = E.finds.filter((i) => P.bag.includes(i) && gear.versus(i, P.worn) > 0).length; if (E.fall) return this.fell(E, w, s, P, acc, up);

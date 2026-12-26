@@ -4,7 +4,7 @@ import { dice, clamp, wrap, ease } from '../rng.js'; import { Mate, MATES } from
 // shape: which of the two bodies. dye: which colours. hue: the colour of the name in the chat.
 export const ROSTER = [
   ['Captain Nap', 'harrow', 'bulwark', 'rook', 0, '#ffb27a'], ['Old Socks', 'harrow', 'beacon', 'raven', 1, '#d8b4ff'], ['Nomi', 'juno', 'strider', 'swift', 2, '#8fd0ff'], ['late again', 'juno', 'strider', 'finch', 3, '#a8e6ff'],
-  ['Mango', 'juno', 'beacon', 'dipper', 4, '#ffd27a'], ['Dad of Three', 'harrow', 'bulwark', 'coot', 5, '#ffa58a'], ['bramble', 'juno', 'strider', 'wren', 6, '#a6eeb0'], ['Halfmoon', 'juno', 'beacon', 'kestrel', 7, '#cdbbff'],
+  ['Mango', 'juno', 'beacon', 'dipper', 4, '#ffd27a'], ['Second Spoon', 'harrow', 'bulwark', 'coot', 5, '#ffa58a'], ['bramble', 'juno', 'strider', 'wren', 6, '#a6eeb0'], ['Halfmoon', 'juno', 'beacon', 'kestrel', 7, '#cdbbff'],
   ['Mister Toast', 'harrow', 'bulwark', 'grebe', 8, '#ffcf9a'], ['Tuesday', 'juno', 'beacon', 'tern', 9, '#f4b8e0'], ['two left feet', 'harrow', 'strider', 'magpie', 10, '#9fe6dc'], ['Vesper', 'juno', 'strider', 'heron', 11, '#b9c8ff'],
   ['Grandpa Laser', 'harrow', 'bulwark', 'ibis', 1, '#ff9f9f'], ['Noodle', 'juno', 'strider', 'dipper', 5, '#ffe08a'], ['Pim', 'juno', 'beacon', 'swift', 8, '#c8f0a0'], ['Ottoline', 'juno', 'bulwark', 'tern', 11, '#ffc0a8'],
   ['quietstorm', 'harrow', 'strider', 'kestrel', 2, '#8ab8ff'], ['First Try', 'juno', 'bulwark', 'rook', 3, '#ffb0b0'], ['Lin', 'juno', 'beacon', 'wren', 0, '#e0c8ff'], ['Big Dumpling', 'harrow', 'bulwark', 'coot', 9, '#ffd8a8'],
@@ -36,7 +36,7 @@ const SAY = {
   saved: ['up you get', 'there you go', 'good as new', 'we have all been there', 'dust yourself off', 'no charge'],
   again: ['unlucky', 'you nearly had it', 'happens to me hourly', 'shake it off', 'that one did not count'],
   find: ['ooh, what did you get?', 'okay I am jealous', 'that glow!', 'keep it. KEEP it', 'some people have all the luck', 'purple is your colour'],
-  bye: ['dinner time, bye all', 'got to go, baby is awake', 'one more run. No. Bye', 'good game, see you around', 'my bus is here', 'off to bed, be safe out there', 'back in ten', 'the cat wants something. bye'],
+  bye: ['my tea is ready, bye all', 'got to go, soup is boiling', 'one more run. No. Bye', 'good game, see you around', 'my bus is here', 'off to bed, be safe out there', 'back in ten', 'the cat wants something. bye'],
   start: ['ready when you are', 'okay, who has a plan?', 'I read about this one. Forgot all of it', 'stretching first', 'follow the one with confidence. Not me', 'good luck all'],
   heal: ['stand in the light', 'circle here!', 'free healing, today only'],
   wall: ['behind my wall!', 'wall is up', 'door is closed, sorry'],

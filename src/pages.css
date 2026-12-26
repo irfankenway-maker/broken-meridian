@@ -45,3 +45,4 @@
   .gains { margin-bottom: .6rem; gap: 1rem; } .gains > p { font-size: 1.6rem; } #count b { font-size: 9rem; }
 }
 #title .next button { color: inherit; font: inherit; padding: .1rem .2rem; margin: -.1rem 0; } #title .next button b { border-bottom: 1px solid currentColor; } #title .next button { white-space: nowrap; } #title .next button:hover b { color: #fff; }
+#end .grid.many { grid-template-columns: repeat(3, 1fr); }
