@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U, SKY, FOG } from './light.js';
 import { BONES } from '../glass/bodies.js';
 export const MAXP = 192;
-const POSE = /* glsl */`
+export const POSE = /* glsl */`
 attribute vec3 core; attribute vec4 info; uniform mat4 uBone[${BONES}]; uniform vec4 uPiece[${MAXP / 4}]; uniform vec4 uHit, uPush; uniform float uTime, uFloor, uDead;
 float r1(float p) { p = fract(p * .1031); p *= p + 33.33; return fract(p * (p + p)); }
 mat3 spin(vec3 a, float g) { float c = cos(g), s = sin(g), q = 1. - c; return mat3(q*a.x*a.x+c, q*a.x*a.y-s*a.z, q*a.z*a.x+s*a.y, q*a.x*a.y+s*a.z, q*a.y*a.y+c, q*a.y*a.z-s*a.x, q*a.z*a.x-s*a.y, q*a.y*a.z+s*a.x, q*a.z*a.z+c); }
