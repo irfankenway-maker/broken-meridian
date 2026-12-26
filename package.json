@@ -1,7 +1,7 @@
 {
   "name": "broken-meridian",
   "private": true,
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "A solo sci-fi looter shooter on the pieces of a shattered ring world.",
   "type": "module",
   "scripts": {

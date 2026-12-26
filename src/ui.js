@@ -79,7 +79,7 @@ export class Ui {
   }
   // Tells the 3D view where the empty space for the big model is.
   place() { const r = this.pages.gear.querySelector('.hole').getBoundingClientRect(); this.app.shelf?.show(this.sel, r); this.app.colour = TINT[this.sel?.r ?? 0]; }
-  leaveGear() { for (const i of prof().bag) delete i.fresh; store(); this.app.shelf?.show(null); }
+  leaveGear() { for (const i of prof().bag) delete i.fresh; store(); this.app.shelf?.show(null); this.app.redraw(); }
   drag() { let f = null; const g = this.pages.gear; g.addEventListener('pointerdown', (e) => { if (e.target.closest('.hole')) { f = [e.clientX, e.clientY]; g.setPointerCapture(e.pointerId); } }); g.addEventListener('pointermove', (e) => { if (!f) return; this.app.shelf?.turn((e.clientX - f[0]) * 0.011, (e.clientY - f[1]) * 0.008); f = [e.clientX, e.clientY]; }); const end = () => { f = null; }; g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); }
 
   // --- Settings ---

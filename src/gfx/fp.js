@@ -195,7 +195,7 @@ export class FP {
   reload(dt, g, H, p) {
     const out = { pos: V3(), rot: V3(), hand: null, grip: 'under' }; if (g.mag) { g.mag.position.x = g.at.spin?.[0] ?? 0; g.mag.position.y = g.at.spin?.[1] ?? 0; g.mag.position.z = g.at.spin?.[2] ?? 0; if (g.at.hinge) g.mag.position.set(...g.at.hinge); if (!g.at.spin) g.mag.rotation.set(0, 0, 0); g.mag.visible = true; if (g.second) { g.second.mag.position.set(0, 0, 0); g.second.mag.visible = true; } }
     const L = this.load; if (!L) return out; if (p.reload <= 0 && L.t > 0.05 && !L.fast) L.t = Math.max(L.t, L.len * 0.94); L.t += dt; const t = L.t / L.len; if (t >= 1.06) { this.load = null; return out; } L.rack = 0; L.whirl = 0; L.open = 0; if (L.fast) return this.snap(out, t, L, g, H);
-    const tilt = span(0, 0.16, 0.80, 1.0, t);
+    const tilt = span(0, 0.16, 0.80, 1.0, t); out.wide = span(0, 0.10, 0.80, 1.0, t);
     if (H.load === 'mag' || H.load === 'top') {
       const top = H.load === 'top', M = H.mag ? V3(...H.mag) : top ? V3(0, 0.125, -0.086) : V3(0, -0.085, -0.111), gone = top ? V3(-0.17, -0.27, 0.10) : V3(-0.12, -0.24, 0.06), out1 = span(0.24, 0.40, 0.46, 0.64, t), over = top ? Math.sin(Math.min(1, out1 * 1.6) * Math.PI) * 0.075 : 0, slap = span(0.64, 0.665, 0.67, 0.74, t);
       out.pos.set((top ? -0.02 : -0.045) * tilt, (top ? -0.048 : 0.072) * tilt + slap * 0.012 * (top ? -1 : 1), (top ? -0.045 : 0.015) * tilt); out.rot.set((top ? 0.10 : 0.30) * tilt + slap * 0.05, (top ? -0.10 : -0.22) * tilt, (top ? 0.30 : -0.62) * tilt);
@@ -253,7 +253,8 @@ export class FP {
   left(g, L, C, a, away, e) {
     const h = this.h; if (this.two.visible) { if (C.k <= 0.02 || !C.p) { h.L.bend(GRIPS.hold, e); h.put(h.L, this.two.matrix, GRIP_L.p, GRIP_L.q, LEFT_ELBOW); return; } }
     const pistol = !g.at.hold, D = pistol ? LEFT_PISTOL : LEFT, G = h.gun.matrix, base = pistol ? D.off.clone() : V3(...g.at.hold).add(D.off); if (this.shown.kind === 'grebe') base.z += this.slideZ ?? 0;
-    const P = base.applyMatrix4(G), Q = new THREE.Quaternion().setFromRotationMatrix(G).multiply(D.q); let grip = pistol ? 'hold' : 'under', elbow = D.elbow.clone();
+    const P = base.applyMatrix4(G), Q = new THREE.Quaternion().setFromRotationMatrix(G).multiply(D.q); let grip = pistol ? 'hold' : 'under', elbow = D.elbow.clone(); if (L.wide) { elbow.x -= 0.13 * L.wide; elbow.y += 0.05 * L.wide; } // while the gun lies over to load, the arm stays clear of the other hand
+   
     for (const s of [L.hand, L.hand2]) if (s && s.k > 0) { P.lerp(s.p.clone().applyMatrix4(G), s.k); Q.slerp(new THREE.Quaternion().setFromRotationMatrix(G).multiply(s.q), s.k); if (s.k > 0.4) grip = s.grip; if (s.elbow) elbow.lerp(s.elbow, s.k); }
     if (C.k > 0) { P.lerp(C.p, C.k); Q.slerp(C.q, C.k); if (C.k > 0.25) grip = C.grip; elbow = V3(-0.34, -0.42, 0.02); if (C.orb) this.orb.position.copy(P).add(V3(0.005, 0.035, -0.095).applyQuaternion(Q)); if (C.knife) { this.knife.position.copy(P).add(V3(-0.01, 0.015, -0.115).applyQuaternion(Q)); this.knife.quaternion.copy(Q).multiply(Qe(0.2, 1.3, 0.5)); }
       // The element of your class plays around your fingers.
