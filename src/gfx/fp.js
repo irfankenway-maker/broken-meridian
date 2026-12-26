@@ -19,28 +19,28 @@ export class Spring {
 const throwBack = (s, top) => { const go = Math.max(top * 0.45, top - s.x * 0.4); s.x += go * 0.7; s.v = Math.max(s.v, 0) * 0.3 + go * 0.6 * Math.sqrt(s.k); };
 // 0 before a, 1 between b and c, 0 after d.
 const span = (a, b, c, d, t) => smooth(a, b, t) * (1 - smooth(c, d, t));
-// How each gun sits, kicks and loads. kick: how far it jumps back (cm) and up (degrees) when fired from the hip. big: the size of its flash. set: how quickly it settles again.
+// How each gun sits, kicks and loads. lift: how much higher than its own sights you look over a gun with a broad back, so that it does not cover what you aim at. kick: how far it jumps back (cm) and up (degrees) when fired from the hip. big: the size of its flash. set: how quickly it settles again.
 const HOLD = {
   tern: { at: [0.122, -0.148, -0.335], sight: 0.150, kick: [6.4, 6.2], big: 1.3, set: 900, load: 'mag', racks: true },
   magpie: { at: [0.112, -0.135, -0.30], sight: 0.150, kick: [4.2, 4.6], big: 1.05, set: 1400, load: 'top', racks: false },
   bittern: { at: [0.100, -0.125, -0.36], sight: 0.300, kick: [7.4, 18], big: 1.75, set: 400, load: 'wheel' },
-  grebe: { at: [0.122, -0.148, -0.33], sight: 0.400, kick: [10.4, 13], big: 2.0, set: 300, load: 'shells', pump: true },
+  grebe: { lift: 0.012, at: [0.122, -0.148, -0.33], sight: 0.400, kick: [10.4, 13], big: 2.0, set: 300, load: 'shells', pump: true },
   heron: { at: [0.128, -0.155, -0.31], sight: 0.120, kick: [9.6, 11.5], big: 1.9, set: 290, load: 'mag', racks: true, cycle: true },
   echo: { at: [0.122, -0.145, -0.335], sight: 0.150, kick: [6.8, 6.6], big: 1.4, set: 780, load: 'mag', racks: true },
-  loud: { at: [0.122, -0.150, -0.33], sight: 0.400, kick: [11.4, 15], big: 2.3, set: 280, load: 'shells', pump: true },
+  loud: { lift: 0.012, at: [0.122, -0.150, -0.33], sight: 0.400, kick: [11.4, 15], big: 2.3, set: 280, load: 'shells', pump: true },
   swift: { at: [0.116, -0.142, -0.33], sight: 0.150, kick: [5.0, 4.8], big: 1.1, set: 1300, load: 'mag', racks: true },
   raven: { at: [0.132, -0.158, -0.33], sight: 0.170, kick: [9.4, 9.0], big: 1.85, set: 400, load: 'mag', racks: true },
   wren: { at: [0.118, -0.146, -0.31], sight: 0.150, kick: [5.6, 5.4], big: 1.2, set: 1250, mag: [0, -0.070, -0.095], load: 'mag', racks: true },
   finch: { at: [0.104, -0.128, -0.29], sight: 0.150, kick: [3.0, 3.6], big: 0.9, set: 1900, mag: [0, -0.095, -0.100], load: 'mag', racks: false },
   coot: { at: [0.124, -0.142, -0.30], sight: 0.170, kick: [5.4, 4.6], big: 1.25, set: 900, mag: [0, 0.106, -0.075], load: 'top', racks: false },
   rook: { at: [0.132, -0.160, -0.33], sight: 0.180, kick: [8.4, 9.0], big: 2.0, set: 460, mag: [-0.022, -0.070, -0.085], load: 'mag', racks: true },
-  shrike: { at: [0.118, -0.150, -0.34], sight: 0.370, kick: [14, 19], big: 2.6, set: 240, load: 'break' },
+  shrike: { lift: 0.016, at: [0.118, -0.150, -0.34], sight: 0.400, kick: [14, 19], big: 2.6, set: 240, load: 'break' },
   // One in each hand. They take turns.
   twins: { at: [0.150, -0.140, -0.35], sight: 0.300, kick: [3.8, 6.4], big: 1.0, set: 1300, load: 'twin', dual: true },
   // Lasers push you far less, but you feel each pulse.
   kestrel: { at: [0.124, -0.152, -0.33], sight: 0.150, kick: [1.7, 1.3], big: 0.75, set: 1800, load: 'vent' },
   prime: { at: [0.124, -0.152, -0.33], sight: 0.160, kick: [2.1, 1.6], big: 0.9, set: 1600, load: 'vent' },
-  dipper: { dim: 0.70, at: [0.112, -0.140, -0.30], sight: 0.150, kick: [1.4, 1.4], big: 0.7, set: 1900, load: 'vent' },
+  dipper: { dim: 0.70, at: [0.112, -0.140, -0.30], sight: 0.215, kick: [1.4, 1.4], big: 0.7, set: 1900, load: 'vent' },
   ibis: { at: [0.126, -0.152, -0.32], sight: 0.180, kick: [6.6, 7.6], big: 1.6, set: 420, load: 'vent' },
   // The heavy ones: they sit lower and further out, and the whole of you moves with the shot.
   skua: { at: [0.168, -0.222, -0.30], sight: 0.200, kick: [12, 6.5], big: 2.0, set: 250, load: 'mag', racks: true, tube: true },
@@ -150,14 +150,14 @@ export class FP {
     // Which gun is in view: the old one goes down first.
     this.swapT = Math.min(1, this.swapT + dt / Math.max(0.1, this.swapLen)); const g = this.swapT < 0.38 && this.shown ? this.shown : this.model(item);
     if (g !== this.shown) { h.take(g); g.add(this.fl); this.fl.position.set(...g.at.muzzle); this.shown = g; this.base = item.base; this.spin = 0; this.other = 0; this.two.clear(); if (g.second) this.two.add(g.second); this.fm.forEach((m) => m.uniforms.uC.value.setRGB(...g.flash)); }
-    const base = this.base ?? item.base, HB = HOLD[base], S = g.at.sight, a = this.a = smooth(0, 1, p.ads), hip = 1 - a, v = Math.hypot(p.vx, p.vz), away = this.swapT < 0.38 ? this.swapT / 0.38 : 1 - smooth(0.38, 1, this.swapT);
+    const base = this.base ?? item.base, HB = HOLD[base], up0 = HB.lift ?? 0, S = up0 ? [g.at.sight[0], g.at.sight[1] + up0, g.at.sight[2]] : g.at.sight, a = this.a = smooth(0, 1, p.ads), hip = 1 - a, v = Math.hypot(p.vx, p.vz), away = this.swapT < 0.38 ? this.swapT / 0.38 : 1 - smooth(0.38, 1, this.swapT);
     // Sway, steps and breath.
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw), side = p.vx * c - p.vz * s; this.lagX.step(dt, clamp(-look[0] / Math.max(dt, 0.004) * 0.010, -0.05, 0.05)); this.lagY.step(dt, clamp(-look[1] / Math.max(dt, 0.004) * 0.008, -0.04, 0.04)); this.lean.step(dt, -side * 0.010); this.dip.step(dt);
     this.run += ((p.run && p.ground ? 1 : 0) * (1 - (this.cast ? 0.6 : 0)) - this.run) * ease(9, dt); this.walk = (this.walk ?? 0) + ((p.ground && p.slide <= 0 ? Math.min(1, v / 5) : 0) - (this.walk ?? 0)) * ease(9, dt); const slide = (this.sl = (this.sl ?? 0) + ((p.slide > 0 ? 1 : 0) - (this.sl ?? 0)) * ease(11, dt));
     const f = p.step * Math.PI, bw = this.walk * lerp(1, 0.12, a), bx = Math.sin(f) * 0.0085 * bw * (1 + this.run * 1.6), by = -Math.abs(Math.cos(f)) * 0.0095 * bw * (1 + this.run * 1.2) + 0.005 * bw, br = Math.sin(this.t * 1.5) * 0.0016 * lerp(1, 0.25, a);
     const back = this.back.step(real), up = this.up.step(real), roll = this.roll.step(real), sx = this.side.step(real);
     // Where the gun sits when you look through its sights.
-    const ironed = HB.dual ? 0 : g.at.back ? Math.atan2(S[1] - g.at.back[1], g.at.back[2] - S[2]) : 0, ax = -S[0], ay = -S[1] * Math.cos(ironed) + (g.at.back ? -0.0032 : 0), az = -HB.sight - S[2] * (g.at.back ? 0.35 : 1);
+    const ironed = HB.dual ? 0 : g.at.back ? Math.atan2(S[1] - g.at.back[1] - up0, g.at.back[2] - S[2]) : 0, ax = -S[0], ay = -S[1] * Math.cos(ironed) + (g.at.back ? -0.0032 : 0), az = -HB.sight - S[2] * (g.at.back ? 0.35 : 1);
     const D = HB.dual, pos = D ? V3(lerp(HB.at[0], 0.092, a), lerp(HB.at[1], -0.098, a), lerp(HB.at[2], -0.36, a)) : V3(lerp(HB.at[0], ax, a), lerp(HB.at[1], ay, a), lerp(HB.at[2], az, a)), rot = D ? V3(0.02, lerp(0.05, 0.025, a), 0) : V3(-ironed * a, 0.03 * hip, 0); const heave = this.heave.step(real), held = this.fists += ((p.on > 0 && p.cls === 'bulwark' ? 1 : 0) - this.fists) * ease(12, dt);
     pos.x += bx + this.lagX.x * lerp(1, 0.25, a) + sx * hip; pos.y += by + br + this.lagY.x * lerp(1, 0.25, a) + this.dip.x * 0.10 * lerp(1, 0.35, a) - (p.crouch ? 0.006 : 0) * hip - heave * 0.35 * hip; pos.z += back + heave * 0.9 + room * 0.09;
     // The gun climbs around its sight while you look through it, so that the target stays in view.
@@ -193,10 +193,10 @@ export class FP {
     const L = this.load; if (!L) return out; if (p.reload <= 0 && L.t > 0.05 && !L.fast) L.t = Math.max(L.t, L.len * 0.94); L.t += dt; const t = L.t / L.len; if (t >= 1.06) { this.load = null; return out; } L.rack = 0; L.whirl = 0; L.open = 0; if (L.fast) return this.snap(out, t, L, g, H);
     const tilt = span(0, 0.16, 0.80, 1.0, t);
     if (H.load === 'mag' || H.load === 'top') {
-      const top = H.load === 'top', M = H.mag ? V3(...H.mag) : top ? V3(0, 0.125, -0.086) : V3(0, -0.085, -0.111), gone = top ? V3(-0.22, 0.03, 0.05) : V3(-0.12, -0.24, 0.06), out1 = span(0.24, 0.40, 0.46, 0.64, t), slap = span(0.64, 0.665, 0.67, 0.74, t);
-      out.pos.set(-0.045 * tilt, 0.072 * tilt + slap * 0.012 * (top ? -1 : 1), 0.015 * tilt); out.rot.set((top ? 0.10 : 0.30) * tilt + slap * 0.05, (top ? -0.10 : -0.22) * tilt, (top ? 0.30 : -0.62) * tilt);
-      swing(g.mag, M, gone, out1, out1 * 0.5, out1 * (top ? 0.8 : -0.5)); g.mag.visible = out1 < 0.985;
-      const at = M.clone().add(top ? V3(-0.030, 0.012, 0.055) : V3(-0.028, -0.055, 0.052)).add(gone.clone().multiplyScalar(out1)), reach = span(0.08, 0.22, H.racks ? 0.70 : 0.78, H.racks ? 0.80 : 0.92, t); out.hand = { p: at, k: reach, q: top ? Qe(-0.5, -0.9, Math.PI / 2 + 0.6, 'YXZ') : LEFT.q, grip: top ? 'pinch' : 'under' };
+      const top = H.load === 'top', M = H.mag ? V3(...H.mag) : top ? V3(0, 0.125, -0.086) : V3(0, -0.085, -0.111), gone = top ? V3(-0.17, -0.27, 0.10) : V3(-0.12, -0.24, 0.06), out1 = span(0.24, 0.40, 0.46, 0.64, t), over = top ? Math.sin(Math.min(1, out1 * 1.6) * Math.PI) * 0.075 : 0, slap = span(0.64, 0.665, 0.67, 0.74, t);
+      out.pos.set((top ? -0.02 : -0.045) * tilt, (top ? -0.048 : 0.072) * tilt + slap * 0.012 * (top ? -1 : 1), (top ? -0.045 : 0.015) * tilt); out.rot.set((top ? 0.10 : 0.30) * tilt + slap * 0.05, (top ? -0.10 : -0.22) * tilt, (top ? 0.30 : -0.62) * tilt);
+      swing(g.mag, M, gone, out1, out1 * 0.5, out1 * (top ? 0.8 : -0.5)); g.mag.position.y += over; g.mag.visible = out1 < 0.985;
+      const at = M.clone().add(top ? V3(-0.030, 0.012, 0.055) : V3(-0.028, -0.055, 0.052)).add(gone.clone().multiplyScalar(out1)); at.y += over; const reach = span(0.08, 0.22, H.racks ? 0.70 : 0.78, H.racks ? 0.80 : 0.92, t); out.hand = { p: at, k: reach, q: top ? Qe(-0.5, -0.9, Math.PI / 2 + 0.6, 'YXZ') : LEFT.q, grip: top ? 'pinch' : 'under' };
       if (H.racks) { const b = span(0.72, 0.80, 0.88, 0.96, t), pull = span(0.80, 0.86, 0.865, 0.89, t); L.rack = pull; if (b > 0) { out.hand2 = { p: V3(0.045, 0.085, g.at.port[2] + 0.02 + pull * 0.05), k: b, q: Qe(-0.6, 0.5, Math.PI / 2 + 0.3, 'YXZ'), grip: 'pinch' }; out.rot.z += b * 0.30; } }
     } else if (H.load === 'vent') {
       // The cover slides back, the heat goes out, the old cell drops and a cold one goes in.
@@ -204,11 +204,11 @@ export class FP {
       out.hand = { p: M.add(V3(-0.026, -0.036, 0.050)).add(gone.clone().multiplyScalar(pull)), k: span(0.16, 0.30, 0.76, 0.90, t), q: LEFT.q, grip: 'under' };
     } else if (H.load === 'break') {
       // It breaks open over the hinge, throws the empty shells over your shoulder, takes two new ones and slams shut.
-      const o = smooth(0.06, 0.17, t) * (1 - smooth(0.70, 0.76, t)), slam = span(0.74, 0.765, 0.78, 0.90, t), feed = 1 - smooth(0.36, 0.58, t), here = t < 0.20 || t > 0.36; L.open = o; if (t > 0.19 && !L.out) { L.out = 1; for (let i = 0; i < 2; i++) { this.eject(); const c = this.caseList[this.nextCase]; c.v.set((i ? 1 : -1) * 0.35 + 0.2, 1.9 + i * 0.3, 1.1); } } g.mag.visible = here; g.mag.rotation.x = -o * 0.86; if (t > 0.30) g.mag.position.add(V3(-0.10 * feed, -0.02 * feed + 0.05 * Math.sin(feed * 3.14), 0.13 * feed));
-      out.pos.set(-0.03 * tilt, 0.030 * tilt - slam * 0.02, 0.05 * tilt); out.rot.set(0.42 * o - slam * 0.20, 0.10 * tilt, 0.20 * tilt); out.hand = { p: V3(-0.052 - 0.10 * feed, 0.095 - 0.02 * feed + 0.05 * Math.sin(feed * 3.14), 0.005 + 0.13 * feed), k: span(0.16, 0.30, 0.60, 0.72, t), q: Qe(-0.5, -0.9, Math.PI / 2 + 0.6, 'YXZ'), grip: 'pinch' };
+      const o = smooth(0.06, 0.17, t) * (1 - smooth(0.70, 0.76, t)), slam = span(0.74, 0.765, 0.78, 0.90, t), feed = 1 - smooth(0.36, 0.58, t), here = t < 0.20 || t > 0.36, far = V3(-0.10, -0.16, 0.10).multiplyScalar(feed), rise = 0.035 * Math.sin(feed * Math.PI); L.open = o; if (t > 0.19 && !L.out) { L.out = 1; for (let i = 0; i < 2; i++) { this.eject(); const c = this.caseList[this.nextCase]; c.v.set((i ? 1 : -1) * 0.35 + 0.2, 1.9 + i * 0.3, 1.1); } } g.mag.visible = here; g.mag.rotation.x = -o * 0.86; if (t > 0.30) { g.mag.position.add(far); g.mag.position.y += rise; }
+      out.pos.set(-0.055 * tilt, -0.005 * tilt - slam * 0.02, -0.085 * tilt); out.rot.set(0.30 * o - slam * 0.20, 0.06 * tilt, -0.22 * tilt); out.hand = { p: V3(-0.078, 0.030 + rise, 0.052).add(far), k: span(0.16, 0.30, 0.60, 0.72, t), q: Qe(0.30, -0.62, Math.PI / 2 + 0.95, 'YXZ'), grip: 'pinch' };
     } else if (H.load === 'twin') {
       // Both cases fall, both guns go down for new ones, and come back with a turn round your finger.
-      const up = span(0.02, 0.14, 0.24, 0.36, t), low = span(0.26, 0.42, 0.52, 0.66, t), drop = clamp((t - 0.13) / 0.16), on = t > 0.45, turn = smooth(0.58, 0.88, t); for (const m of [g.mag, g.second?.mag]) if (m) { m.visible = on || drop < 1; m.position.y = on ? 0 : -0.55 * drop * drop; } out.pos.set(0, 0.05 * up - 0.34 * low, 0.02 * up); out.rot.set(0.55 * up - 0.5 * low + turn * Math.PI * 2, 0.2 * up, 0.25 * up);
+      const up = span(0.02, 0.14, 0.24, 0.36, t), low = span(0.26, 0.40, 0.50, 0.64, t), drop = clamp((t - 0.13) / 0.16), on = t > 0.45, turn = smooth(0.58, 0.88, t); for (const m of [g.mag, g.second?.mag]) if (m) { m.visible = on || drop < 1; m.position.y = on ? 0 : -0.55 * drop * drop; } out.pos.set(0, 0.05 * up - 0.055 * low, 0.02 * up - 0.03 * low); out.rot.set(0.55 * up + 0.95 * low + turn * Math.PI * 2, 0.2 * up, 0.25 * up);
     } else if (H.load === 'wheel') {
       const o = span(0.10, 0.22, 0.70, 0.80, t); out.pos.set(0, 0.040 * tilt, 0.02 * tilt); out.rot.set(0.50 * tilt - span(0.72, 0.78, 0.79, 0.88, t) * 0.18, 0.12 * tilt, 0.55 * tilt); g.mag.position.x += -0.036 * o; g.mag.position.y -= 0.010 * o; L.whirl = smooth(0.52, 0.78, t) * Math.PI * 4;
       const feed = span(0.24, 0.40, 0.50, 0.62, t); out.hand = { p: V3(-0.075 - 0.02 * (1 - feed), 0.035 - (1 - feed) * 0.06, 0.075 - feed * 0.02), k: span(0.10, 0.24, 0.74, 0.88, t), q: Qe(-0.15, -0.5, Math.PI / 2 + 0.1, 'YXZ'), grip: 'pinch' };

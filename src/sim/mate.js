@@ -60,7 +60,7 @@ export class Mate {
   fire(f, on, dt) {
     const w = this.w, K = this.K; if (this.burst > 0) { if (!f) { this.burst = 0; return; } this.next -= dt; if (this.next > 0) return; this.next = K.gap; this.burst--; this.kick = K.rounds > 1 ? 0.7 : 1.6; if (!this.burst) this.wait = w.r.range(...K.rest);
       const h = this.hand(), t = this.mark(f), x = t[0] - h[0], y = t[1] - h[1], z = t[2] - h[2], n = Math.hypot(x, y, z) || 1, a = w.r.range(-1, 1) * K.wide, e = w.r.range(-1, 1) * K.wide, ux = x / n, uy = y / n, uz = z / n; let d = [ux + uz * a, uy + e, uz - ux * a]; const m = Math.hypot(...d); d = d.map((v) => v / m); const o = [h[0] - d[0] * 0.5, h[1] - d[1] * 0.5, h[2] - d[2] * 0.5], hit = w.trace(o[0], o[1], o[2], d[0], d[1], d[2], 90); this.w.say('mshot', { mate: this, from: h, to: [hit.x, hit.y, hit.z], d });
-      w.strike({ ...hit, dx: d[0], dy: d[1], dz: d[2], ex: h[0], ey: h[1], ez: h[2], dmg: K.dmg * strength(w.p.power) * w.sharp * w.r.range(0.9, 1.1) * (!f.K.boss && f.hp < f.max * 0.35 ? 0.25 : 1), crit: 1.35, src: 'mate', perks: [], mate: this }); return; }
+      w.strike({ ...hit, dx: d[0], dy: d[1], dz: d[2], ex: h[0], ey: h[1], ez: h[2], dmg: K.dmg * strength(w.p.power) * w.sharp * (this.blessed ? 1.25 : 1) * w.r.range(0.9, 1.1) * (!f.K.boss && f.hp < f.max * 0.35 ? 0.25 : 1), crit: 1.35, src: 'mate', perks: [], mate: this }); return; }
     this.wait -= dt; if (on && this.wait <= 0 && Math.hypot(f.x - this.x, f.z - this.z) < 46) { this.burst = K.rounds; this.next = 0; }
   }
 }

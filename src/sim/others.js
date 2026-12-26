@@ -92,12 +92,14 @@ export class Other extends Mate {
     if (this.going) { const a = Math.atan2(this.x - p.x, this.z - p.z) + r.range(-0.8, 0.8); g = this.towards({ x: this.x + Math.sin(a) * 30, z: this.z + Math.cos(a) * 30 }); this.kindOf = 'go'; stay = 0.5; this.pace = 6.5; }
     else if (d > (!w.zone ? 30 : w.job ? 48 : 72)) { g = this.towards(p); this.kindOf = 'walk'; this.pace = 8.4; stay = 0.4; }
     else if (J && w.zone && D2(J.P, p) < 130 && r() < (w.event ? 0.85 : w.job.def.quick ? 0.95 : 0.6)) { const far = D2(J.P, this) > 24, a = r() * 6.283, q = r.range(5, 13); g = this.towards(far ? J.P : { x: J.P.x + Math.sin(a) * q, z: J.P.z + Math.cos(a) * q }); this.kindOf = 'event'; this.pace = far ? 8.2 : 3.6; stay = far ? 0.2 : r.range(3, 7); }
-    else if ((r() < 0.34 && was !== 'you') || !w.zone) { const a = r() * 6.283, q = w.zone ? r.range(3.2, 5) : r.range(4, 12); g = d < 28 ? this.pick(p.x + Math.sin(a) * q, p.z + Math.cos(a) * q, 2, p.y) : this.towards(p); this.kindOf = 'you'; this.pace = d > 14 ? 7.2 : 4; stay = w.zone ? r.range(3, 6) : r.range(0.6, 2); }
+    else if ((r() < 0.34 && was !== 'you') || !w.zone) { const a = r() * 6.283, q = w.zone ? r.range(3.2, 5) : r.range(4, 12); g = d < 28 ? this.pick(p.x + Math.sin(a) * q, p.z + Math.cos(a) * q, 2, p.y) : this.towards(p); this.kindOf = 'you'; this.pace = this.late ? 9 : d > 14 ? 7.2 : 4; stay = w.zone ? r.range(3, 6) : r.range(0.6, 2); }
     else { const L = w.places.filter((P, i) => i && D2(P, p) < 75); const P = L.length && r() < 0.6 ? L[r.int(0, L.length - 1)] : null, a = r() * 6.283, q = P ? r() * P.r * 0.8 : r.range(14, 42), o = P ?? p; g = this.towards({ x: o.x + Math.sin(a) * q, z: o.z + Math.cos(a) * q }); this.kindOf = 'walk'; }
     this.goal = g; this.stay = stay; this.think = g ? 14 : 0.6;
   }
   roam(dt) {
     const w = this.w, p = w.p, c = w.crew, r = c.r, dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz); this.age += dt; this.kick = Math.max(0, this.kick - dt * 7); this.hurt = Math.max(0, this.hurt - dt * 5); this.calm += dt; this.life -= dt; this.met -= dt; this.think -= dt; if (this.calm > 5) this.hp = Math.min(this.max, this.hp + this.max * 0.14 * dt); if ((this.look -= dt) < 0) { this.look = 0.32 + r() * 0.15; this.choose(); }
+    // The fight has begun without it: it comes running.
+    const late = !w.zone && w.state === 'fight' && w.within(this.x, this.z) > 0; if (late && !this.late) this.think = -1; this.late = late;
     const f = this.foe && !this.foe.dead ? this.foe : (this.foe = null); let want = [0, 0], turn = this.yaw, tilt = 0; const help = c.help === this && p.down > 0;
     if (help) { if (this.kindOf !== 'help' || this.think < 0) { this.goal = { x: p.x, y: p.y, z: p.z }; this.path = null; this.think = 0.8; this.kindOf = 'help'; } if (d > 1.5) want = this.follow(this.goal, 9.6); }
     else if (f) { if (this.kindOf !== 'fight' || !this.goal || this.think < 0) { this.goal = this.nest(f) ?? this.towards(f); this.path = null; this.kindOf = 'fight'; this.think = r.range(2.8, 5.5); } if (this.goal) want = this.follow(this.goal, D2(this, f) > 24 ? 8.6 : this.K.walk * (this.burst > 0 ? 0.45 : 1)); }

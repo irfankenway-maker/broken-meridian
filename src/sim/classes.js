@@ -6,10 +6,10 @@ export const CLASSES = {
   strider: { name: 'Strider', kind: 'Fast', element: 'Storm', tint: '#7cc4ff', hue: [0.55, 1.35, 3.4], tale: 'Never where the shot lands. Leaves the air humming.', cd: { dash: 5, field: 18, rewind: 13 }, n: 2, len: 9, jumps: 3, body: [1, 0.95, 1, 1.06],
     jump: ['Third Step', 'Jump three times in a row.'],
     ways: {
-      dash: [['Dodge', 'A quick step that nothing can hit. It also reloads the gun in your hands.'], ['Live Wire', 'Dodge right through enemies: it hurts and stuns them. It still reloads your gun.']],
-      field: [['Forked Grenade', 'Lightning that jumps from enemy to enemy, up to seven times.'], ['Bottled Storm', 'A ball of lightning that hangs in the air and strikes whoever comes near.']],
+      dash: [['Dodge', 'A quick step that nothing can hit. It also reloads the gun in your hands and mends some of your shield.'], ['Live Wire', 'Dodge right through enemies: it hurts and stuns them. It still reloads your gun and mends your shield.']],
+      field: [['Forked Grenade', 'Lightning that jumps from enemy to enemy, up to nine times.'], ['Bottled Storm', 'A ball of lightning that hangs in the air and strikes whoever comes near.']],
       rewind: [['Returning Blade', 'A thrown blade. When it kills, it comes straight back to your hand.'], ['Skipping Blade', 'The blade goes on from enemy to enemy, up to three times.']],
-      ult: [['Company of Three', 'Two copies of you step out and shoot everything you shoot.'], ['Storm Walk', 'Your two copies strike whoever is near them, and you run faster and dodge without limit.']],
+      ult: [['Company of Three', 'Two copies of you step out and shoot everything you shoot, almost as hard as you do.'], ['Storm Walk', 'Your two copies strike whoever is near them, and you run faster and dodge without limit.']],
     } },
   bulwark: { name: 'Bulwark', kind: 'Heavy', element: 'Fire', tint: '#ff9a4a', hue: [3.6, 1.35, 0.30], tale: 'Stands in the door. The door is wherever they stand.', cd: { dash: 20, field: 17, rewind: 11 }, n: 1, len: 10, jumps: 2, body: [1.2, 1.1, 1, 0.97],
     jump: ['Boost', 'Your second jump is a strong boost, and you come down with a slam.'],
@@ -45,11 +45,13 @@ export function blast(w, x, y, z, r, dmg, src, o = {}) {
 // Sets somebody on fire for some seconds. Lasers do this, too.
 export function ignite(w, f, secs, k = 1) { if (f.dead || f.mode) return; if (!(f.burn > 0)) w.say('ignite', { foe: f }); f.burn = Math.max(f.burn ?? 0, secs); f.burnK = Math.max(f.burnK ?? 0, k); }
 const land = (w, x, y, z) => w.land.floor(x, z, y + 1);
+// How far along your view the first enemy stands, when there is one no more than `wide` metres beside it.
+const ahead = (w, e, d, far, wide) => { let at = far, foe = null; for (const f of w.foes) { if (f.dead || f.form > 0.2 || f.taken) continue; const x = f.x - e[0], y = f.mid - e[1], z = f.z - e[2], l = x * d[0] + y * d[1] + z * d[2]; if (l > 0.6 && l < at && Math.hypot(x - d[0] * l, y - d[1] * l, z - d[2] * l) < f.K.r + wide) { at = l; foe = f; } } return { at, foe }; };
 
 // --- What each button does ---
 const DO = {
   strider: {
-    dash(w, p, i, wx, wz, c, s) { const n = Math.hypot(wx, wz); p.dx = n > 0.2 ? wx / n : -s; p.dz = n > 0.2 ? wz / n : -c; p.dash = 0.17; p.vy = Math.max(p.vy, 0); p.slide = 0; p.passed = []; p.from = [p.x, p.y, p.z]; w.say('dash', { x: p.x, y: p.y, z: p.z, dx: p.dx, dz: p.dz }); if (p.cur !== 'h') { p.ammo[p.cur] = w.gun.mag; p.reload = 0; } },
+    dash(w, p, i, wx, wz, c, s) { const n = Math.hypot(wx, wz); p.dx = n > 0.2 ? wx / n : -s; p.dz = n > 0.2 ? wz / n : -c; p.dash = 0.17; p.vy = Math.max(p.vy, 0); p.slide = 0; p.passed = []; p.sh = Math.min(p.maxSh, p.sh + p.maxSh * 0.28); p.from = [p.x, p.y, p.z]; w.say('dash', { x: p.x, y: p.y, z: p.z, dx: p.dx, dz: p.dz }); if (p.cur !== 'h') { p.ammo[p.cur] = w.gun.mag; p.reload = 0; } },
     field(w) { w.throwIt('fork'); },
     rewind(w, p) { const e = w.eye(); let d = w.aim(0); d = w.lean(e, d, 2.2); const v = 46; w.blades.push({ x: e[0] + d[0] * 0.4, y: e[1] - 0.10 + d[1] * 0.4, z: e[2] + d[2] * 0.4, vx: d[0] * v, vy: d[1] * v, vz: d[2] * v, t: 0, n: 0, hit: [], back: 0 }); p.back = w.cd('rewind'); w.say('blade', { yaw: p.yaw }); },
     ult(w) { w.say('super', { cls: 'strider' }); },
@@ -72,14 +74,14 @@ export const act = (w, k, i, wx, wz, c, s) => DO[w.p.cls][k](w, w.p, i, wx, wz, 
 // What happens where a grenade lands.
 export function burst(w, g, h) {
   const p = w.p, k = strength(p.power) * (2 - w.hr('field')), alt = w.way('field'), y = Math.max(h.y, w.land.floor(h.x, h.z, h.y + 1)); w.say('nade', { kind: g.kind, x: h.x, y, z: h.z, alt });
-  if (g.kind === 'fork') { if (alt) w.auras.push({ kind: 'storm', x: h.x, y: y + 1.7, z: h.z, r: 7.5, t: 0, len: 7, tick: 0.15, k }); else { const f = near(w, h.x, y + 0.6, h.z, 6.5); if (f) w.sparks.push({ at: w.t, x: h.x, y: y + 0.6, z: h.z, f, n: 0, hit: [], dmg: 92 * k, most: 7 }); blast(w, h.x, y + 0.5, h.z, 2.6, 40 * k, 'fork'); } }
+  if (g.kind === 'fork') { if (alt) w.auras.push({ kind: 'storm', x: h.x, y: y + 1.7, z: h.z, r: 7.5, t: 0, len: 7, tick: 0.15, k }); else { const f = near(w, h.x, y + 0.6, h.z, 6.5); if (f) w.sparks.push({ at: w.t, x: h.x, y: y + 0.6, z: h.z, f, n: 0, hit: [], dmg: 128 * k, most: 9 }); blast(w, h.x, y + 0.5, h.z, 2.6, 40 * k, 'fork'); } }
   else if (g.kind === 'fire') { blast(w, h.x, y + 0.5, h.z, alt ? 5.6 : 3.6, (alt ? 210 : 70) * k, 'fire', { burn: 3, toss: 4 }); w.auras.push({ kind: 'burn', x: h.x, y, z: h.z, r: alt ? 3.2 : 4.6, t: 0, len: alt ? 2.6 : 8, tick: 0, k }); }
   else w.auras.push({ kind: alt ? 'lift' : 'well', x: h.x, y: y + 1.6, z: h.z, r: alt ? 7 : 9, t: 0, len: alt ? 4 : 3.6, tick: 0, k });
 }
 
 // Everything that lasts, once a tick.
 export function going(w, real, dt, i) {
-  const p = w.p, L = w.land, K = strength(p.power); p.blessed = 0;
+  const p = w.p, L = w.land, K = strength(p.power); p.blessed = 0; for (const m of w.mates) m.blessed = 0;
   // Fire on somebody: a little hurt four times a second.
   for (const f of w.foes) if (f.burn > 0 && !f.dead) { f.burn -= dt; f.burnT = (f.burnT ?? 0.25) - dt; if (f.burnT <= 0) { f.burnT = 0.25; w.hurt(f, 7.5 * K * (f.burnK ?? 1) * (f.K.boss ? 1.4 : 1), { x: f.x + w.r.range(-0.3, 0.3), y: f.mid + w.r.range(-0.4, 0.5), z: f.z + w.r.range(-0.3, 0.3), dx: 0, dy: 1, dz: 0, piece: -1, src: 'burn', soft: 1 }); } }
   for (const a of w.auras) {
@@ -109,7 +111,7 @@ function blades(w, dt) {
 }
 // The small sun goes to the place you look at.
 function sun(w, dt) {
-  const S = w.sun, p = w.p; if (!S || dt <= 0) return; S.t += dt; const e = w.eye(), d = [-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch)], h = w.land.ray(e[0], e[1], e[2], d[0], d[1], d[2], 26, (w.tmp2 ??= {})), seen = w.foes.reduce((a, f) => { if (f.dead || f.form > 0.2) return a; const x = f.x - e[0], y = f.mid - e[1], z = f.z - e[2], l = x * d[0] + y * d[1] + z * d[2]; return l > 2 && l < a && Math.hypot(x - d[0] * l, y - d[1] * l, z - d[2] * l) < f.K.r + 1.4 ? l : a; }, h.t - 1.2), t = Math.max(3, seen), to = [e[0] + d[0] * t, Math.max(e[1] + d[1] * t, w.land.floor(e[0] + d[0] * t, e[2] + d[2] * t, e[1] + d[1] * t + 1) + 1.3), e[2] + d[2] * t], x = to[0] - S.x, y = to[1] - S.y, z = to[2] - S.z, L = Math.hypot(x, y, z), v = Math.min(L / Math.max(dt, 1e-3), clamp(L * 3.2, 0, 17)); if (L > 0.01) { S.x += x / L * v * dt; S.y += y / L * v * dt; S.z += z / L * v * dt; }
+  const S = w.sun, p = w.p; if (!S || dt <= 0) return; S.t += dt; const e = w.eye(), d = [-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch)], h = w.land.ray(e[0], e[1], e[2], d[0], d[1], d[2], 26, (w.tmp2 ??= {})), t = Math.max(3, ahead(w, e, d, h.t - 1.2, 1.4).at), to = [e[0] + d[0] * t, Math.max(e[1] + d[1] * t, w.land.floor(e[0] + d[0] * t, e[2] + d[2] * t, e[1] + d[1] * t + 1) + 1.3), e[2] + d[2] * t], x = to[0] - S.x, y = to[1] - S.y, z = to[2] - S.z, L = Math.hypot(x, y, z), v = Math.min(L / Math.max(dt, 1e-3), clamp(L * 3.2, 0, 17)); if (L > 0.01) { S.x += x / L * v * dt; S.y += y / L * v * dt; S.z += z / L * v * dt; }
   const R = S.last ? 5.6 : 5, k = strength(p.power) * (S.last ? 1.5 : 1); if ((S.tick -= dt) <= 0) { S.tick = 0.2; for (const f of [...w.foes]) { if (f.dead || f.form > 0.3) continue; const D = Math.max(0, Math.hypot(f.x - S.x, f.mid - S.y, f.z - S.z) - f.K.r); if (D > R) continue; const q = push(f, S.x - f.x, 0.2, S.z - f.z); q.src = 'sun'; q.soft = 1; w.hurt(f, 74 * k * lerp(1, 0.4, D / R) * (f.K.boss ? 1.7 : 1), q); if (!f.dead) ignite(w, f, 1); } for (const m of w.marks) if (!m.dead && Math.hypot(m.x - S.x, m.y - S.y, m.z - S.z) < R + m.r) w.chip(m, 60 * k, { x: m.x, y: m.y, z: m.z, dx: 0, dy: 1, dz: 0, src: 'sun' }); }
   if (p.on <= 0) { if (S.last) blast(w, S.x, S.y, S.z, 9, 620 * strength(p.power), 'sun', { burn: 3, toss: 9 }); w.say('sunEnd', { x: S.x, y: S.y, z: S.z, big: S.last }); w.sun = null; }
 }
@@ -117,13 +119,13 @@ function sun(w, dt) {
 function supers(w, real, i) {
   const p = w.p; if (p.on <= 0) return; p.on -= real; if (p.on <= 0) { p.on = 0; w.say('superEnd', { cls: p.cls }); }
   if (p.cls === 'strider') { p.pairT = (p.pairT ?? 0) - real; for (const q of [0, 1]) { const T = twin(w, q); if (w.way('ult') && p.pairT <= 0) { const f = near(w, T.x, T.y + 1.2, T.z, 10); if (f) zap(w, [T.x, T.y + 1.3, T.z], f, 105 * strength(p.power), 'fork'); } } if (p.pairT <= 0) p.pairT = 0.42; }
-  if (p.cls === 'bulwark' && p.on > 0) { p.crash = Math.max(0, (p.crash ?? 0) - real); if (i.fireHit) p.pressed = 0.25; p.pressed = (p.pressed ?? 0) - real; if (!p.leap && p.crash <= 0 && (i.fire || p.pressed > 0)) { const d = w.aim(0), e = w.eye(), h = w.land.ray(e[0], e[1], e[2], d[0], d[1], d[2], 17, (w.tmp2 ??= {})), t = Math.min(h.t - 0.6, 16), x = e[0] + d[0] * t, z = e[2] + d[2] * t, T = 0.67, D = Math.hypot(x - p.x, z - p.z), most = 15, q = D > most ? most / D : 1; p.vx = (x - p.x) * q / T; p.vz = (z - p.z) * q / T; p.vy = 10; p.ground = false; p.air = 0.2; p.leap = 0.001; p.pressed = 0; w.say('leapt', { x: p.x, y: p.y, z: p.z }); } }
+  if (p.cls === 'bulwark' && p.on > 0) { p.crash = Math.max(0, (p.crash ?? 0) - real); if (i.fireHit) p.pressed = 0.25; p.pressed = (p.pressed ?? 0) - real; if (!p.leap && p.crash <= 0 && (i.fire || p.pressed > 0)) { const d = w.aim(0), e = w.eye(), h = w.land.ray(e[0], e[1], e[2], d[0], d[1], d[2], 17, (w.tmp2 ??= {})), S = ahead(w, e, d, Math.min(h.t + 0.5, 17), 0.9), f = S.foe, t = Math.min(h.t - 0.6, 16), L = f ? Math.hypot(f.x - p.x, f.z - p.z) || 1 : 1, q0 = f ? Math.max(0, L - f.K.r - 0.7) / L : 0, x = f ? p.x + (f.x - p.x) * q0 : e[0] + d[0] * t, z = f ? p.z + (f.z - p.z) * q0 : e[2] + d[2] * t, T = 0.67, D = Math.hypot(x - p.x, z - p.z), most = 15, q = D > most ? most / D : 1; p.vx = (x - p.x) * q / T; p.vz = (z - p.z) * q / T; p.vy = 10; p.ground = false; p.air = 0.2; p.leap = 0.001; p.pressed = 0; w.say('leapt', { x: p.x, y: p.y, z: p.z }); } }
 }
 // Where your two copies stand: a little in front of you on both sides, so that you see them.
 export function twin(w, q) { const p = w.p, s = q ? 1 : -1, c = Math.cos(p.yaw), n = Math.sin(p.yaw), a = 1.95 * s, b = 2.5, x = p.x + c * a - n * b, z = p.z - n * a - c * b; return { x, z, y: Math.abs(w.land.floor(x, z, p.y + 0.8) - p.y) < 1.4 ? w.land.floor(x, z, p.y + 0.8) : p.y, side: s }; }
 // Your two copies fire what you fire, at what you hit.
 export function together(w, G, hits) {
-  const p = w.p; if (p.on <= 0 || p.cls !== 'strider') return; for (const q of [0, 1]) { const T = twin(w, q), e = [T.x, T.y + 1.42, T.z], H = hits.length > 4 ? hits.filter((h, i) => i % 2 === q) : hits, m = hits.length > 4 ? 1.1 : 0.55; for (const s of H) { const d = V(s.x - e[0], s.y - e[1], s.z - e[2]), h = w.trace(e[0], e[1], e[2], d[0], d[1], d[2], 220), S = { ...h, dx: d[0], dy: d[1], dz: d[2], ex: e[0], ey: e[1], ez: e[2], dmg: s.dmg * m, crit: s.crit, src: s.src, perks: [], copy: 1 }; w.say('cshot', { q, from: e, to: [h.x, h.y, h.z], gun: G.base, yaw: Math.atan2(-d[0], -d[2]) }); w.strike(S); } }
+  const p = w.p; if (p.on <= 0 || p.cls !== 'strider') return; for (const q of [0, 1]) { const T = twin(w, q), e = [T.x, T.y + 1.42, T.z], H = hits.length > 4 ? hits.filter((h, i) => i % 2 === q) : hits, m = (hits.length > 4 ? 2 : 1) * (w.way('ult') ? 0.55 : 0.8); for (const s of H) { const d = V(s.x - e[0], s.y - e[1], s.z - e[2]), h = w.trace(e[0], e[1], e[2], d[0], d[1], d[2], 220), S = { ...h, dx: d[0], dy: d[1], dz: d[2], ex: e[0], ey: e[1], ez: e[2], dmg: s.dmg * m, crit: s.crit, src: s.src, perks: [], copy: 1 }; w.say('cshot', { q, from: e, to: [h.x, h.y, h.z], gun: G.base, yaw: Math.atan2(-d[0], -d[2]) }); w.strike(S); } }
 }
 // Coming down: the Bulwark's slam after a boost, and the crash of its super.
 export function landed(w, v) {
