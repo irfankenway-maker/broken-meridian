@@ -6,8 +6,8 @@ import { POSE, MAXP } from './glass.js';
 import { KIND } from '../sim/foes.js';
 import { smooth, clamp } from '../rng.js';
 // Colours of each kind: two of flesh, shell, light. All in light values, over 1 glows.
-const REEF = { runner: [[0.30, 0.055, 0.13], [0.55, 0.16, 0.12], [0.66, 0.52, 0.36], [1.9, 2.5, 0.35]], spitter: [[0.06, 0.16, 0.13], [0.24, 0.42, 0.16], [0.50, 0.44, 0.26], [0.85, 2.7, 0.30]], mite: [[0.34, 0.07, 0.10], [0.60, 0.20, 0.10], [0.42, 0.20, 0.16], [2.3, 1.9, 0.35]], brood: [[0.22, 0.09, 0.20], [0.52, 0.27, 0.33], [0.56, 0.44, 0.38], [2.4, 1.7, 0.30]], shellback: [[0.05, 0.10, 0.17], [0.13, 0.30, 0.34], [0.50, 0.40, 0.30], [0.35, 2.3, 1.25]], snare: [[0.24, 0.02, 0.16], [0.60, 0.07, 0.26], [0.36, 0.42, 0.18], [2.6, 0.55, 1.5]], oldbloom: [[0.11, 0.055, 0.17], [0.36, 0.12, 0.30], [0.50, 0.46, 0.36], [0.95, 2.6, 0.75]] };
-const STONE = { glow: [0.42, 1.25, 3.1], pale: [0.60, 0.565, 0.50], cool: [0.40, 0.41, 0.44], gold: [0.95, 0.60, 0.22] };
+const REEF = { runner: [[0.20, 0.035, 0.09], [0.46, 0.13, 0.11], [0.62, 0.50, 0.36], [1.55, 2.3, 0.30]], spitter: [[0.035, 0.11, 0.12], [0.26, 0.33, 0.12], [0.50, 0.44, 0.26], [0.85, 2.7, 0.30]], mite: [[0.22, 0.05, 0.08], [0.50, 0.17, 0.09], [0.42, 0.20, 0.16], [2.3, 1.9, 0.35]], brood: [[0.18, 0.07, 0.17], [0.42, 0.20, 0.25], [0.56, 0.44, 0.38], [2.4, 1.7, 0.30]], shellback: [[0.05, 0.10, 0.17], [0.13, 0.30, 0.34], [0.50, 0.40, 0.30], [0.35, 2.3, 1.25]], snare: [[0.13, 0.02, 0.10], [0.46, 0.07, 0.14], [0.30, 0.38, 0.20], [2.3, 0.45, 1.05]], oldbloom: [[0.11, 0.055, 0.17], [0.25, 0.085, 0.20], [0.50, 0.46, 0.36], [0.95, 2.6, 0.75]] };
+const STONE = { glow: [0.42, 1.25, 3.1], pale: [0.60, 0.54, 0.44], cool: [0.44, 0.41, 0.36], gold: [1.0, 0.60, 0.20] };
 export const HUES = { glass: [3.4, 1.25, 0.30], reef: [0.9, 2.6, 0.35], stone: [0.55, 1.5, 3.6] };
 const VS = 'invariant gl_Position;\n' + POSE + /* glsl */`
 attribute vec4 skin; uniform float uRipe; varying vec3 vP, vN, vO; varying vec4 vI, vK; varying float vS;
@@ -17,16 +17,16 @@ vec3 lamps(vec3 p, vec3 N) { vec3 s = vec3(0.); for (int i = 0; i < uLampN; i++)
 `;
 const REEF_FS = HEAD + /* glsl */`
 void main() {
-  vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 o = vO / uSize; float K = uEmberC.r / 2.2, life = 1. - smoothstep(0., .9, uDead), seed = vI.z * 3.7;
+  vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 o = vO / min(uSize, 3.2); float K = uEmberC.r / 2.2, life = 1. - smoothstep(0., .9, uDead), seed = vI.z * 3.7;
   vec3 q = o * 26.; float big = n3(o * 7. + 3.), a = n3(q), b = n3(q * 2.3 + 11.), ridge = 1. - abs(a * 2. - 1.), pore = smoothstep(.62, .80, b);
   float e = .02; vec3 g = vec3(n3(q + vec3(.35, 0., 0.)) - a, n3(q + vec3(0., .35, 0.)) - a, n3(q + vec3(0., 0., .35)) - a); vec3 Nb = normalize(N - (g - N * dot(g, N)) * .75); float nv = max(dot(Nb, V), 0.);
-  vec3 alb, em = vec3(0.); float wet = .85, sss = .55, sh = 0.; vec3 glow = uGlow * (.55 + .45 * K);
-  if (vI.y < 0.) { alb = uB * 1.3; em = glow * .30 * life; wet = 1.; }
-  else if (vK.x < .5) { alb = mix(uA, uB, smoothstep(.28, .75, big * .6 + a * .4)); alb *= .62 + .6 * ridge; alb = mix(alb, uC * .8, pore * .35); em = glow * pow(ridge, 14.) * smoothstep(.45, .75, big) * (.25 + .25 * sin(uTime * 2.2 + o.y * 14. + seed * .01)) * life; }
-  else if (vK.x < 1.5) { float band = .5 + .5 * sin((o.y * 60. + o.z * 34. + a * 7. + big * 5.)); alb = uC * mix(.42, 1.05, band * .55 + big * .5); alb = mix(alb, uA * 1.2, smoothstep(.52, .8, n3(o * 15. + 40.)) * .55); wet = .45; sss = .22; sh = 1.; em = glow * smoothstep(.86, .93, b) * .30 * life; }
-  else if (vK.x < 2.5) { float cell = 1. - abs(n3(o * 34. + vec3(0., -uTime * .35, 0.)) * 2. - 1.), core = pow(nv, 1.4); alb = mix(uB, uGlow * .25, .5); em = glow * (.16 + .75 * core * (.45 + .8 * n3(o * 12. + uTime * .5)) + .55 * pow(cell, 8.)) * (.80 + .20 * sin(uTime * 3.1 + seed)) * life; sss = 1.; }
-  else { alb = mix(uA, uB, smoothstep(0., .8, vK.y) + ridge * .15); em = glow * smoothstep(.55, 1., vK.y) * .55 * life; sss = 1.; }
-  float dE = distance(vP, uEmber.xyz) / uEmber.w; em += alb * glow * 1.6 / (1. + dE * dE * .8) * life;
+  vec3 alb, em = vec3(0.); float wet = .85, sss = .55, sh = 0., near = 1.; vec3 glow = uGlow * (.55 + .45 * K);
+  if (vI.y < 0.) { alb = uB * 1.3; em = glow * .09 * life; wet = 1.; }
+  else if (vK.x < .5) { alb = mix(uA, uB, smoothstep(.28, .75, big * .6 + a * .4)); alb *= .62 + .6 * ridge; alb = mix(alb, uC * .8, pore * .35); em = glow * pow(ridge, 14.) * smoothstep(.50, .75, big) * (.16 + .14 * sin(uTime * 2.2 + o.y * 14. + seed * .01)) * life; }
+  else if (vK.x < 1.5) { float band = .5 + .5 * sin((o.y * 60. + o.z * 34. + a * 7. + big * 5.)); alb = uC * mix(.22, 1.15, band * .6 + big * .45); alb = mix(alb, uA * 1.2, smoothstep(.52, .8, n3(o * 15. + 40.)) * .55); wet = .45; sss = .22; sh = 1.; em = glow * smoothstep(.86, .93, b) * .30 * life; }
+  else if (vK.x < 2.5) { float cell = 1. - abs(n3(o * 34. + vec3(0., -uTime * .35, 0.)) * 2. - 1.), core = pow(nv, 1.4); float yolk = smoothstep(.40, .66, n3(o * 17. + vec3(uTime * .10, 0., seed))); alb = mix(uB, uGlow * .16, .45); em = glow * mix(vec3(1.), vec3(.75, .38, .55), yolk) * (.02 + .24 * core * (1. - .75 * yolk) + .10 * pow(cell, 8.)) * (.80 + .20 * sin(uTime * 3.1 + seed)) * life; float ve = smoothstep(.74, .93, 1. - abs(n3(o * 9.5 + 71.) * 2. - 1.)); alb = mix(alb, uA * 1.2, ve * .85); em *= 1. - .85 * ve; near = .35; sss = 1.; }
+  else { alb = mix(uA, uB, smoothstep(0., .8, vK.y) + ridge * .15); em = glow * smoothstep(.72, 1., vK.y) * .34 * life; sss = 1.; }
+  alb *= alb * .45 + .50; float dE = distance(vP, uEmber.xyz) / uEmber.w; em += alb * glow * near * .42 / (1. + dE * dE * .8) * life;
   float lit = landShade(vP + N * .06), nl = dot(Nb, uSun); vec3 sun = uSunC * tideLight(vP) * lit; float wrapd = max((nl + sss * .6) / (1. + sss * .6), 0.);
   vec3 amb = textureLod(uEnv, Nb, 5.).rgb * (.55 + .35 * Nb.y) + uAir[8] * .25; vec3 c = alb * (amb * 1.05 + sun * wrapd * .33 * mix(vec3(1.), vec3(1.15, .85, .75), sss * (1. - max(nl, 0.))) + lamps(vP, Nb) * 1.4);
   c += alb * uSunC * lit * pow(max(dot(-V, uSun), 0.), 3.) * sss * .22 * (1. - nv);                     // light through thin flesh
@@ -47,13 +47,13 @@ void main() {
   else if (vK.x < 2.5) { alb = vec3(.04); em = glow * (.55 + .8 * pow(nv, 2.)) * (.85 + .15 * sin(uTime * 5. + vO.y * 20.)) * life; }
   else { alb = vec3(.045, .05, .06) * (.7 + .6 * b); metal = .6; gloss = .45; }
   vec3 Nb = normalize(N + (vec3(b, n3(vO * 38. + 31.), n3(vO * 38. + 57.)) - .5) * mix(.22, .05, metal)); float lit = landShade(vP + N * .06), nl = max(dot(Nb, uSun), 0.); vec3 sun = uSunC * tideLight(vP) * lit, H = normalize(uSun + V); float dE = distance(vP, uEmber.xyz) / uEmber.w;
-  vec3 amb = textureLod(uEnv, Nb, 5.).rgb * (.60 + .35 * Nb.y) + uAir[8] * .22; vec3 dif = alb * (1. - metal) * (amb + sun * nl * .32 + lamps(vP, Nb) + glow * .9 / (1. + dE * dE * .7) * life); vec3 spec = mix(vec3(.04), alb, metal), Fr = spec + (1. - spec) * pow(1. - nv, 5.) * gloss;
-  vec3 c = dif + textureLod(uEnv, reflect(-V, Nb), mix(4.5, 1.6, gloss)).rgb * Fr * mix(.35, 1.25, metal) + sun * spec * pow(max(dot(Nb, H), 0.), mix(18., 90., gloss)) * mix(.4, 1.5, metal) + lamps(vP, Nb) * alb * metal * .9 + glow * alb * metal * .5 / (1. + dE * dE) * life + em;
+  vec3 amb = textureLod(uEnv, Nb, 5.).rgb * (.60 + .35 * Nb.y) + uAir[8] * .22; amb = mix(amb, vec3(1.04, 1., .93) * dot(amb, vec3(.3, .5, .2)), .6); vec3 dif = alb * (1. - metal) * (amb + sun * nl * .32 + lamps(vP, Nb) + glow * .22 / (1. + dE * dE * .7) * life); vec3 spec = mix(vec3(.04), alb, metal), Fr = spec + (1. - spec) * pow(1. - nv, 5.) * gloss;
+  vec3 E = textureLod(uEnv, reflect(-V, Nb), mix(4.5, 1.6, gloss)).rgb; vec3 c = dif + mix(E, vec3(1.05, 1., .92) * dot(E, vec3(.33, .4, .27)), .75) * Fr * mix(.30, 1.35, metal) + sun * spec * pow(max(dot(Nb, H), 0.), mix(18., 90., gloss)) * mix(.4, 1.5, metal) + lamps(vP, Nb) * alb * metal * .9 + glow * alb * metal * .2 / (1. + dE * dE) * life + em;
   float crack = clamp(vS, 0., 1.) * (uDead > 0. ? .3 : 1.), net = smoothstep(.90 - crack * .12, .97, 1. - abs(n3(vO * 13. + 3.) * 2. - 1.)); c = mix(c, c * .25 + glow * .55 * life, net * step(.05, crack)); c += (vec3(.9, .85, .75) * .6 + glow * .1) * uFlash * (.25 + pow(1. - nv, 2.)); c = mix(c, c * .6 + STONEGOLD * pow(1. - nv, 2.) * 1.6, uRim * .5);
   gl_FragColor = vec4(haze(c, vP, cameraPosition), 1.);
 }`.replaceAll('STONEGOLD', `vec3(${STONE.gold.map((v) => v.toFixed(3)).join(', ')})`);
 const HALO_VS = 'uniform vec4 uEmber; uniform float uDead; varying vec2 v; varying float vD; void main() { v = position.xy; vec4 p = viewMatrix * vec4(uEmber.xyz, 1.); vD = -p.z; float r = max(uEmber.w * 2.8, vD * .021); p.xyz += normalize(-p.xyz) * uEmber.w * 1.6; p.xy += v * r; gl_Position = uDead > .06 ? vec4(2., 2., 2., 1.) : projectionMatrix * p; }';
-const HALO_FS = 'uniform vec3 uEmberC, uGlow; varying vec2 v; varying float vD; void main() { float d = length(v), k = .35 + .65 * smoothstep(7., 20., vD); gl_FragColor = vec4(uGlow * uEmberC.r * .45 * exp(-d * d * 5.) * smoothstep(1., .6, d) * k * .5, 1.); }';
+const HALO_FS = 'uniform vec3 uEmberC, uGlow; varying vec2 v; varying float vD; void main() { float d = length(v), k = .35 + .65 * smoothstep(7., 20., vD); gl_FragColor = vec4(uGlow * uEmberC.r * .20 * exp(-d * d * 5.) * smoothstep(1., .6, d) * k * .5, 1.); }';
 const SHADOW_VS = 'invariant gl_Position;\n' + POSE + 'void main() { vec3 p, n, c; float s = place(p, n, c); gl_Position = s > 5. ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }';
 const geos = {}, QUAD = new THREE.PlaneGeometry(2, 2);
 const geometry = (b, kind) => { if (geos[kind]) return geos[kind]; const g = new THREE.BufferGeometry(), M = b.M; for (const [k, a, n] of [['position', M.pos, 3], ['normal', M.nor, 3], ['core', M.core, 3], ['info', M.info, 4], ['skin', M.skin, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a, n)); return (geos[kind] = g); };
