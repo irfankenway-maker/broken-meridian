@@ -5,11 +5,11 @@ import { map, keys } from './binds.js';
 import { clamp, wrap } from './rng.js';
 
 const DECK = !!window.deck; // the Steam Deck has a touchscreen, but it is played with its sticks
-const ONCE = ['reload', 'swap', 'heavy', 'jump', 'dash', 'field', 'rewind', 'ult', 'wear', 'gear'];
+const ONCE = ['reload', 'swap', 'heavy', 'jump', 'dash', 'field', 'rewind', 'ult', 'gear'];
 
 export class Input {
-  constructor(canvas, { pause, gear, wear }) {
-    Object.assign(this, { c: canvas, onpause: pause, ongear: gear, onwear: wear, yaw: 0, pitch: 0, held: new Set(), taps: new Set(), live: false, mouse: [0, 0], touchFire: false, aimOn: false, crouched: false, run: false, stickAt: null, eye: null, move: [0, 0], turn: 0, after: 0, dx: 0, dy: 0 });
+  constructor(canvas, { pause, gear }) {
+    Object.assign(this, { c: canvas, onpause: pause, ongear: gear, yaw: 0, pitch: 0, held: new Set(), taps: new Set(), live: false, mouse: [0, 0], touchFire: false, aimOn: false, crouched: false, run: false, stickAt: null, eye: null, move: [0, 0], turn: 0, after: 0, dx: 0, dy: 0 });
     this.dev = DECK ? 'pad' : matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 'touch' : 'keys';
     const dev = (d) => { if (this.dev === d) return; this.dev = d; dispatchEvent(new Event('device')); };
     addEventListener('device', () => { if (pad.on) this.dev = 'pad'; else if (this.dev === 'pad' && !DECK) this.dev = 'keys'; });
@@ -37,7 +37,7 @@ export class Input {
   // Pulling down against the kick of a gun first takes the kick away, so that you don't end up below the target once the gun has settled.
   ease(p, I) { if (this.dy <= 0 || p.kp <= 0) return; const take = Math.min(p.kp * Math.PI / 180, this.dy); p.kp -= take * 180 / Math.PI; this.pitch += take; I.pitch = this.pitch; }
   start(yaw) { this.yaw = yaw; this.pitch = 0; this.clear(); }
-  clear() { this.held.clear(); this.taps.clear(); this.touchFire = this.aimOn = this.crouched = this.run = false; this.mouse = [0, 0]; this.move = [0, 0]; this.stickAt = this.eye = null; this.after = 0; this.soft = [0, 0]; this.stuckTo = null; this.slow = 1; this.up = 0; this.thumb?.(0, 0, false); }
+  clear() { this.held.clear(); this.taps.clear(); this.touchFire = this.aimOn = this.crouched = this.run = this.floating = false; this.mouse = [0, 0]; this.move = [0, 0]; this.stickAt = this.eye = null; this.after = 0; this.soft = [0, 0]; this.stuckTo = null; this.slow = 1; this.up = 0; this.thumb?.(0, 0, false); }
 
   // Thumbs. One side is a stick that starts wherever the thumb lands; the other side looks around. Fire and Aim can be dragged to look, too.
   touch(root, stickEl) {
@@ -66,7 +66,7 @@ export class Input {
   }
   press(b, on) {
     if (b === 'fire') { this.touchFire = on; if (on) { this.aimFirst = true; this.fresh = true; } else this.after = 0.45; }
-    else if (!on) return; else if (b === 'aim') this.aimOn = !this.aimOn; else if (b === 'pause') this.onpause(); else this.taps.add(b);
+    else if (b === 'jump' && !on) this.floating = false; else if (!on) return; else if (b === 'aim') this.aimOn = !this.aimOn; else if (b === 'pause') this.onpause(); else { if (b === 'jump') this.floating = true; this.taps.add(b); }
   }
 
   // Sticks and thumbs get help, in three ways that you should feel but never see. The view slows down over an enemy, and eases in and out of that. While you or the enemy move sideways, the view keeps part of the pace with it. And as the gun comes up it leans towards the light inside the one you were looking at.
@@ -109,7 +109,7 @@ export class Input {
     this.mouse = [0, 0]; this.dx = -dyaw; this.dy = -dpit; this.yaw += dyaw; this.pitch = clamp(this.pitch + dpit, -1.45, 1.45);
     // Crouching. Pressed at a sprint it slides; starting to sprint stands you up again.
     if (T.has('crouch')) { I.crouchHit = true; this.crouched = !(this.crouched || (I.sprint && I.mz > 0.45)); } if (this.crouched && ((I.sprint && I.mz > 0.5) || T.has('jump'))) this.crouched = false; if (S.crouch === 'hold' && this.dev === 'keys') this.crouched = H.has(keys.crouch) && !I.sprint; I.crouch = this.crouched || p.slide > 0; if (I.sprint && this.aimOn && this.dev !== 'keys') this.aimOn = false;
-    I.pick = T.has('gunA') ? 'a' : T.has('gunB') ? 'b' : null; for (const job of ['reload', 'swap', 'heavy', 'jump', 'dash', 'field', 'rewind', 'ult']) I[job] = T.has(job); const gear = T.has('gear'), wear = T.has('wear'); T.clear(); I.yaw = this.yaw; I.pitch = this.pitch; if (wear) this.onwear(); if (gear) this.ongear(); return I;
+    I.pick = T.has('gunA') ? 'a' : T.has('gunB') ? 'b' : null; for (const job of ['reload', 'swap', 'heavy', 'jump', 'dash', 'field', 'rewind', 'ult']) I[job] = T.has(job); const gear = T.has('gear'), on = (k) => (this.dev === 'pad' ? isDown(map[k]) : this.dev === 'keys' && H.has(keys[k])); I.hover = this.dev === 'touch' ? !!this.floating : on('jump'); I.wear = on('wear'); T.clear(); I.yaw = this.yaw; I.pitch = this.pitch; if (gear) this.ongear(); return I;
   }
 }
 export { poll };
