@@ -4,11 +4,11 @@ import { dice } from '../rng.js';
 import { gem, hull, shatter, mesh, slice } from './crystal.js';
 export const B = { hips: 0, chest: 1, head: 2, uarmL: 3, farmL: 4, uarmR: 5, farmR: 6, thighL: 7, shinL: 8, footL: 9, thighR: 10, shinR: 11, footR: 12, extra: 13 };
 export const BONES = 14;
-const mirror = (shape) => shape.map((f) => { const g = f.map((p) => [-p[0], p[1], p[2]]).reverse(); g.inner = f.inner; return g; });
-const move = (shape, x, y, z, s = 1) => shape.map((f) => { const g = f.map((p) => [p[0] * s + x, p[1] * s + y, p[2] * s + z]); g.inner = f.inner; return g; });
+export const mirror = (shape) => shape.map((f) => { const g = f.map((p) => [-p[0], p[1], p[2]]).reverse(); g.inner = f.inner; return g; });
+export const move = (shape, x, y, z, s = 1) => shape.map((f) => { const g = f.map((p) => [p[0] * s + x, p[1] * s + y, p[2] * s + z]); g.inner = f.inner; return g; });
 
 // Joints for a hunter of height 1 (feet at 0, crown near 1), stretched by `wide` and `arm`.
-function joints(h, { wide = 1, arm = 1, leg = 1 } = {}) {
+export function joints(h, { wide = 1, arm = 1, leg = 1 } = {}) {
   const y = (v) => v * h, x = (v) => v * h * wide;
   return { hips: [0, y(0.53 * leg), 0], chest: [0, y(0.6 * leg), 0], neck: [0, y(0.83), 0.01 * h], head: [0, y(0.86), 0.02 * h], crown: [0, y(1), -0.03 * h], shoulder: [x(0.125), y(0.775), 0], elbow: [x(0.17), y(0.775 - 0.17 * arm), -0.02 * h], hand: [x(0.18), y(0.775 - 0.36 * arm), 0.05 * h], hip: [x(0.06), y(0.52 * leg), 0], knee: [x(0.07), y(0.325 * leg), 0.055 * h], ankle: [x(0.07), y(0.15 * leg), -0.065 * h], toe: [x(0.07), 0, 0.05 * h] };
 }
@@ -42,7 +42,7 @@ function biped(h, seed, o) {
 function finish(parts, J, h, o) {
   // Feet stand on the ground exactly: nothing may poke below it in the standing pose.
   const M = mesh(parts), ember = { bone: B.chest, at: [0, h * 0.715, 0.012 * h], r: (o.ember || 0.047) * h };
-  return { M, J, h, ember, need: o.need || 0, pane: o.pane ? M.pieces.map((p, i) => (p.part === 'pane' ? i : -1)).filter((i) => i >= 0) : null };
+  return { M, J, h, ember, need: o.need || 0, shield: !!o.pane, pane: o.pane ? M.pieces.map((p, i) => (p.part === 'pane' ? i : -1)).filter((i) => i >= 0) : null };
 }
 
 // The Warden's shield: one thick sheet of glass, broken from a point off its middle.
@@ -103,7 +103,8 @@ function toller(h, seed) {
   const E = [0, 0.715 * h, 0.03 * h]; for (const s of [1, -1]) add('door', B.extra, S([s * 0.004 * h, E[1] - 0.085 * h, E[2] + 0.075 * h], [s * 0.040 * h, E[1] + 0.090 * h, E[2] + 0.062 * h], [[0, 0.004, 0.008], [0.3, 0.036, 0.013], [0.7, 0.042, 0.013], [1, 0.010, 0.008]], 6, 0.05), 6);
   return { M: mesh(parts), J, h, giant: true, ember: { bone: B.chest, at: E, r: 0.043 * h }, need: 0, pane: null };
 }
-const MAKE = {
+// Other peoples add theirs in files of their own (reef.js, stone.js).
+export const MAKE = {
   toller: () => toller(44, 113),
   manifold: () => salvor(2.0, 97),
   prism: () => biped(2.15, 11, { more: bolt }),

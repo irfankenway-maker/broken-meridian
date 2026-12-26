@@ -1,27 +1,28 @@
 // How a glass hunter holds itself: turns what it is doing into one matrix per bone. No drawing here; hits are tested against the same bones.
 import { B, BONES, body } from '../glass/bodies.js';
 import { clamp, lerp, smooth } from '../rng.js';
-const V = (x = 0, y = 0, z = 0) => [x, y, z], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+export const V = (x = 0, y = 0, z = 0) => [x, y, z], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const flip = (p) => [-p[0], p[1], p[2]], mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 // Three axes from a direction and a hint which way is sideways.
-const frame = (d, hint) => { const y = unit(d), z = unit(sub(hint, y.map((v) => v * dot(hint, y)))), x = cross(y, z); return [x, y, z]; };
+export const frame = (d, hint) => { const y = unit(d), z = unit(sub(hint, y.map((v) => v * dot(hint, y)))), x = cross(y, z); return [x, y, z]; };
 // Puts bone i so that its rest line a0-b0 lies on a1-b1. Stretching is not allowed: only the start and the direction count.
-function lay(out, i, a0, b0, h0, a1, b1, h1) {
+export function lay(out, i, a0, b0, h0, a1, b1, h1) {
   const F = frame(sub(b0, a0), h0), G = frame(sub(b1, a1), h1), o = i * 16, m = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m[c * 3 + r] = G[0][r] * F[0][c] + G[1][r] * F[1][c] + G[2][r] * F[2][c];
   for (let c = 0; c < 3; c++) { for (let r = 0; r < 3; r++) out[o + c * 4 + r] = m[c * 3 + r]; out[o + c * 4 + 3] = 0; } for (let r = 0; r < 3; r++) out[o + 12 + r] = a1[r] - (m[r] * a0[0] + m[3 + r] * a0[1] + m[6 + r] * a0[2]); out[o + 15] = 1;
 }
 export const through = (M, i, p) => { const o = i * 16; return [M[o] * p[0] + M[o + 4] * p[1] + M[o + 8] * p[2] + M[o + 12], M[o + 1] * p[0] + M[o + 5] * p[1] + M[o + 9] * p[2] + M[o + 13], M[o + 2] * p[0] + M[o + 6] * p[1] + M[o + 10] * p[2] + M[o + 14]]; };
 // The middle joint of a limb with two parts.
-function bend(a, c, l1, l2, pole) { let d = sub(c, a), L = len(d); const m = (l1 + l2) * 0.999; if (L > m) { d = d.map((v) => v * m / L); c = add(a, d); L = m; } const u = unit(d), k = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(l1 * l1 - k * k, 0)), w = unit(sub(pole, u.map((v) => v * dot(pole, u)))); return [add(add(a, u, k), w, h), c]; }
+export function bend(a, c, l1, l2, pole) { let d = sub(c, a), L = len(d); const m = (l1 + l2) * 0.999; if (L > m) { d = d.map((v) => v * m / L); c = add(a, d); L = m; } const u = unit(d), k = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(l1 * l1 - k * k, 0)), w = unit(sub(pole, u.map((v) => v * dot(pole, u)))); return [add(add(a, u, k), w, h), c]; }
 
 // e: { kind, x, y, z, yaw, pitch, vx, vz, gait, act, at, lean, hurt } ; act names a move and at runs 0..1 through it.
 export function pose(e, out) {
   const b = e.body ?? body(e.kind), J = b.J, h = b.h, cy = Math.cos(e.yaw), sy = Math.sin(e.yaw), world = (p) => [e.x + p[0] * cy + p[2] * sy, e.y + p[1], e.z - p[0] * sy + p[2] * cy], turn = (p) => [p[0] * cy + p[2] * sy, p[1], -p[0] * sy + p[2] * cy];
   const fwd = e.vx * sy + e.vz * cy, side = e.vx * cy - e.vz * sy, sp = Math.hypot(fwd, side), g = e.gait, run = clamp(sp / (h * 1.6)), act = e.act || '', t = e.at || 0, breath = Math.sin(e.age * 1.7 + (e.n ?? e.id)) * 0.006 * h;
+  if (b.plan) return PLAN[b.plan](e, b, out, { world, turn, fwd, side, sp, run, act, t, breath });
   if (b.four) return crawl(e, b, out, { world, turn, fwd, side, run, act, t, breath }); if (b.giant) return rise(e, b, out, { world, turn, act, t });
   const wind = act === 'slam' ? smooth(0, 0.45, t) * (1 - smooth(0.5, 0.6, t)) : 0, down = act === 'slam' ? smooth(0.5, 0.6, t) * (1 - smooth(0.8, 1, t)) : 0, kneel = act === 'stagger' ? smooth(0, 0.12, t) * (1 - smooth(0.85, 1, t)) : 0, dash = act === 'dash' ? Math.sin(Math.PI * clamp(t)) : 0, mend = act === 'mend' ? smooth(0, 0.2, t) * (1 - smooth(0.9, 1, t)) : 0, toss = act === 'throw' ? smooth(0, 0.5, t) * (1 - smooth(0.55, 0.7, t)) : 0, tossed = act === 'throw' ? smooth(0.55, 0.68, t) * (1 - smooth(0.8, 1, t)) : 0, bash = act === 'bash' ? smooth(0.3, 0.45, t) * (1 - smooth(0.6, 1, t)) : 0;
-  const low = (0.055 + 0.03 * run + 0.2 * kneel + 0.10 * dash + 0.13 * down) * h, bob = Math.abs(Math.sin(g)) * 0.022 * h * run, hx = (e.hurt || 0) * (e.hx || 0), hz = (e.hurt || 0) * (e.hz || 0), rock = e.kind === 'glazier' ? 0.3 : 0.62;
-  const lean = clamp(fwd / (h * 3), -0.35, 0.5) * 0.4 + 0.06 + 0.5 * kneel + 0.55 * down - 0.28 * wind - 0.2 * toss + 0.3 * tossed + 0.5 * dash + 0.25 * bash, tilt = clamp(side / (h * 3), -0.4, 0.4) * 0.25;
+  const low = (0.055 + (b.low ?? 0) + 0.03 * run + 0.2 * kneel + 0.10 * dash + 0.13 * down) * h, bob = Math.abs(Math.sin(g)) * 0.022 * h * run, hx = (e.hurt || 0) * (e.hx || 0), hz = (e.hurt || 0) * (e.hz || 0), rock = b.rock ?? (e.kind === 'glazier' ? 0.3 : 0.62);
+  const lean = clamp(fwd / (h * 3), -0.35, 0.5) * 0.4 + 0.06 + (b.hunch ?? 0) * (1 - 0.4 * (e.ready || 0)) + 0.5 * kneel + 0.55 * down - 0.28 * wind - 0.2 * toss + 0.3 * tossed + 0.5 * dash + 0.25 * bash, tilt = clamp(side / (h * 3), -0.4, 0.4) * 0.25;
   const hips = [Math.sin(g) * 0.012 * h * run, J.hips[1] - low + bob, -0.02 * h - lean * 0.05 * h], up = unit([-tilt + hx * rock, 1, lean + hz * rock]), aim = clamp(e.pitch || 0, -0.9, 0.9), twist = Math.sin(g) * 0.16 * run + (toss - tossed) * -0.7 + (wind - down) * 0 - (e.two ? 0.2 + 0.3 * (e.ready || 0) : 0);
   const fz = [Math.sin(twist), 0, Math.cos(twist)], W = (p) => world(p), put = (i, a0, b0, h0, a1, b1, h1) => lay(out, i, a0, b0, h0, W(a1), W(b1), turn(h1));
   put(B.hips, J.hips, add(J.hips, [0, 0.1 * h, 0]), [0, 0, 1], hips, add(hips, up, 0.1 * h), [0, 0, 1]);
@@ -35,13 +36,13 @@ export function pose(e, out) {
   for (const s of [1, -1]) {
     const f = s > 0 ? (p) => p : flip, sh = at(f(J.shoulder)); let hand = add(sh, [s * 0.075 * h, -(l1 + l2) * 0.9, 0.05 * h - s * swing]);
     const gun = add(add(sh, dir, (l1 + l2) * 0.62 - kick), [0.03 * h, -0.05 * h, 0]);
-    if (s < 0) hand = mix(hand, gun, ready); else if (e.kind === 'warden') hand = mix(hand, at([0.14 * h, 0.6 * h, 0.24 * h]), 1); else hand = mix(hand, add(add(sh, dir, (l1 + l2) * 0.75), [-0.17 * h, -0.10 * h, 0]), ready * (e.kind === 'lancer' || e.kind === 'manifold' ? 1 : 0.35));
+    if (s < 0) hand = mix(hand, gun, ready); else if (b.shield) hand = mix(hand, at([0.14 * h, 0.6 * h, 0.24 * h]), 1); else hand = mix(hand, add(add(sh, dir, (l1 + l2) * 0.75), [-0.17 * h, -0.10 * h, 0]), ready * (b.both || e.kind === 'lancer' || e.kind === 'manifold' ? 1 : 0.35));
     const high = add(sh, [s * 0.06 * h, (l1 + l2) * 0.9, -0.04 * h]), hit = add(sh, [s * -0.03 * h, -(l1 + l2) * 0.72, (l1 + l2) * 0.62]), wide = add(sh, [s * (l1 + l2) * 0.75, (l1 + l2) * 0.4, (l1 + l2) * 0.35]), back = add(sh, [s * 0.10 * h, 0.15 * h, -(l1 + l2) * 0.7]), front = add(sh, [0, 0.0, (l1 + l2) * 0.95]);
     hand = mix(hand, high, wind); hand = mix(hand, hit, down); hand = mix(hand, wide, mend); hand = mix(hand, add(sh, [s * 0.05 * h, -(l1 + l2) * 0.8, 0.12 * h]), kneel * 0.9); if (s < 0) { hand = mix(hand, back, toss); hand = mix(hand, front, tossed); } if (dash) hand = mix(hand, back, dash * 0.7); if (e.two) hand = s < 0 ? holdR : holdL;
     const [el, hd] = bend(sh, hand, l1, l2, [s * 0.7, -0.5, -0.6]), palm = [s * -0.2, 0.2, 1]; put(s > 0 ? B.uarmL : B.uarmR, f(J.shoulder), f(J.elbow), [0, 0, 1], sh, el, [s * 0.2, 0.1, 1]); put(s > 0 ? B.farmL : B.farmR, f(J.elbow), f(J.hand), [0, 0, 1], el, hd, add(palm, dir, ready)); arms.push(hd);
   }
-  if (e.kind === 'warden') { const p = [0.02 * h, 0.56 * h - low * 0.6 + 0.02 * h * Math.sin(g * 2) * run, (0.27 + 0.16 * bash) * h], tip = unit([0, 1, -0.10 + 0.35 * bash - aim * 0.4]); put(B.extra, [0, 0.56 * h, 0.27 * h], [0, 0.7 * h, 0.27 * h], [0, 0, 1], p, add(p, tip, 0.1 * h), [Math.sin(-0.12), 0, Math.cos(0.12)]); }
-  else { const hR = flip(J.hand), d = gunD ?? unit(mix([0.05, -0.75, 0.6], dir, ready)); put(B.extra, hR, add(hR, [0, 0, 0.1 * h]), [0, 1, 0], arms[1], add(arms[1], d, 0.1 * h), [0, 1, 0.01]); }
+  if (b.shield) { const p = [0.02 * h, 0.56 * h - low * 0.6 + 0.02 * h * Math.sin(g * 2) * run, (0.27 + 0.16 * bash) * h], tip = unit([0, 1, -0.10 + 0.35 * bash - aim * 0.4]); put(B.extra, [0, 0.56 * h, 0.27 * h], [0, 0.7 * h, 0.27 * h], [0, 0, 1], p, add(p, tip, 0.1 * h), [Math.sin(-0.12), 0, Math.cos(0.12)]); }
+  else { const hR = flip(J.hand), d = gunD ?? unit(mix(mix(mix([0.05, -0.75, 0.6], dir, ready), [0.1, 0.75, -0.7], b.both ? wind : 0), [0, -0.35, 1], b.both ? down : 0)); put(B.extra, hR, add(hR, [0, 0, 0.1 * h]), [0, 1, 0], arms[1], add(arms[1], d, 0.1 * h), [0, 1, 0.01]); }
   const L1 = len(sub(J.knee, J.hip)), L2 = len(sub(J.ankle, J.knee)), step = clamp(sp * 0.17, 0, 0.42 * h), ux = sp > 0.01 ? side / sp : 0, uz = sp > 0.01 ? fwd / sp : 1;
   for (const s of [1, -1]) {
     const f = s > 0 ? (p) => p : flip, ph = g + (s > 0 ? 0 : Math.PI), c = Math.cos(ph) * step, lift = Math.max(0, -Math.sin(ph)) * run, spread = 0.02 + 0.07 * (1 - run) + 0.05 * (down + kneel), toe = [J.toe[0] * s + s * spread * h + ux * c, lift * 0.14 * h + (e.air || 0), J.toe[2] + (s > 0 ? 0.05 : -0.05) * h * (1 - run) + uz * c - (kneel && s < 0 ? 0.16 * h * kneel : 0)];
@@ -51,9 +52,9 @@ export function pose(e, out) {
   return through(out, b.ember.bone, b.ember.at);
 }
 function crawl(e, b, out, { world, turn, fwd, side, run, act, t, breath }) {
-  const J = b.J, h = b.h, g = e.gait, crouch = act === 'coil' ? smooth(0, 0.8, t) : 0, fly = act === 'leap' ? 1 : 0, y0 = J.chest[1] - 0.10 * h - crouch * 0.24 * h + breath + Math.abs(Math.sin(g * 2)) * 0.03 * h * run, nose = (e.air ? clamp((e.vy || 0) * 0.08, -0.5, 0.5) : 0) - crouch * 0.12 + 0.05 * Math.sin(g * 2) * run;
+  const J = b.J, h = b.h, g = e.gait, crouch = act === 'coil' ? smooth(0, 0.8, t) : act === 'stagger' ? Math.sin(Math.PI * clamp(t)) * 0.9 : (e.dug ?? 0) * (b.dig ?? 0.9), fly = act === 'leap' ? 1 : 0, y0 = J.chest[1] - 0.10 * h - crouch * 0.24 * h + breath + Math.abs(Math.sin(g * 2)) * 0.03 * h * run, nose = (e.air ? clamp((e.vy || 0) * 0.08, -0.5, 0.5) : 0) - crouch * 0.12 + 0.05 * Math.sin(g * 2) * run;
   const c = [0, y0, 0.1 * h], f = unit([0, nose, 1]), put = (i, a0, b0, h0, a1, b1, h1) => lay(out, i, a0, b0, h0, world(a1), world(b1), turn(h1)), at = (p) => { const q = sub(p, J.chest), u = [0, f[2], -f[1]]; return add(add([c[0] + q[0], c[1], c[2]], u, q[1]), f, q[2]); };
-  put(B.chest, J.chest, add(J.chest, [0, 0, 0.1]), [0, 1, 0], c, add(c, f, 0.1), [0, 1, 0]); const hp = at(J.hips); put(B.hips, J.hips, add(J.hips, [0, 0, 0.1]), [0, 1, 0], hp, add(hp, unit([Math.sin(g) * 0.15 * run, nose - 0.25 * crouch, 1]), 0.1), [0, 1, 0]); const hd = at(J.head); put(B.head, J.head, add(J.head, [0, 0, 0.1]), [0, 1, 0], hd, add(hd, unit([Math.sin(e.glance || 0) * 0.5, nose + 0.2 * crouch, 1]), 0.1), [0, 1, 0]); put(B.footL, J.toe, J.ankle, [0, 0, 1], J.toe, J.ankle, [0, 0, 1]); put(B.footR, J.toe, J.ankle, [0, 0, 1], J.toe, J.ankle, [0, 0, 1]); put(B.extra, J.toe, J.ankle, [0, 0, 1], J.toe, J.ankle, [0, 0, 1]);
+  put(B.chest, J.chest, add(J.chest, [0, 0, 0.1]), [0, 1, 0], c, add(c, f, 0.1), [0, 1, 0]); const hp = at(J.hips); put(B.hips, J.hips, add(J.hips, [0, 0, 0.1]), [0, 1, 0], hp, add(hp, unit([Math.sin(g) * 0.15 * run, nose - 0.25 * crouch, 1]), 0.1), [0, 1, 0]); const hd = at(J.head); put(B.head, J.head, add(J.head, [0, 0, 0.1]), [0, 1, 0], hd, add(hd, unit([Math.sin(e.glance || 0) * 0.5, nose + 0.2 * crouch, 1]), 0.1), [0, 1, 0]); for (const i of [B.footL, B.footR]) lay(out, i, J.toe, J.ankle, [0, 0, 1], world(J.toe), world(J.ankle), turn([0, 0, 1])); if (b.turret) { const q = at(b.turret), k = clamp(e.pitch || 0, -0.5, 0.7) + (e.lift || 0), g0 = clamp(e.glance || 0, -0.6, 0.6); put(B.extra, b.turret, add(b.turret, [0, 0, 0.1]), [0, 1, 0], add(q, [0, 0, -(e.kick || 0) * 0.10 * h]), add(add(q, [0, 0, -(e.kick || 0) * 0.10 * h]), unit([Math.sin(g0), Math.sin(k), Math.cos(k) * Math.cos(g0)]), 0.1), [0, 1, 0]); } else put(B.extra, J.toe, J.ankle, [0, 0, 1], J.toe, J.ankle, [0, 0, 1]);
   const step = clamp(Math.hypot(fwd, side) * 0.11, 0, 0.34 * h), sp = Math.hypot(fwd, side) || 1;
   [[J.shoulder, J.elbow, J.hand, 1, 0, B.uarmL, B.farmL], [J.shoulder, J.elbow, J.hand, -1, Math.PI, B.uarmR, B.farmR], [J.hip, J.knee, J.toe, 1, Math.PI, B.thighL, B.shinL], [J.hip, J.knee, J.toe, -1, 0, B.thighR, B.shinR]].forEach(([a, k, d, s, off, i, j], n) => {
     const F = s > 0 ? (p) => p : flip, ph = g + off, q = Math.cos(ph) * step, A = at(F(a)); let foot = [d[0] * s + (side / sp) * q, Math.max(0, -Math.sin(ph)) * 0.2 * h * run, d[2] + (fwd / sp) * q]; if (fly) foot = add(A, n < 2 ? [s * 0.25 * h, -0.05 * h, 0.75 * h] : [s * 0.2 * h, -0.3 * h, -0.75 * h]);
@@ -81,4 +82,6 @@ function rise(e, b, out, { world, turn, act, t }) {
   const E = b.ember.at, dr = at(add(E, [0, -0.17 * h * open, 0.02 * h * open])); put(B.extra, E, add(E, [0, 0.1 * h, 0]), [0, 0, 1], dr, add(dr, unit(add(S[1], S[2], 0.5 * open)), 0.1 * h), S[2]);
   return through(out, b.ember.bone, b.ember.at);
 }
-export { BONES, V };
+export { BONES, flip, mix };
+// Bodies that stand or move in a way of their own. Other files add theirs: PLAN[name](e, b, out, tools).
+export const PLAN = {};

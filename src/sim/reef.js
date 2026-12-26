@@ -1,4 +1,90 @@
-// The living reef: kinds, minds and bodies that belong to it. Added to the same lists as the hunters, so everything that works with a foe works with these.
-import { KIND, BRAIN } from './foes.js';
-Object.assign(KIND, {});
-Object.assign(BRAIN, {});
+// The living reef: kinds, minds and what they leave behind. Added to the same lists as the hunters, so everything that works with a foe works with these.
+import { KIND, BRAIN, Foe } from './foes.js'; import './plans.js'; import '../glass/reef.js'; import { through } from './pose.js';
+import { clamp, wrap, ease, smooth } from '../rng.js';
+// pop: it bursts when it falls. spill: how many small ones it lets out when it falls. root: it never leaves its place. hard: how tough each piece of its shell is. luck: how often it leaves gear.
+Object.assign(KIND, {
+  runner: { name: 'Runner', race: 'reef', hp: 50, speed: 8.0, r: 0.42, want: [0, 1], power: 1, eye: 1.3, pop: 30, luck: 0.05 }, mite: { name: 'Broodling', race: 'reef', hp: 24, speed: 7.6, r: 0.3, want: [2, 6], power: 1, eye: 0.4, bite: 9, luck: 0.01 },
+  spitter: { name: 'Spitter', race: 'reef', hp: 130, speed: 3.6, r: 0.6, want: [12, 22], power: 2, eye: 1.4, luck: 0.12 }, snare: { name: 'Snare', race: 'reef', hp: 170, speed: 0, r: 0.5, want: [0, 0], power: 2, eye: 1.7, root: 1, luck: 0.14 },
+  brood: { name: 'Brood', race: 'reef', hp: 430, speed: 1.5, r: 1.0, want: [8, 14], power: 4, eye: 1.3, firm: 1, spill: 3, luck: 0.3 }, shellback: { name: 'Shellback', race: 'reef', hp: 250, speed: 2.8, r: 0.85, want: [6, 12], power: 4, eye: 1.2, firm: 1, hard: 1.7, luck: 0.3 },
+  oldbloom: { name: 'The Old Bloom', race: 'reef', hp: 7600, speed: 0, r: 2.6, want: [0, 0], power: 0, eye: 5, boss: 1, still: 1, wide: 16, land: 'jungle' },
+});
+// A shot in a high arc that lands where `to` is after about `secs` seconds and leaves acid.
+export const DROP = 13;
+export function lob(w, f, h, to, secs, pool) { const vx = (to[0] - h[0]) / secs, vz = (to[2] - h[2]) / secs, vy = (to[1] - h[1]) / secs + DROP * secs / 2; const b = { x: h[0], y: h[1], z: h[2], vx, vy, vz, v: Math.hypot(vx, vy, vz), dmg: 14, kind: 'orb', r: 0.22, seek: 0, t: 0, foe: f, age: 0, id: (w.bid = (w.bid ?? 0) + 1), drop: DROP, pool }; w.bolts.push(b); w.say('bolt', { b, foe: f }); return b; }
+export function puddle(w, x, y, z, r, len = 7, foe = null) { const L = (w.pools ??= []); if (w.land.edge(x, z) > 1) return; if (L.length > 11) L.shift(); L.push({ x, y: w.land.floor(x, z, y + 1), z, r, t: 0, len, race: 'reef', id: (w.pid = (w.pid ?? 0) + 1) }); w.say('pool', { x, y, z, r, foe }); }
+const bite = (w, f, dmg) => w.hurt(f, dmg * w.tough, { x: f.x, y: f.mid, z: f.z, dx: 0, dy: 1, dz: 0, piece: -1, src: 'burst' });
+// Everything the reef leaves in the world, once per step: acid that lies there, runners that burst when they fall, a Brood that spills.
+export function hazards(w, dt) {
+  for (const b of w.bolts) if (b.done && b.pool) puddle(w, b.x, b.y, b.z, b.pool, 7, b.foe);
+  const p = w.p; w.burn = Math.max(0, (w.burn ?? 0) - dt); if (w.pools?.length) { for (const q of w.pools) { q.t += dt; q.k = (q.k ?? 0.35) - dt; if (q.t < 0.25 || q.t > q.len - 0.5) continue; if (p.alive && !(w.burn > 0) && Math.hypot(p.x - q.x, p.z - q.z) < q.r && p.y < q.y + 0.5 && p.y > q.y - 1) { w.burn = 0.5; w.harm(8, null, null, false, [q.x, q.z]); } if (q.k > 0) continue; q.k = 0.5; if (w.mixed) for (const f of w.foes) if (f.race !== 'reef' && !f.dead && f.form <= 0 && Math.hypot(f.x - q.x, f.z - q.z) < q.r) f.harm(10, null); } w.pools = w.pools.filter((q) => q.t < q.len); }
+  for (const f of w.foes) { if (!f.dead || f.spent || !(f.K.pop || f.K.spill)) continue; f.spent = 1; if (f.quiet) continue; if (f.K.pop) burst(w, f, 0); if (f.K.spill) for (let i = 0; i < f.K.spill; i++) hatch(w, f, i * 2.1); }
+}
+// A runner goes off. near: it did so itself, close to you, and that hurts much more than one you shot.
+export function burst(w, f, near) {
+  const r = 3.6, p = w.p, y = f.mid; w.say('pop', { foe: f, x: f.x, y, z: f.z, r, near }); const d = Math.hypot(p.x - f.x, p.z - f.z); if (p.alive && d < (near ? r : 2.4) && Math.abs(p.y - f.y) < 3) w.harm(f.K.pop * (near ? 1 - 0.5 * d / r : 0.35), f, { x: (p.x - f.x) / (d || 1) * 6, z: (p.z - f.z) / (d || 1) * 6, y: 2 }, false, [f.x, f.z]);
+  const mine = !near && w.said.some((s) => s.t === 'shatter' && s.foe === f && s.src !== 'feud'); for (const q of [...w.foes]) { if (q === f || q.dead || q.form > 0) continue; const e = Math.hypot(q.x - f.x, q.z - f.z); if (e > r) continue; if (mine) bite(w, q, 70 * (1 - 0.5 * e / r)); else if (q.race !== 'reef') q.harm(60, f); } for (const m of w.mates) if (near && m.alive && Math.hypot(m.x - f.x, m.z - f.z) < r) m.harm(f.K.pop * 0.6, f);
+}
+export function hatch(w, f, a = 0) { if (w.foes.filter((q) => !q.dead).length > 13) return null; const x = f.x + Math.sin(a) * 1.4, z = f.z + Math.cos(a) * 1.4, k = w.land.free(x, z, 3, f.y); if (k < 0) return null; const s = w.land.spot(k), n = new Foe(w, 'mite', s.x, s.y, s.z, { quick: 1 }); n.area = f.area; n.pack = f.pack; n.job = f.job; n.mum = f.id; f.job?.foes?.push(n); w.foes.push(n); w.say('hatch', { foe: n }); return n; }
+// The last seconds of something too large to fall at once: it cracks all over, then breaks.
+export function fallApart(f, dt) { const w = f.w; if ((f.tick -= dt) <= 0) { f.tick = 0.36 - 0.26 * f.at; const L = f.pieces.length, i = w.r.int(0, L - 1), C = f.C; for (let k = 0; k < L; k++) if (f.piece[k] < 5) f.piece[k] = Math.max(f.piece[k], Math.min(0.96, f.at + w.r() * 0.3)); w.say('crackle', { x: C[i * 3], y: C[i * 3 + 1], z: C[i * 3 + 2], k: f.at, foe: f }); } if (f.at > 0.96 || !f.act) { f.act = ''; w.kill(f, { ...f.fatal, x: f.x, y: f.mid, z: f.z, dx: 0, dy: 0.4, dz: 0.2, ember: 1 }); f.push[3] = 1.9; } }
+const free = (f) => { f.hold = 0; if (f.w.p.held === f.id) f.w.p.held = 0; f.w.release(f); };
+Object.assign(BRAIN, {
+  // Comes straight at you, swells for half a second, and bursts.
+  runner(dt, d) {
+    const w = this.w, p = this.p; this.ready = 0; if (this.act === 'swell') { this.want = [0, 0]; if (this.at > 0.92 && !this.done) { this.done = 1; const s = { x: this.x, y: this.mid, z: this.z, dx: 0, dy: 1, dz: 0, src: 'burst' }; this.spent = 1; w.die2(this, s, 1.6); burst(w, this, 1); } return; } if (this.act === 'stagger') return;
+    if (d < 2.3 && Math.abs(p.y - this.y) < 2.2) { this.play('swell', 0.52 / w.haste); w.say('swell', { foe: this }); return; }
+    if (this.think < 0 || !this.goal) { this.think = 0.35 + w.r() * 0.3; this.goal = { x: p.x + p.vx * 0.3, y: p.y, z: p.z + p.vz * 0.3 }; this.path = null; } if (d < 7 && this.sees) { const a = this.turn + Math.sin(this.age * 5 + this.id) * 0.35, s = this.K.speed * 1.12 * w.haste; this.want = [Math.sin(a) * s, Math.cos(a) * s]; } else { this.follow(this.goal, this.K.speed * w.haste, dt); if (Math.hypot(...this.want) > 0.5) this.turn = Math.atan2(this.want[0], this.want[1]); }
+  },
+  mite(dt, d, dx, dz) { BRAIN.splinter.call(this, dt, d, dx, dz); },
+  // Keeps away and throws two or three gobs of acid ahead of you. The ground stays wet for a while.
+  spitter(dt, d) {
+    const w = this.w, p = this.p; this.spin = 4; if (this.act === 'stagger') { this.shoot = 0; w.release(this); return; } this.lift = 0.5 + 0.5 * (this.shoot > 0 ? 1 : 0);
+    if (this.shoot > 0) { this.shoot -= dt; if (this.shoot <= 0) { const h = through(this.M, 13, [0, this.b.h * 1.05, 0.05 * this.b.h]), lead = 1.05 + 0.02 * d, n = this.left; const s = w.r.range(0.25, 0.9) * lead, q = n ? 1.6 : 0.4; lob(w, this, h, [p.x + p.vx * s + w.r.range(-q, q), p.y, p.z + p.vz * s + w.r.range(-q, q)], lead, 1.9); this.kick = 1.6; if (n > 0) { this.left--; this.shoot = 0.3; } else { w.release(this); this.wait = w.r.range(2.6, 3.8) / w.haste; this.think = 0; } } return; }
+    if (!this.goal || this.think < 0) { this.goal = this.spot(d < 9 ? 14 : 11, 22); this.path = null; this.think = w.r.range(3, 5); } if (this.follow(this.goal, this.K.speed * w.haste * (d < 9 ? 1.4 : 1), dt)) this.strafe(0.7 * Math.sin(this.age * 0.7 + this.id));
+    if (this.wait < 0 && this.sees && d < 34 && w.take(this)) { this.shoot = 0.7; this.left = 1 + (w.r() < 0.5); w.say('gurgle', { foe: this, secs: 0.7 }); }
+  },
+  // Waits among the plants with only its tips above the ground. Its arm shoots out, holds you and pulls you in until you shoot it.
+  snare(dt, d, dx, dz) {
+    const w = this.w, p = this.p, near = d < 13 && Math.abs(p.y - this.y) < 6; this.spin = 5; this.up += ((near || this.hold ? 1 : this.wait > 2 ? 0.8 : 0) - this.up) * ease(near ? 5 : 1.4, dt); if (near && !this.woke) { this.woke = 1; this.wait = Math.max(this.wait, 0.55); w.say('wake', { foe: this }); }
+    this.gape = (this.gape ?? 0) + ((this.hold ? 1 : this.act === 'lash' ? 0.95 : 0.15 + 0.35 * this.up) - (this.gape ?? 0)) * ease(6, dt); if (this.act === 'stagger') { if (this.hold) this.let(0); this.wait = 1.6; return; }
+    if (this.hold) { this.held += dt; const m = this.limb, at = this.ember, mine = !this.prey; const off = !m || m.dead || this.sum - this.was > this.max * 0.16 || p.dash > 0 || p.ram > 0 || !p.alive || this.held > 6 || d > 17 || !mine; if (off) { this.let(m?.dead || this.sum > this.was ? 1 : 0); return; } const k = 0.5; m.x = at[0] + (p.x - at[0]) * k; m.y = at[1] + (p.y + 1 - at[1]) * k; m.z = at[2] + (p.z - at[2]) * k; if (d > 2.1) { const v = (3.6 + 2.2 * smooth(0, 1.4, this.held)) * 13 * dt; p.vx -= dx / d * v; p.vz -= dz / d * v; } if (d < 3 && (this.chew = (this.chew ?? 0.3) - dt) < 0) { this.chew = 0.85; this.play('bite', 0.5); this.hit(17); w.say('bite', { foe: this }); } return; }
+    if (this.act === 'lash') { if (this.at > 0.70 && !this.done) { this.done = 1; const off = Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)); w.say('lash', { foe: this, to: [p.x, p.y + 1, p.z], got: d < 13.5 && this.sees && off < 0.5 && !(p.dash > 0) }); if (d < 13.5 && this.sees && off < 0.5 && !(p.dash > 0)) { if (this.prey) this.prey.harm(22, this); else if (!p.held || !w.foes.some((f) => f.id === p.held && f.hold && !f.dead)) { this.hold = 1; this.held = 0; this.was = this.sum ?? 0; this.sum ??= 0; p.held = this.id; this.limb = { kind: 'limb', x: p.x, y: p.y + 1, z: p.z, r: 0.55, hp: 60 * w.tough, max: 60 * w.tough, flash: 0, hit: 0, dead: 0, seed: this.id, of: this.id }; w.marks.push(this.limb); this.hit(6); w.say('grab', { foe: this }); } } if (!this.hold) { w.release(this); this.wait = 1.9; } } return; }
+    if (near && this.up > 0.85 && this.wait < 0 && this.sees && d < 12.5 && w.take(this)) { this.play('lash', 0.85 / w.haste); this.wait = 2.6; w.say('coil', { foe: this }); }
+  },
+  // Walks slowly and never stops sending small ones.
+  brood(dt, d) {
+    const w = this.w; this.spin = 1.8; if (this.act === 'stagger') return; if (this.act === 'lay') { if (this.at > 0.6 && !this.done) { this.done = 1; const n = hatch(w, this, this.yaw + Math.PI + w.r.range(-0.6, 0.6)); if (n && w.danger > 2) hatch(w, this, this.yaw + Math.PI * 0.6); } return; }
+    if (this.act === 'coil') { if (this.at > 0.9 && !this.done) { this.done = 1; w.waves.push({ x: this.x, y: this.y, z: this.z, r: 1, max: 9 }); w.say('slam', { x: this.x, y: this.y, z: this.z, foe: this }); if (d < 3.4) this.hit(24, { x: Math.sin(this.turn) * 9, z: Math.cos(this.turn) * 9, y: 3 }); } return; }
+    if (!this.goal || this.think < 0) { this.goal = this.spot(7, 14); this.path = null; this.think = w.r.range(4, 7); } this.follow(this.goal, this.K.speed * w.haste, dt); if (d < 4.6 && this.wait < 1.6 && this.act === '') { this.play('coil', 0.95); this.wait = Math.max(this.wait, 2.6); w.say('rear', { foe: this, slam: 1 }); return; }
+    if (this.wait < 0) { this.wait = w.r.range(3.4, 4.6) / w.haste; if (w.foes.filter((f) => f.mum === this.id && !f.dead).length < 4) { this.play('lay', 1.1); w.say('lay', { foe: this }); } }
+  },
+  // Turns its shell to you, scrapes, and runs. It cannot turn while it runs, and a wall stops it cold.
+  shellback(dt, d, dx, dz) {
+    const w = this.w; if (this.act === 'stagger') { this.spin = 0; w.release(this); return; }
+    if (this.act === 'rush') { this.spin = 0.55; const a = this.yaw, s = 11.5 * Math.min(1, 0.3 + this.at * 6); this.want = [Math.sin(a) * s, Math.cos(a) * s]; const v = Math.hypot(this.x - this.ox, this.z - this.oz) / Math.max(dt, 1e-3); this.ox = this.x; this.oz = this.z; if (!this.done && d < 2.1 && Math.abs(this.p.y - this.y) < 1.6) { this.done = 1; this.hit(36, { x: Math.sin(a) * 13, z: Math.cos(a) * 13, y: 4 }); w.say('ram', { foe: this }); } if (this.at > 0.28 && v < 3) { this.play('stagger', 2.0); this.wait = 2.4; this.goal = null; w.release(this); w.say('ram', { foe: this, wall: 1 }); return; } if (this.at > 0.94) { w.release(this); this.wait = w.r.range(1.6, 2.6) / w.haste; } return; }
+    if (this.act === 'coil') { this.spin = 3.2; if (this.at > 0.94) { this.play('rush', 1.5); this.ox = this.x - 1; this.oz = this.z; w.say('rush', { foe: this }); } return; } this.spin = 2.3;
+    if (!this.goal || this.think < 0) { this.goal = this.goal && w.r() < 0.5 && !this.lane(dx / d, dz / d, 0.75) ? { x: this.p.x, y: this.p.y, z: this.p.z } : this.spot(6, 12); this.path = null; this.think = w.r.range(1.6, 3); } this.follow(this.goal, this.K.speed * w.haste, dt); if (this.wait < 0 && this.sees && d > 3 && d < 17 && Math.abs(wrap(this.turn - this.yaw)) < 0.4 && Math.abs(this.p.y - this.y) < 1.8 && this.lane(dx / d, dz / d, 0.75) && w.take(this)) { this.play('coil', 0.85 / w.haste); w.say('rear', { foe: this }); } else if (d < 2.6 && this.wait < 0.8 && this.act === '') { this.play('coil', 0.7); this.wait = 1.5; w.say('rear', { foe: this }); }
+  },
+  // The Old Bloom never leaves its place. An arm sweeps the floor, or strikes a circle; seeds fall; after every blow one of its buds opens.
+  oldbloom(dt, d, dx, dz) {
+    const w = this.w, p = this.p, st = this.stage, L = (this.lid ??= [0, 0, 0]); this.spin = 0.45; if (this.up === undefined) { this.up = 0; this.pod = -1; } if (this.up < 1) { this.up = Math.min(1, this.up + dt / 3.4); this.wait = 1.2; return; }
+    for (let i = 0; i < 3; i++) L[i] += ((this.mode === 'end' || (this.openT > 0 && (this.bud === i || (st > 1 && this.bud2 === i))) ? 1 : 0) - L[i]) * ease(5, dt); this.pod = this.openT > 0 && L[this.bud] > 0.45 ? this.bud : -1; if (this.mode === 'end') { fallApart(this, dt); return; } this.openT = Math.max(0, (this.openT ?? 0) - dt);
+    if (this.act === 'sweep') { const k = clamp((this.at - 0.2) / 0.68); this.swing = this.from0 + this.dir * k * k * (3 - 2 * k) * this.wide; if (this.at > 0.2 && this.at < 0.9 && !this.done) { const off = Math.abs(wrap(Math.atan2(p.x - this.x, p.z - this.z) - this.swing)); if (d < 15.6 && d > 2 && off < 0.09 + 0.8 / d && p.y < w.land.floor(p.x, p.z, p.y + 0.3) + 0.55) { this.done = 1; const a = this.swing + this.dir * 1.57; this.hit(34, { x: Math.sin(a) * 9, z: Math.cos(a) * 9, y: 6 }); } } if (this.at > 0.2 && !this.whoosh) { this.whoosh = 1; w.say('sweep', { foe: this }); } if (this.at > 0.95 && !(this.openT > 0)) this.bare1(); return; }
+    if (this.act === 'slam') { if (this.at > 0.56 && !this.done) { this.done = 1; const [x, y, z] = this.to; w.say('slam', { x, y, z, foe: this }); w.waves.push({ x, y, z, r: 1, max: 11 }); if (Math.hypot(p.x - x, p.z - z) < 4.2 && p.y < y + 3) this.hit(44, { x: (p.x - x) * 2.4, z: (p.z - z) * 2.4, y: 5 }); } if (this.at > 0.95) { if (this.more > 0) { this.more--; this.strike2(0.9); } else if (!(this.openT > 0)) this.bare1(); } return; }
+    if (this.act === 'seed') { if (this.at > 0.42 && !this.done) { this.done = 1; const n = 4 + st * 2; for (let i = 0; i < n; i++) { const h = through(this.M, 2, [w.r.range(-1, 1), this.b.h * 0.86, w.r.range(-1, 1)]), a = w.r() * 6.283, q = i ? w.r.range(1, 6) : 0; lob(w, this, h, [p.x + p.vx * 0.7 + Math.sin(a) * q, p.y, p.z + p.vz * 0.7 + Math.cos(a) * q], 1.5 + i * 0.08, 2.2); } } return; }
+    if (this.act === 'call') { if (this.at > 0.5 && !this.done) { this.done = 1; for (let i = 0; i < 2 + st; i++) w.raise({ kind: i % 3 === 2 ? 'spitter' : 'runner', x: null }); } return; }
+    if (this.wait > 0) return; const n = (this.turnN = (this.turnN ?? -1) + 1), adds = w.foes.filter((f) => !f.dead && f !== this).length; if (this.openT > 0) { if (this.openT > 2 && w.r() < 0.6) { this.play('seed', 1.8); this.wait = 2.6; w.say('gurgle', { foe: this, secs: 0.8 }); } else this.wait = 0.5; return; }
+    if (n % 4 === 3 && adds < 3 + st) { this.play('call', 2.2); this.wait = 2.8; w.say('sing', { foe: this }); return; } if (d < 16.5 && n % 4 !== 1) { this.arm = this.reach(p); this.dir = w.r() < 0.5 ? 1 : -1; const a = Math.atan2(dx, dz); this.wide = 2.6 + st * 0.7; this.from0 = a - this.dir * 1.15; this.swing = this.from0; this.whoosh = 0; this.play('sweep', (3.1 - st * 0.3) / w.haste); this.wait = 0.4; w.say('rear', { foe: this }); return; } if (d < 20) { this.more = st; this.strike2(1.7 - st * 0.15); return; } this.play('seed', 1.8); this.wait = 2.2; w.say('gurgle', { foe: this, secs: 0.8 }); if (n % 2 && !(this.openT > 0)) this.bare1();
+  },
+});
+// What only the reef does with its body, kept as methods so that nothing in a saved fight is a function.
+Object.assign(Foe.prototype, {
+  // Is the way to you open for something this wide?
+  lane(a, c, r) { const L = this.w.land, p = this.p; for (const s of [-r, r]) if (!L.sees(this.x + c * s, this.y + 0.5, this.z - a * s, p.x + c * s, p.y + 0.5, p.z - a * s)) return false; return true; },
+  // The Snare lets go. hurt: because it was shot.
+  let(hurt) { if (this.limb) this.limb.dead ||= 1e-4; this.limb = null; free(this); this.wait = hurt ? 3.4 : 2.2; if (hurt) this.play('stagger', 1.1); this.w.say('freed', { foe: this, hurt }); },
+  // The Bloom opens the bud that faces you best, but not the same one twice.
+  bare1() { const w = this.w, p = w.p, yaw = Math.atan2(p.x - this.x, p.z - this.z) - this.yaw; const L = this.b.pods.map((q, i) => [Math.abs(wrap(Math.atan2(q[0], q[2]) - yaw)) + (i === this.bud ? 1.2 : 0), i]).sort((a, b) => a[0] - b[0]); this.bud = L[0][1]; this.bud2 = L[1][1]; this.openT = 5.6 - this.stage * 0.6; this.wait = 1.6; w.say('bud', { foe: this, i: this.bud }); },
+  reach(p) { const a = wrap(Math.atan2(p.x - this.x, p.z - this.z) - this.yaw); return Math.abs(a) < 1.571 ? (a > 0 ? 0 : 1) : a > 0 ? 2 : 3; },
+  strike2(len) { const w = this.w, p = w.p, mx = p.x + p.vx * 0.4 - this.x, mz = p.z + p.vz * 0.4 - this.z, m = Math.hypot(mx, mz) || 1, k = Math.min(1, 15.5 / m), x = this.x + mx * k, z = this.z + mz * k, y = w.land.floor(x, z, p.y + 1.5); this.to = [x, y, z]; this.arm = this.reach({ x, z }); len /= w.haste; this.play('slam', len); this.wait = 0.3; w.omens.push({ x, y, z, r: 4.2, t: 0, len: len * 0.56 }); w.say('rear', { foe: this }); },
+});
