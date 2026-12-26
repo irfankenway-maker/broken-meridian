@@ -1,0 +1,24 @@
+// How much work is every picture on a real graphics chip? Runs the game without any limit and lets the computer player play: node scripts/speed.mjs [folder] [places] [seconds] [W H scale] [quality]
+// Needs a computer with a graphics chip and Chrome (a Mac, for one). Always without sound. PW: the folder in which playwright-core is installed.
+import { createRequire } from 'node:module'; import path from 'node:path';
+const root = path.resolve(process.argv[2] || '.'), [, , , places = 'station,tide,jungle,crown,strike', secs = 12, W = 1280, H = 800, D = 1, quality = 'high'] = process.argv; process.chdir(root);
+const { createServer } = await import(path.join(root, 'node_modules/vite/dist/node/index.js')), { chromium } = createRequire((process.env.PW || '/opt/node22/lib/node_modules') + '/')(process.env.PW ? 'playwright-core' : 'playwright');
+const port = 7700 + (process.pid % 200), s = await createServer({ root, server: { port, hmr: false }, logLevel: 'error' }); await s.listen();
+const mac = process.platform === 'darwin', b = await chromium.launch({ ...(mac ? { channel: 'chrome' } : {}), headless: true, args: ['--mute-audio', '--ignore-gpu-blocklist', ...(mac ? ['--use-angle=metal'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] });
+const c = await b.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: +D, hasTouch: +D > 1, isMobile: +D > 1 }), p = await c.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message, e.stack?.split('\n')[1]));
+await p.addInitScript((q) => { localStorage.setItem('broken-meridian', JSON.stringify({ set: { quality: q, limit: 120, volume: 0, music: 0 } })); }, quality); await p.goto(`http://localhost:${port}/?dev`); await p.waitForFunction(() => window.ready, null, { timeout: 60000 });
+console.log(root, await p.evaluate(() => { const g = bm.game.view.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; }), `${W}x${H} x${D}`, quality);
+const WHERE = { station: { map: 'station' }, tide: { map: 'tide' }, jungle: { map: 'jungle' }, crown: { map: 'crown' }, strike: { map: 'jungle', job: 'sGarden' }, below: { map: 'bell', job: 'sBelow' }, three: { map: 'tide', job: 'sThree' }, raid: { map: 'bell', job: 'raid' } };
+for (const k of places.split(',')) {
+  const q = await p.evaluate(async ([to, secs]) => {
+    const m = window.bm, tick = () => new Promise((ok) => requestAnimationFrame(ok)), { Bot } = await import('/src/sim/bot.js'), P = m.save[m.save.mode]; P.first.tips = { move: 1, crate: 1 }; const t0 = performance.now(); const w0 = m.game.w; void (m.app ?? m).go(to); while (m.mode !== 'play' || m.game.w === w0) await new Promise((ok) => setTimeout(ok, 50)); const load = performance.now() - t0;
+    const w = m.game.w, B = new Bot(w, 0.8), was = m.input.read; m.input.read = (dt) => { w.p.hp = w.p.maxHp; const i = B.input(dt); m.input.yaw = i.yaw; m.input.pitch = i.pitch; return i; }; const R = m.game.view.r, gl = R.getContext(), px = new Uint8Array(4); R.info.autoReset = false;
+    // Our own clock: one picture after another, each one waited for until the chip has really finished it. sim: the part of it that is only thinking.
+    const N = [], C = [], T = [], U = []; let foes = 0, i = 0; const end = performance.now() + secs * 1000, sim = m.game.step; let spent = 0; m.game.step = function (...a) { const t = performance.now(), v = sim.apply(this, a); spent += performance.now() - t; return v; }; m.hold = true;
+    while (performance.now() < end && m.mode === 'play') { if (!(i++ % 8)) await tick(); spent = 0; R.info.reset(); const t = performance.now(); m.step(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 60 || (i > 2 && secs < 9)) { N.push(performance.now() - t); U.push(spent); T.push(R.info.render.triangles); C.push(R.info.render.calls); foes = Math.max(foes, w.foes.filter((f) => !f.dead).length); } }
+    m.game.step = sim; m.hold = false;
+    m.input.read = was; const S = N.slice().sort((a, b) => a - b), at = (x) => S[Math.floor((S.length - 1) * x)] ?? 0, av = (L) => L.reduce((a, b) => a + b, 0) / Math.max(1, L.length); return { load, mode: m.mode, n: N.length, ms: av(N), sim: av(U), mid: at(0.5), p99: at(0.99), max: S.at(-1) ?? 0, over: N.filter((x) => x > 16.7).length, tri: Math.max(...T) / 1e6, calls: Math.max(...C), foes, mates: w.mates.length, lines: R.domElement.height };
+  }, [WHERE[k], +secs]);
+  console.log(k.padEnd(8), `${q.ms.toFixed(2)} ms a picture, ${q.sim.toFixed(2)} of it thinking (middle ${q.mid.toFixed(2)}, slowest hundredth ${q.p99.toFixed(1)}, worst ${q.max.toFixed(0)}, ${q.over} of ${q.n} over 16.7), ${q.lines} lines, ${q.tri.toFixed(2)} M triangles, ${q.calls} draws, ${q.foes} enemies, ${q.mates} with you, loaded in ${(q.load / 1000).toFixed(1)} s${q.mode === 'play' ? '' : ', ended in ' + q.mode}`);
+}
+await b.close(); await s.close(); process.exit(0);
