@@ -9,17 +9,23 @@ export const KIND = {
   toller: { name: 'The Toller', hp: 21000, speed: 0, r: 0, want: [0, 0], power: 0, eye: 36, boss: 1, still: 1, wide: 60, land: 'bell' },
   manifold: { name: 'Manifold', hp: 2300, speed: 3.4, r: 0.42, want: [8, 15], power: 5, eye: 1.55 },
 };
+// Which people a kind belongs to: 'glass' (the hunters), 'reef' (the living reef) or 'stone' (the machines). Different peoples fight each other. A kind that does not say is glass.
+export const raceOf = (kind) => KIND[kind].race ?? 'glass';
 let ids = 1;
 export class Foe {
   constructor(w, kind, x, y, z, o = {}) {
-    const big = o.big ?? 1, G = KIND[kind], K = big === 1 && !o.name ? G : { ...G, name: o.name ?? G.name, r: G.r * big, eye: G.eye * big, power: o.name ? 8 : G.power }, b = body(G.body ?? kind); Object.assign(this, { w, kind: G.body ?? kind, brain: kind, big, tint: o.tint ?? 0, idle: false, K, b, id: ids++, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(w.p.x - x, w.p.z - z), pitch: 0, gait: w.r() * 6, age: 0, ready: 0, kick: 0, hurt: 0, hx: 0, hz: 0, glance: 0, act: '', at: 0, len: 1, air: 0, form: o.quick ? 0.45 : 0.95, wait: w.r.range(0.5, 1.6), think: w.r() * 0.3, path: null, goal: null, burst: 0, seen: 0, dead: 0, flash: 0, slow: 1, daze: 0, token: false, side: w.r() < 0.5 ? -1 : 1, home: o.place ?? w.place });
+    const big = o.big ?? 1, G = KIND[kind], K = big === 1 && !o.name ? G : { ...G, name: o.name ?? G.name, r: G.r * big, eye: G.eye * big, power: o.name ? 8 : G.power }, b = body(G.body ?? kind); Object.assign(this, { w, kind: G.body ?? kind, brain: kind, big, tint: o.tint ?? 0, idle: false, K, b, id: ids++, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(w.p.x - x, w.p.z - z), pitch: 0, gait: w.r() * 6, age: 0, ready: 0, kick: 0, hurt: 0, hx: 0, hz: 0, glance: 0, act: '', at: 0, len: 1, air: 0, form: o.quick ? 0.45 : 0.95, wait: w.r.range(0.5, 1.6), think: w.r() * 0.3, path: null, goal: null, burst: 0, seen: 0, dead: 0, flash: 0, slow: 1, daze: 0, token: false, side: w.r() < 0.5 ? -1 : 1, home: o.place ?? w.place, race: G.race ?? 'glass', foe: null });
     this.max = this.hp = K.hp * w.tough * (o.hp ?? 1); this.M = new Float32Array(14 * 16); this.piece = new Float32Array(192); this.pieces = b.M.pieces; this.C = new Float32Array(this.pieces.length * 3); this.gone = 0; this.ember = [x, y + b.ember.at[1], z]; if (b.pane) this.pane = b.pane.length; if (K.boss) { this.guards = this.pieces.map((p, i) => (p.part === 'guard' ? i : -1)).filter((i) => i >= 0); this.stage = 0; this.sum = 0; this.wait = 2.5; } this.set();
   }
   set() { this.ember = pose(this, this.M); const C = this.C, P = this.pieces, M = this.M; if (this.big !== 1) { const s = this.big, E = this.ember; for (let i = 0; i < 14; i++) { const o = i * 16; for (let k = 0; k < 11; k++) if (k % 4 !== 3) M[o + k] *= s; M[o + 12] = this.x + (M[o + 12] - this.x) * s; M[o + 13] = this.y + (M[o + 13] - this.y) * s; M[o + 14] = this.z + (M[o + 14] - this.z) * s; } this.ember = [this.x + (E[0] - this.x) * s, this.y + (E[1] - this.y) * s, this.z + (E[2] - this.z) * s]; } for (let i = 0; i < P.length; i++) { const p = P[i], o = p.bone * 16, c = p.c; C[i * 3] = M[o] * c[0] + M[o + 4] * c[1] + M[o + 8] * c[2] + M[o + 12]; C[i * 3 + 1] = M[o + 1] * c[0] + M[o + 5] * c[1] + M[o + 9] * c[2] + M[o + 13]; C[i * 3 + 2] = M[o + 2] * c[0] + M[o + 6] * c[1] + M[o + 10] * c[2] + M[o + 14]; } }
-  // Who it goes for: you, or one of your squad. The great ones only ever want you.
+  // What others need to know to aim at it, the same names as for you and the squad.
+  get alive() { return !this.dead && !this.taken; } get eye() { return this.K.eye; } get down() { return this.dead ? 1 : 0; }
+  // Hurt by somebody of another people. Between themselves they do less, so a battle is still going when you get there.
+  harm(dmg, by) { this.w.feud(this, dmg, by); }
+  // Who it goes for: you, one of your squad, or somebody of another people. The great ones only ever want you.
   get p() { return this.prey ?? this.w.p; }
-  choose(dt) { const w = this.w; if (!w.mates.length || this.K.boss || this.brain === 'manifold' || this.idle || !w.p.alive) this.prey = null; else if (this.prey?.down > 0 || (this.pick = (this.pick ?? 0) - dt) < 0) { this.pick = w.r.range(2.2, 4.5); let bs = 1.5 / (5 + Math.hypot(w.p.x - this.x, w.p.z - this.z)) * w.r.range(0.7, 1.3); this.prey = null; for (const m of w.mates) if (m.alive) { const v = (m.id === 'harrow' ? 1.05 : 0.75) / (5 + Math.hypot(m.x - this.x, m.z - this.z)) * w.r.range(0.7, 1.3); if (v > bs) { bs = v; this.prey = m; } } } return this.p; }
-  hit(dmg, push) { if (this.prey) this.prey.harm(dmg); else this.w.harm(dmg, this, push); }
+  choose(dt) { const w = this.w; if ((!w.mates.length && !w.mixed) || this.K.boss || this.brain === 'manifold' || this.idle || (!w.p.alive && !w.mixed)) this.prey = null; else if (this.prey?.down > 0 || this.prey?.taken || (this.pick = (this.pick ?? 0) - dt) < 0) { this.pick = w.r.range(2.2, 4.5); let bs = !w.p.alive ? 0 : 1.5 / (5 + Math.hypot(w.p.x - this.x, w.p.z - this.z)) * w.r.range(0.7, 1.3); this.prey = null; if (w.mixed) for (const f of w.foes) if (f.race !== this.race && !f.dead && f.form <= 0.1) { const m = Math.hypot(f.x - this.x, f.z - this.z), v = 1.35 / (5 + m) * w.r.range(0.7, 1.3); if (m < 34 && v > bs) { bs = v; this.prey = f; } } for (const m of w.mates) if (m.alive) { const v = (m.id === 'harrow' ? 1.05 : 0.75) / (5 + Math.hypot(m.x - this.x, m.z - this.z)) * w.r.range(0.7, 1.3); if (v > bs) { bs = v; this.prey = m; } } } return this.p; }
+  hit(dmg, push) { if (this.prey) this.prey.harm(dmg, this); else this.w.harm(dmg, this, push); }
   get mid() { return this.y + this.b.h * this.big * 0.6; }
   play(act, len) { this.act = act; this.at = 0; this.len = len; this.done = 0; }
   step(real) {
@@ -44,7 +50,7 @@ export class Foe {
   spot(near, far, view = true) { const w = this.w, p = this.p, L = w.land; let best = null, bs = -1e9; const a0 = Math.atan2(this.x - p.x, this.z - p.z); for (let i = 0; i < 9; i++) { const a = a0 + w.r.range(-1.5, 1.5) * (i < 3 ? 0.4 : 1), d = w.r.range(near, far), k = L.free(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, 3); if (k < 0) continue; const s = L.spot(k); let v = -Math.hypot(s.x - this.x, s.z - this.z) * 0.09 + w.r() * 0.8 + (s.y - p.y) * 0.25; if (w.within(s.x, s.z, this) > 2) v -= 6; if (view && L.sees(s.x, s.y + this.K.eye, s.z, p.x, p.y + 1.5, p.z)) v += 2.2; for (const f of w.foes) if (f !== this && !f.dead) { const m = Math.hypot((f.goal?.x ?? f.x) - s.x, (f.goal?.z ?? f.z) - s.z); if (m < 5) v -= (5 - m) * 0.5; } if (v > bs) { bs = v; best = s; } } return best; }
   // Nothing going on: it walks its rounds, stands, looks about. It notices you when you are close, in front of it, and not crouching.
   calm(dt, d, dx, dz) {
-    const w = this.w, front = (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / (d || 1), reach = (front > 0.2 ? 30 : 10) * (w.p.crouch ? 0.55 : 1); this.hunch = Math.max(0, (this.hunch ?? 0) + (this.sees && d < reach ? dt * (d < 13 ? 3 : 1.3) : -dt * 0.5)); if (this.hunch > 0.75) { w.alert(this); return; }
+    const w = this.w, front = (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / (d || 1), reach = (front > 0.2 ? 30 : 10) * (w.p.crouch ? 0.55 : 1); this.hunch = Math.max(0, (this.hunch ?? 0) + (this.sees && d < reach ? dt * (d < 13 ? 3 : 1.3) : -dt * 0.5)); if (this.hunch > 0.75) { w.alert(this); return; } if (w.mixed && w.r() < dt * 1.5) for (const f of w.foes) if (f.race !== this.race && !f.dead && Math.hypot(f.x - this.x, f.z - this.z) < 22) { w.alert(this); this.pick = 0; return; }
     this.ready += (0 - this.ready) * ease(3, dt); if (!this.goal || this.think < 0) { this.goal = w.r() < 0.45 ? null : w.spotIn(this.area ?? { x: this.x, z: this.z, r: 8 }); this.path = null; this.think = w.r.range(4, 9); this.gaze = this.yaw + w.r.range(-1.4, 1.4); } if (this.goal && !this.follow(this.goal, this.K.speed * 0.3, dt)) this.turn = Math.atan2(this.want[0], this.want[1]); else this.turn = (this.gaze ?? this.yaw) + Math.sin(this.age * 0.5 + this.id) * 0.5; this.spin = 2.2; this.glance = Math.sin(this.age * 0.8 + this.id * 2) * 0.5; if (this.hunch > 0.3) this.turn = Math.atan2(dx, dz);
   }
   strafe(sp) { const a = this.turn + Math.PI / 2 * this.side; this.want = [Math.sin(a) * sp, Math.cos(a) * sp]; }
@@ -52,8 +58,9 @@ export class Foe {
   hand() { return through(this.M, 13, muzzle(this.b)); }
   strike() { this.move = 'slam'; this.play('slam', 1.8 / this.w.haste); this.wait = 2.9 - this.stage * 0.3; this.w.say('rear', { foe: this, slam: 1 }); }
 }
-const mz = new Map(); function muzzle(b) { let m = mz.get(b); if (!m) { let far = -1e9; for (const p of b.M.pieces) if (p.bone === 13 && p.c[2] > far) { far = p.c[2]; m = [p.c[0], p.c[1], p.c[2] + p.size]; } mz.set(b, m ??= [0, b.h * 0.6, 0.4]); } return m; }
-function shooter(dt, d, near, far, rounds, gap, rest) {
+const mz = new Map(); export function muzzle(b) { let m = mz.get(b); if (!m) { let far = -1e9; for (const p of b.M.pieces) if (p.bone === 13 && p.c[2] > far) { far = p.c[2]; m = [p.c[0], p.c[1], p.c[2] + p.size]; } mz.set(b, m ??= [0, b.h * 0.6, 0.4]); } return m; }
+// A kind that keeps its distance and fires in bursts. New kinds in other files use it too.
+export function shooter(dt, d, near, far, rounds, gap, rest) {
   const w = this.w, K = this.K, fast = w.haste; if (this.act === 'dash') { this.want = [this.dx, this.dz]; return; } if (this.act === 'stagger') return; this.ready += ((this.seen < 2.5 ? 1 : 0) - this.ready) * ease(6, dt);
   if (!this.goal || this.think < 0) { this.goal = this.spot(near, far); this.path = null; this.think = w.r.range(2.4, 4.8); }
   const there = this.follow(this.goal, K.speed * fast * (this.burst > 0 ? 0.35 : 1), dt); if (there) this.strafe(K.speed * 0.32 * Math.sin(this.age * 0.8 + this.id)); if (!this.sees && this.seen > 0.8) this.turn = Math.hypot(this.vx, this.vz) > 0.5 ? Math.atan2(this.vx, this.vz) : this.turn;
@@ -61,7 +68,8 @@ function shooter(dt, d, near, far, rounds, gap, rest) {
   else if (this.wait < 0 && this.sees && d < 42 && w.take(this)) { this.burst = rounds; this.next = 0.42; w.say('charge', { foe: this, secs: 0.42 }); }
   if (this.shy > this.max * 0.35 && this.act === '') { this.shy = 0; if (w.r() < 0.8) this.dash(); }
 }
-const BRAIN = {
+// One mind for each kind, called with `this` as the foe: (dt, distance, dx, dz) to whoever it goes for. reef.js and stone.js add theirs.
+export const BRAIN = {
   prism(dt, d) { shooter.call(this, dt, d, 9, 19, 3, 0.15, 1.9); }, shardling(dt, d) { shooter.call(this, dt, d, 5, 12, 2, 0.13, 1.6); },
   lancer(dt, d) {
     const w = this.w, p = this.p; if (this.act === 'dash') { this.want = [this.dx, this.dz]; return; } if (this.act === 'stagger') { w.release(this); this.aim = this.twice = 0; return; } this.ready += ((this.seen < 3 ? 1 : 0) - this.ready) * ease(5, dt);

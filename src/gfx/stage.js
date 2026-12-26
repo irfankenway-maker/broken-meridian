@@ -136,8 +136,9 @@ export class Stage {
   hear(w, said, fp) {
     this.events.hear(w, said); this.gates.hear(w, said); this.mates.hear(w, said);
     const fx = this.fx, L = this.land, r = this.r; for (const s of said) {
+      if (s.foe && s.foe.race !== 'glass' && this.races?.hear(s, w)) continue;
       if (s.t === 'shot') { if (s.stopped) continue; const o = s.gun.own === 'debt', cy = Math.cos(s.pitch); fx.muzzle(fp?.point ?? [s.hits[0].ex, s.hits[0].ey - 0.1, s.hits[0].ez], [-Math.sin(s.yaw) * cy, Math.sin(s.pitch), -Math.cos(s.yaw) * cy], BIG[s.gun.base] ?? 1, w.p.ads, o ? [1, 0.42, 0.14] : undefined, s.gun.base === 'heron' && w.p.ads > 0.8); const m = fp?.point ?? [s.hits[0].ex, s.hits[0].ey - 0.1, s.hits[0].ez]; if (s.rocket) { const p = w.p; for (let i = 0; i < 7; i++) fx.puff(p.x + Math.sin(s.yaw) * 1.3, p.y + 1.5, p.z + Math.cos(s.yaw) * 1.3, Math.sin(s.yaw) * r.range(2, 6) + r.range(-1, 1), r.range(-0.4, 0.9), Math.cos(s.yaw) * r.range(2, 6) + r.range(-1, 1), [0.40, 0.38, 0.35], 0.34, 0.4, r.range(1.2, 2.2), r.range(0.6, 1.2)); continue; } s.hits.forEach((h, i) => { if (h.t > 5 && (s.hits.length === 1 || i % 2 === 0)) fx.trail(m, [h.x, h.y, h.z], o ? [3.6, 1.3, 0.35] : [3.2, 2.2, 1.1], s.hits.length > 1 ? 4 : 9, 280); }); }
-      else if (s.t === 'hit' && s.mate) { if (r() < 0.6) fx.hitGlass({ ...s, floor: L.floor(s.x, s.z, s.y) }, false, s.mate.id === 'harrow' ? 0.8 : 0.35); }
+      else if (s.t === 'hit' && (s.mate || s.feud)) { if (r() < 0.6) fx.hitGlass({ ...s, floor: L.floor(s.x, s.z, s.y) }, false, s.mate?.id === 'harrow' ? 0.8 : 0.35); }
       else if (s.t === 'hit') { s.floor = L.floor(s.x, s.z, s.y); if (s.src !== 'skip' && s.src !== 'burst' && !s.boom) { fx.hitGlass(s, s.ember, (s.glass ? 0.75 : 1) * (FORCE[s.src] ?? 1)); if (s.hang) fx.trail(s.at ?? [s.ex, s.ey, s.ez], [s.x, s.y, s.z], [0.8, 2.2, 2.2], 3, 160); } }
       else if (s.t === 'mark') { s.floor = L.floor(s.x, s.z, s.y + 0.3); fx.hitStone(s); }
       else if (s.t === 'chip') { s.floor = L.floor(s.x, s.z, s.y); fx.chip(s); }

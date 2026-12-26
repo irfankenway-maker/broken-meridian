@@ -54,7 +54,7 @@ export class View {
     this.fp.hear(said, w); this.stage.hear(w, said, this.fp); for (const s of said) {
       if (s.t === 'shot') { const [q, up, lean, wide] = BLOW[s.gun.base] ?? BLOW.tern, a = lerp(1, s.gun.auto ? 0.85 : 0.6, w.p.ads), side = Math.random() < 0.5 ? 1 : -1; this.shake = Math.max(this.shake, Math.min(1, q * lerp(1, 0.75, w.p.ads) + this.shake * 0.25)); this.blow.up.v += up * a * 55; this.blow.lean.v += side * lean * a * (0.7 + Math.random() * 0.5) * 40; this.blow.wide.v += wide * a * 52; }
       else if (s.t === 'hurt') { this.hurt = Math.min(1, this.hurt + 0.16 + s.dmg / 160); this.shake = Math.min(1, this.shake + 0.15 + s.dmg / 160); const a = Math.atan2(-(s.x - w.p.x), -(s.z - w.p.z)) - w.p.yaw; this.nudge[0] += Math.sin(a) * 2.2; this.nudge[1] += 1.2; }
-      else if (s.t === 'shatter') { const d = Math.hypot(s.x - w.p.x, s.z - w.p.z); if (!s.mate) w.halt(BREAK(s)); this.stage.after(BREAK(s), () => { this.shake = Math.min(1, this.shake + (s.mate && !s.boss ? 0.12 : 1) * (s.boss ? 0.9 : 0.42 * clamp(1.1 - d / 24))); }); }
+      else if (s.t === 'shatter') { const d = Math.hypot(s.x - w.p.x, s.z - w.p.z); if (!s.mate && !s.feud) w.halt(BREAK(s)); this.stage.after(BREAK(s), () => { this.shake = Math.min(1, this.shake + (s.mate && !s.boss ? 0.12 : 1) * (s.boss ? 0.9 : 0.42 * clamp(1.1 - d / 24))); }); }
       else if (s.t === 'hit') { if (s.ember && HEAVY.has(s.src)) w.halt(0.035); }
       else if (s.t === 'boom') { const d = Math.hypot(s.x - w.p.x, s.z - w.p.z); w.halt(0.045); this.shake = Math.min(1, this.shake + 0.95 * clamp(1.25 - d / 34)); this.blow.wide.v += 90 * clamp(1.1 - d / 22); }
       else if (s.t === 'slam') this.shake = Math.min(1, this.shake + 0.8 * clamp(1.2 - Math.hypot(s.x - w.p.x, s.z - w.p.z) / 30));

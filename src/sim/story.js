@@ -1,5 +1,6 @@
 import { BELLS, LEAD } from './maps/bell.js';
 // Everything that is said, and the story missions it is said in. Voices are made from these lines by tools/voices.py, so change a line here and make the voices again.
+import { STRIKES, STRIKE_LINES } from './strikes.js';
 export const WHO = { ilse: ['Ilse Varga', '#9fe6dc'], bo: ['Bo', '#ffc27a'], quill: ['Quill', '#cdbbff'], vael: ['Vael', '#ff8fd0'], held: ['A held voice', '#f2e6c4'], juno: ['Juno', '#a9d4ff'], harrow: ['Harrow', '#b6f0c9'] };
 // id: who says it, and what.
 export const LINES = {
@@ -184,7 +185,8 @@ export const RAID = { id: 'raid', raid: 1, name: 'The Last Bell', map: 'bell', t
   { do: 'chest', at: { x: 11, z: -190, r: 8 }, kind: 'great', wait: 1, text: 'Open the crate' },
   { do: 'toller', at: { x: 0, z: -252, r: 27 }, stand: [0, -290.5], rim: [18.3, 11.7], back: [0, -230], bells: BELLS.floor, open: 13, keep: 2, every: 5, kinds: ['splinter', 'prism', 'splinter'], text: 'Silence the Toller', lines: ['r_see'], says: ['r_toller', 'r_shut'], heart: 'r_heart', stages: ['r_two', 'r_three'] },
   { do: 'chest', at: { x: 0, z: -250, r: 8 }, kind: 'raid', wait: 1, text: 'Open the crate', lines: ['r_won', 'r_won2', 'r_won3'] } ] };
-export const mission = (id) => id === 'raid' ? RAID :  MISSIONS.find((m) => m.id === id);
+export const mission = (id) => id === 'raid' ? RAID : MISSIONS.find((m) => m.id === id) ?? STRIKES.find((m) => m.id === id);
+Object.assign(LINES, STRIKE_LINES);
 // Which lines go with what happens in the open harbour. One is picked, never the same twice in a row.
 // The two salvors who come along when you ask them to.
 Object.assign(LINES, {

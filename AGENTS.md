@@ -1,5 +1,7 @@
 # Broken Meridian
 
+Version 0.7.0 is being built by two threads: read `docs/0.7.md` before you change anything on `next`, `next-a` or `next-b`.
+
 A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.js and vite, no other engine. Everything you see is real 3D; everything you read is plain English.
 
 ## Run and check
