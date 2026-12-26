@@ -15,18 +15,18 @@ for (const [f, WAYS] of [['land', LAND], ['tide', LAND], ['station', LAND], ['gu
     const line = [k, h.tri], green = k === 'tree' ? [0, 1].map((q) => I.filter((_, i) => (B[h.at + I[i - i % 3] * 12 + 6] === 1 ? 1 : 0) === q)) : null; let last = h.tri; (/l$/.test(k) && WAYS === LAND && /^(housel|talll)$/.test(k) ? FAR : green ? TREE : WAYS).forEach((way, j) => {
       if (!way) return; const [off, light, least] = way, [J0, err] = S.simplifyWithAttributes(green ? green[0] : I, pos, 3, att, 5, [light, light, light, 1, light], null, Math.floor(h.tri * least) * 3, off, ['ErrorAbsolute', 'Prune', 'Permissive']), J = green ? [...J0, ...leaves(green[1])] : J0, tri = J.length / 3; line.push(tri, err.toFixed(3)); if (tri > last * 0.62) return; last = tri;
       // Clear parts go last, as in the real shape.
-      const L = [[], []]; for (let i = 0; i < J.length; i += 3) L[clear(J[i]) ? 1 : 0].push(J[i], J[i + 1], J[i + 2]); const b = Buffer.from((h.big ? Uint32Array : Uint16Array).from(L.flat()).buffer); head[k + (j + 1)] = { of: k, at: size, tri, big: h.big ? 1 : 0 }; out.push(b); size += b.length; if (size % 4) { out.push(Buffer.alloc(2)); size += 2; }
+      const L = [[], []]; for (let i = 0; i < J.length; i += 3) L[clear(J[i]) ? 1 : 0].push(J[i], J[i + 1], J[i + 2]); const b = Buffer.from((h.big ? Uint32Array : Uint16Array).from(L.flat()).buffer); head[k + (j + 1)] = { of: k, n: h.n, at: size, tri, big: h.big ? 1 : 0 }; out.push(b); size += b.length; if (size % 4) { out.push(Buffer.alloc(2)); size += 2; }
     }); console.log(line.join(' '));
   }
 }
 // Every enemy, piece by piece, because a dead one breaks into its pieces. `kind:` is used from a few steps on; up close it is the real one. n: how many points the body had, so that a body that was changed later never gets the faces of the old one.
-const { MAKE, body } = await import('../src/glass/bodies.js'); await import('../src/glass/reef.js'); await import('../src/glass/stone.js');
+const { MAKE, body } = await import('../src/glass/bodies.js'); await import('../src/glass/reef.js'); await import('../src/glass/stone.js'); const { KIND } = await import('../src/sim/foes.js');
 for (const kind of Object.keys(MAKE)) {
   const b = body(kind), M = b.M, n = M.pos.length / 3, W = 11, seen = new Map(), at = new Uint32Array(n), P = []; for (let i = 0; i < n; i++) { const key = [...M.pos.subarray(i * 3, i * 3 + 3), ...M.nor.subarray(i * 3, i * 3 + 3), ...M.info.subarray(i * 4, i * 4 + 4), ...(M.skin?.subarray(i * 4, i * 4 + 4) ?? [])].map((v) => Math.round(v * 2e4)).join(); at[i] = seen.has(key) ? seen.get(key) : (seen.set(key, i), i); }
   for (let i = 0; i < n; i += 3) (P[Math.round(M.info[i * 4 + 1])] ??= []).push(at[i], at[i + 1], at[i + 2]);
   const size0 = Math.min(b.h, 3), att = new Float32Array(n * W); for (let i = 0; i < n; i++) { att.set(M.nor.subarray(i * 3, i * 3 + 3), i * W); att.set(M.info.subarray(i * 4, i * 4 + 4), i * W + 3); if (M.skin) att.set(M.skin.subarray(i * 4, i * 4 + 4), i * W + 7); }
   const line = [kind, n / 3]; {
-    const off = 0.0055, light = 0.018, L = []; let worst = 0; for (const I of P) { if (!I) continue; const [J, err] = S.simplifyWithAttributes(Uint32Array.from(I), M.pos, 3, att, W, [light, light, light, 1, 1, light, 1, 1, light, light, 1], null, 12, off * size0, ['ErrorAbsolute', 'Permissive', 'Sparse']); worst = Math.max(worst, err); L.push(...(J.length ? J : I)); }
+    const off = 0.0055, light = 0.018, L = []; let worst = 0; for (const I of P) { if (!I) continue; const [J, err] = S.simplifyWithAttributes(Uint32Array.from(I), M.pos, 3, att, W, [light, light, light, 1, 1, KIND[kind]?.race === 'reef' || !M.skin ? light : 1, 1, 1, light, light, 1], null, 12, off * size0, ['ErrorAbsolute', 'Permissive', 'Sparse']); worst = Math.max(worst, err); L.push(...(J.length ? J : I)); }
     const b4 = Buffer.from(Uint32Array.from(L).buffer); head[kind + ':'] = { n, at: size, tri: L.length / 3, big: 1 }; out.push(b4); size += b4.length; line.push(L.length / 3, new Set(L).size, worst.toFixed(4));
   } console.log(line.join(' '));
 }
