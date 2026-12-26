@@ -11,13 +11,13 @@ const BARS = { crown: 1 };
 // The rounds. Each is about a minute, with other players helping.
 const ROUND = {
   clear: (r, A, S) => [{ do: 'fight', at: A, text: 'Clear them out', waves: [r.pick(FIRST[S]), ...r.shuffle(THEN[S].slice()).slice(0, 3), r.pick(THEN[S])] }],
-  nests: (r, A, S) => [{ do: 'break', at: A, nests: 6, keep: 5, kinds: kinds(r, S), text: 'Burst the six nests' }],
-  coils: (r, A, S) => [{ do: 'break', at: A, coils: 6, keep: 5, kinds: kinds(r, S), text: 'Break the six pylons' }],
-  rift: (r, A, S) => [{ do: 'break', at: A, seeds: 6, keep: 5, kinds: kinds(r, S), text: 'Break the six seeds of the rift' }],
+  nests: (r, A, S) => [{ do: 'break', at: A, nests: 5, keep: 5, kinds: kinds(r, S), text: 'Burst the five nests' }],
+  coils: (r, A, S) => [{ do: 'break', at: A, coils: 5, keep: 5, kinds: kinds(r, S), text: 'Break the five pylons' }],
+  rift: (r, A, S) => [{ do: 'break', at: A, seeds: 5, keep: 5, kinds: kinds(r, S), text: 'Break the five seeds of the rift' }],
   hold: (r, A, S) => [{ do: 'hold', at: { ...A, r: 13 }, secs: 62, keep: 5, kinds: kinds(r, S), text: 'Hold the circle until the beacon wakes' }],
   carry: (r, A, S) => [{ do: 'carry', at: A, items: around(r, A, 6), keep: 5, kinds: kinds(r, S), text: 'Pick up a power cell', bring: 'Bring it to the circle' }],
   hunt: (r, A, S) => { const c = cap(r, S); return [{ do: 'fight', at: A, text: 'Clear them out', waves: [r.pick(FIRST[S]), ...r.shuffle(THEN[S].slice()).slice(0, 2)] }, { do: 'hunt', at: A, wake: 30, big: 1.4, ...c, hp: c.hp * 1.6, text: `Break ${c.name}`, adds: r.pick(FIRST[S]) }]; },
-  war: (r, A, S) => { const b = r.pick(Object.keys(SIDES).filter((q) => q !== S)); return [{ do: 'war', at: A, wake: 24, need: 34, keep: 9, teams: war(r, S, b).teams, text: 'Two peoples fight here. Break whoever stands' }]; },
+  war: (r, A, S) => { const b = r.pick(Object.keys(SIDES).filter((q) => q !== S)); return [{ do: 'war', at: A, wake: 24, need: 29, keep: 9, teams: war(r, S, b).teams, text: 'Two peoples fight here. Break whoever stands' }]; },
 };
 export const QUICK = {
   id: 'quick', quick: 1, name: 'Quick Job', level: 1, tale: 'Three small things that need doing, and a crate at the end. Back before the kettle boils.', says: { start: [], won: [] },
