@@ -87,9 +87,9 @@ export const PAGES = {
     const P = prof(), A = this.app, sound = (k) => A.sound?.(k), ranked = (n, who) => { if (n) this.toast(`${book.FOLK[who].name} knows you better now: rank ${n}. A crate waits at the station.`, 7); };
     switch (what) {
       case 'sheet': if (this.now === 'cls') { if (P.cls !== v) { P.cls = v; store(); A.turned?.(); sound('wear'); } } else this.sheet[this.now] = v; this.draw(); { const s = this.pages[this.now].querySelector('.scroll'); if (s) s.scrollTop = 0; } if (A.input.dev !== 'touch') this.focus(this.pages[this.now].querySelector('[data-first]') ?? this.items()[0], true); return true;
-      case 'carry': A.carry(); return true; case 'quick': A.quick(); return true; case 'cls': this.go('cls', true); return true; case 'hunt': this.sheet.shelf = 'book'; if (v) this.gun = v; this.want = null; this.go('shelf', true); return true;
+      case 'carry': A.carry(); return true; case 'quick': this.leaving(() => A.quick()); return true; case 'cls': this.go('cls', true); return true; case 'hunt': this.sheet.shelf = 'book'; if (v) this.gun = v; this.want = null; this.go('shelf', true); return true;
       case 'way': { const [s, i] = v.split(':'); if (+i && (P.used?.[P.cls] ?? 0) < OPENS[s]) return true; ((P.ways ??= {})[P.cls] ??= {})[s] = +i; store(); A.turned?.(); sound('wear'); this.draw(); return true; }
-      case 'page': this.gun = v; this.want = null; this.draw(); return true;
+      case 'page': this.gun = v; this.want = null; this.draw(); if (A.input.dev !== 'touch') this.focus(this.pages.shelf.querySelector('.leaf [data-do]:not(:disabled)') ?? this.pages.shelf.querySelector('.gunb.sel'), true); return true;
       case 'wish': { const b = this.gun; if (this.want?.b !== b) this.want = { b, L: [...(P.guns[b]?.want ?? [])] }; const L = this.want.L, k = L.indexOf(v); this.want.last = v; if (k >= 0) L.splice(k, 1); else { if (L.length > 1) L.shift(); L.push(v); } this.draw(); return true; }
       case 'chase': if (book.chase(P, this.gun, this.want?.L ?? P.guns[this.gun]?.want)) { this.want = null; store(true); sound('raise'); this.toast(`The hunt is on. Every run now moves you towards the perfect ${GUNS[this.gun].name}.`, 6); } this.draw(); return true;
       case 'buy': { const it = book.buy(P, v); if (it) { sound('raise'); ranked(book.earn(P, 'quill', 1), 'quill'); store(true); } this.draw(); return true; }

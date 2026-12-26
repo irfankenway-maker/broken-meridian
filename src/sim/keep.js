@@ -6,6 +6,7 @@
 // The land has to be the same one: for the Long Fall lay out the piece of `run` first. Let the old world leave() the land before the new one plays on it.
 import { World, RULES, TWISTS, WAVES } from './world.js'; import { Zone, SIDES } from './zone.js'; import { Fall } from './fall.js'; import { Station } from './station.js'; import { Job } from './jobs.js'; import { Foe, KIND, count } from './foes.js'; import { Mate, MATES, frame } from './mate.js'; import { Other } from './others.js';
 import { GUNS, MAKERS, PERKS, seen } from './arms.js'; import { CLASSES } from './classes.js'; import { HOURS } from './hours.js'; import { MISSIONS, RAID } from './story.js'; import { STRIKES } from './strikes.js'; import { QUICK } from './quick.js'; import { body } from '../glass/bodies.js'; import { dice } from '../rng.js';
+// FORMAT goes up by one when a fight written by an older version could not be played on, for example when something in a world has changed its meaning. A fight from another version of the game with the same FORMAT is tried out for a second first.
 export const FORMAT = 1, VERSION = `${FORMAT}:${typeof __VERSION__ === 'undefined' ? 'dev' : __VERSION__}`;
 const CLASS = { World, Zone, Fall, Station, Job, Foe, Mate, Other }, NAME = new Map(Object.entries(CLASS).map(([k, C]) => [C.prototype, k]));
 // Anything new with a class of its own that lives in a world has to be made known here.
@@ -39,8 +40,13 @@ export function freeze(w, strict = false) {
   }
   return JSON.stringify({ v: VERSION, head: head(w), ids: count(), boxes: w.land.boxes.filter(own).map((b) => ids.get(b) ?? -1).filter((n) => n >= 0), all: out });
 }
-const open = (text) => { try { const q = typeof text === 'string' ? JSON.parse(text) : null; return q?.v === VERSION && Array.isArray(q.all) ? q : null; } catch { return null; } };
-export function thaw(text, land, mine = {}) {
+const open = (text) => { try { const q = typeof text === 'string' ? JSON.parse(text) : null; return String(q?.v).split(':')[0] === String(FORMAT) && Array.isArray(q.all) && q.head ? q : null; } catch { return null; } };
+export function thaw(text, land, mine = {}) { const Q = open(text); return Q && (Q.v === VERSION || works(text, land, mine)) ? bring(text, land, mine) : null; }
+// Written by another version: play a second of it on the side. If anything breaks, it does not come back, but the finds do, see finds().
+function works(text, land, mine) { const w = bring(text, land, structuredClone(mine)); if (!w) return false; let ok = true; try { const p = w.p, I = { mx: 0, mz: 0, yaw: p.yaw, pitch: p.pitch, assist: 0 }; for (let i = 0; i < 40 && ok; i++) { w.step(1 / 30, { ...I, fire: i % 8 < 4 }); ok = [p.x, p.y, p.z, p.hp, p.sh, w.t].every(Number.isFinite); } freeze(w); } catch (e) { console.warn('This fight is from another version:', e.message); ok = false; } try { w.leave(); } catch { ok = false; } return ok; }
+// Everything in the text that looks like a find, whatever version wrote it. What was in the bag already is known by its number.
+export function finds(text) { try { const A = JSON.parse(text).all, val = (v) => (Array.isArray(v) ? (typeof v[0] === 'number' ? (Array.isArray(A[v[0]]) ? A[v[0]].map(val) : null) : null) : v), old = new Set((A[A[0]?.finds?.[0]] ?? []).map((v) => v?.[0])); return A.filter((q, i) => q && !Array.isArray(q) && q.id && q.slot && q.st && !old.has(i)).map((q) => Object.fromEntries(Object.entries(q).map(([k, v]) => [k, val(v)]))); } catch { return []; } }
+function bring(text, land, mine = {}) {
   const Q = open(text); if (!Q || !land || Q.head.land !== land.map.id) return null; let made; const N = Q.all;
   try {
     made = N.map((q) => { if (Array.isArray(q)) return new Array(q.length); switch (q.$) { case undefined: return {}; case 'dice': { const r = dice(1); r.at(q.v); return r; } case 'set': return new Set(); case 'map': return new Map(); } if (q.$.startsWith('row ')) return unpack(ARRAYS[q.$[4]], q.v); if (!CLASS[q.$]) throw new Error(`unknown ${q.$}`); return Object.create(CLASS[q.$].prototype); });
