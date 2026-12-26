@@ -12,17 +12,22 @@ export function unpack(head, buf, flip = false) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('mat', new THREE.BufferAttribute(mat, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
 const ok = (r) => { if (!r.ok) throw new Error(`${r.url} did not arrive (${r.status})`); return r; };
-export async function pack(name) { const [head, buf] = await Promise.all([fetch('/' + named(`${name}.json`.slice(1))).then((r) => ok(r).json()), fetch('/' + named(`${name}.bin`.slice(1))).then((r) => ok(r).arrayBuffer())]); return { head, buf, get: (k, flip) => unpack(head[k], buf, flip) }; }
+const had = new Map();
+// Each file is fetched once, whoever asks for it.
+export const pack = (name) => { if (!had.has(name)) had.set(name, bring(name).catch((e) => { had.delete(name); throw e; })); return had.get(name); };
+// Two files that are used as if they were one.
+export const both = (a, b) => ({ head: { ...a.head, ...b.head }, get: (k, flip) => (a.head[k] ? a : b).get(k, flip) });
+async function bring(name) { const [head, buf] = await Promise.all([fetch('/' + named(`${name}.json`.slice(1))).then((r) => ok(r).json()), fetch('/' + named(`${name}.bin`.slice(1))).then((r) => ok(r).arrayBuffer())]); return { head, buf, get: (k, flip) => unpack(head[k], buf, flip) }; }
 // Colour, then how rough, for each of the eight kinds of surface.
 export const PAINT = { shell: [0.62, 0.595, 0.54], trim: [0.72, 0.30, 0.10], dark: [0.045, 0.05, 0.056], steel: [0.42, 0.44, 0.46], grip: [0.028, 0.03, 0.033], glow: [0.25, 1.0, 0.92], lens: [0.02, 0.05, 0.06], brass: [0.78, 0.50, 0.20] };
 const ORDER = ['shell', 'trim', 'dark', 'steel', 'grip', 'glow', 'lens', 'brass'], ROUGH = [0.42, 0.46, 0.5, 0.3, 0.84, 0.5, 0.04, 0.32], METAL = [0.04, 0.1, 0.7, 1, 0, 0, 0.2, 1];
 export function paint(colours = {}, o = {}) {
   const C = { ...PAINT, ...colours }, m = new THREE.MeshStandardMaterial({ metalness: 0, roughness: 1, envMapIntensity: o.env ?? 1, side: o.side ?? THREE.FrontSide, transparent: true }), pal = ORDER.map((k, i) => new THREE.Vector4(...C[k], o.skin && i === 3 ? 0.62 : ROUGH[i]));
-  m.own = { uPal: { value: pal }, uMet: { value: o.skin ? METAL.map((v, i) => (i === 3 ? 0 : v)) : METAL }, uSkin: { value: o.skin ? 1 : 0 }, uGlowK: { value: o.glow ?? 2.4 }, uWear: { value: o.wear ?? 0.5 }, uFine: { value: o.fine ?? 1 }, uTone: { value: 1 }, uGhost: { value: 0 }, uMoss: { value: o.moss ?? 0 } };
+  m.own = { uPal: { value: pal }, uMet: { value: o.skin ? METAL.map((v, i) => (i === 3 ? 0 : v)) : METAL }, uSkin: { value: o.skin ? 1 : 0 }, uGlowK: { value: o.glow ?? 2.4 }, uWear: { value: o.wear ?? 0.5 }, uFine: { value: o.fine ?? 1 }, uTone: { value: 1 }, uGhost: { value: 0 }, uGhostC: { value: new THREE.Vector3(0.25, 0.9, 0.95) }, uGhostA: { value: 1 }, uMoss: { value: o.moss ?? 0 } };
   m.onBeforeCompile = (sh) => {
     share(sh); Object.assign(sh.uniforms, m.own);
     sh.vertexShader = 'attribute vec4 mat; flat varying float vM; varying vec2 vEA; varying vec3 vO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = mat.x; vEA = mat.yz / 255.; vO = position;');
-    sh.fragmentShader = 'flat varying float vM; varying vec2 vEA; varying vec3 vO; uniform vec4 uPal[8]; uniform float uMet[8], uGlowK, uWear, uFine, uTone, uGhost, uMoss, uSkin; vec3 outgoingSpecularLens(vec3 c, float f) { return c * (1. + f) + vec3(.02, .09, .09); }\n' + sh.fragmentShader
+    sh.fragmentShader = 'flat varying float vM; varying vec2 vEA; varying vec3 vO; uniform vec4 uPal[8]; uniform float uMet[8], uGlowK, uWear, uFine, uTone, uGhost, uGhostA, uMoss, uSkin; uniform vec3 uGhostC; vec3 outgoingSpecularLens(vec3 c, float f) { return c * (1. + f) + vec3(.02, .09, .09); }\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `int im = int(vM + .5); vec4 pc = uPal[im]; float met = uMet[im]; vec3 q = vO * uFine; float na = n3(q * 90.), nb = fbm(q * 24. + 3.), nc = n3(q * vec3(700., 700., 60.));
         float worn = smoothstep(.62 - .25 * uWear, .95, vEA.x * (.45 + .75 * nb) + (na - .5) * .25) * step(vM, 4.5) * uWear, flesh = im == 3 ? uSkin : 0.; worn *= 1. - flesh; float dirt = (1. - vEA.y) * (.5 + nb) * (1. - flesh * .75);
         diffuseColor.rgb = pc.rgb * (im == 0 ? .90 + .16 * nb : .9 + .2 * nc); float isM = step(1.5, vM) * step(vM, 2.5);
@@ -33,7 +38,7 @@ export function paint(colours = {}, o = {}) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(pc.a + (nb - .5) * .30 * step(vM, 4.5) + (na - .5) * .10 - worn * .12 + dirt * .2, .03, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(met + worn * .7 * step(.5, vM), 0., 1.);')
       .replace('#include <emissivemap_fragment>', 'if (im == 5) { totalEmissiveRadiance += pc.rgb * uGlowK * (.82 + .18 * sin(uTime * 2.6 - vO.z * 30.)); diffuseColor.rgb *= .1; }')
-      .replace('#include <opaque_fragment>', 'if (im == 6) { float fr = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); diffuseColor.a = clamp(.10 + fr * .7, 0., 1.); outgoingLight = outgoingSpecularLens(outgoingLight, fr); } outgoingLight = mix(outgoingLight, vec3(.25, .9, .95) * (.3 + pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.) * 2.), uGhost); diffuseColor.a *= 1. - uGhost * .6;\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', 'if (im == 6) { float fr = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); diffuseColor.a = clamp(.10 + fr * .7, 0., 1.); outgoingLight = outgoingSpecularLens(outgoingLight, fr); } outgoingLight = mix(outgoingLight, uGhostC * (.3 + pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.) * 2.), uGhost); diffuseColor.a *= (1. - uGhost * .6) * uGhostA;\n#include <opaque_fragment>')
       .replace('#include <aomap_fragment>', `float ao = mix(1., vEA.y, .92); ao *= ao; reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(ao, 1., .15); reflectedLight.directDiffuse *= mix(1., ao, .45); reflectedLight.directSpecular *= mix(1., ao, .7);`);
   };
   m.customProgramCacheKey = () => 'metal'; return m;

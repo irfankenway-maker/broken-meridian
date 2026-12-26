@@ -76,8 +76,8 @@ export class Fx {
     for (let i = 0; i < 30; i++) { const a = q() * 6.283, v = q.range(4, 17) * k; this.spark(x, y, z, Math.sin(a) * v, q.range(0, 12) * k, Math.cos(a) * v, c, { life: q.range(0.3, 0.9), w: 0.014, tail: 0.05, drag: 1.6 }); } for (let i = 0; i < 12; i++) { const a = q() * 6.283, v = q.range(2, 9) * k; this.shard(x, y, z, Math.sin(a) * v, q.range(2, 9), Math.cos(a) * v, q.range(0.03, 0.10), floor, i % 3 ? 2 : 1, 2.2); }
     if (y - floor < 2.4) { this.dust(x, floor, z, 7, 1.9 * k); this.mark(x, floor + 0.02, z, [0, 1, 0], 1.5 * k, 0); }
   }
-  muzzle(m, d, big, aim, c = [1, 0.60, 0.26], scoped = false) {
-    const r = this.r, hot = [c[0] * 5, c[1] * 5, c[2] * 5]; this.light(m[0] + d[0] * 0.5, m[1] + d[1] * 0.5 + 0.1, m[2] + d[2] * 0.5, c, 9 * big, 7 + 4 * big, 0.05 + 0.02 * big); if (scoped) return;
+  muzzle(m, d, big, aim, c = [1, 0.60, 0.26], scoped = false, beam = false) {
+    const r = this.r, hot = [c[0] * 5, c[1] * 5, c[2] * 5]; this.light(m[0] + d[0] * 0.5, m[1] + d[1] * 0.5 + 0.1, m[2] + d[2] * 0.5, c, 9 * big, 7 + 4 * big, 0.05 + 0.02 * big); if (scoped || beam) return;
     for (let i = Math.round((2 + 5 * big * big) * (1 - 0.4 * aim)); i > 0; i--) { const v = r.range(5, 15) * Math.sqrt(big), w = v * 0.20 * big; this.spark(m[0], m[1], m[2], d[0] * v + r.range(-w, w), d[1] * v + r.range(-w, w) + 0.4, d[2] * v + r.range(-w, w), hot, { life: r.range(0.06, 0.18), w: 0.0035, drag: 6, tail: 0.022 }); }
     if (big > 1.5 || r() < 0.55) for (let i = big > 1.5 ? 3 : 1; i > 0; i--) { const v = r.range(1.2, 4.2) * big * 0.7; this.puff(m[0] + d[0] * 0.15, m[1] + d[1] * 0.15 + 0.02, m[2] + d[2] * 0.15, d[0] * v + r.range(-0.4, 0.4), d[1] * v + r.range(0.25, 0.7), d[2] * v + r.range(-0.4, 0.4), [0.62, 0.60, 0.58], (0.09 + 0.05 * big) * (1 - 0.72 * aim), 0.05, r.range(0.30, 0.45) * big, r.range(0.35, 0.65) * Math.sqrt(big), 4); }
   }

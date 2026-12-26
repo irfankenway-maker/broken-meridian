@@ -52,7 +52,7 @@ function layout(L) {
   for (const [x, y, z, s] of [[-250, 40, -330, 26], [300, -40, -260, 34], [120, 150, -420, 18]]) L.far.push({ x, y, z, s, yaw: r.range(0, 6) });
 }
 export const jungle = {
-  id: 'jungle', name: 'The Green Lung', open: 'The old garden dome is open', models: [], X0, Z0, NX, NZ, places: PLACES, shape, edge, layout, start: { x: 0, z: 106, yaw: 0 }, mood: 'lung', paving: 0.62, sea: SEA, crates: CRATES, moments: MOMENTS, dome: DOME, spores: 1500,
+  id: 'jungle', name: 'The Green Lung', open: 'The old garden dome is open', models: [], X0, Z0, NX, NZ, places: PLACES, shape, edge, layout, start: { x: 0, z: 106, yaw: 0 }, mood: 'lung', paving: 0.62, sea: SEA, crates: CRATES, moments: MOMENTS, first: 8, dome: DOME, spores: 1500,
   lamps: LAMPS.map(([x, y, z, r, c]) => [x, y + lay(x, z), z, r, LIGHT[c]]), grass: 15000, blade: [0.10, 0.34, 0.26], stones: 900,
   people: 'reef', homes: { rib: [{ rifleman: 3 }, { guard: 1, rifleman: 2 }, { siege: 1, drone: 2 }, { hammer: 1, drone: 1 }, { drone: 3, rifleman: 1 }] }, guests: [{ rifleman: 3 }, { guard: 1, rifleman: 1, drone: 1 }, { drone: 3 }, { hammer: 1 }, { prism: 2, splinter: 1 }, { splinter: 3 }],
   packs: [{ runner: 3 }, { runner: 2, spitter: 1 }, { spitter: 2, snare: 1 }, { snare: 2, runner: 2 }, { brood: 1, runner: 1 }, { shellback: 1, spitter: 1 }, { shellback: 1, runner: 2 }], names: [['shellback', 'Old Barrow'], ['brood', 'Mother of Lanterns'], ['spitter', 'Weeping Anna'], ['shellback', 'The Slow Door'], ['brood', 'Nine Hundred Sisters']], adds: { runner: 2 }, kinds: ['runner', 'spitter', 'runner', 'runner', 'shellback'],
