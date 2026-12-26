@@ -31,7 +31,7 @@ void main() {
   vec3 amb = textureLod(uEnv, Nb, 5.).rgb * (.55 + .35 * Nb.y) + uAir[8] * .25; vec3 c = alb * (amb * 1.05 + sun * wrapd * .33 * mix(vec3(1.), vec3(1.15, .85, .75), sss * (1. - max(nl, 0.))) + lamps(vP, Nb) * 1.4);
   c += alb * uSunC * lit * pow(max(dot(-V, uSun), 0.), 3.) * sss * .22 * (1. - nv);                     // light through thin flesh
   vec3 H = normalize(uSun + V); float F = .035 + .965 * pow(1. - nv, 5.); c += (textureLod(uEnv, reflect(-V, Nb), 1.5 + sh * 2.).rgb * F * wet * .8 + sun * (pow(max(dot(Nb, H), 0.), mix(160., 30., sh)) * mix(.55, .12, sh)) * wet) * (.5 + .5 * ridge);
-  c += em; c += glow * pow(1. - nv, 3.) * .06 * life; float crack = clamp(vS, 0., 1.); c = mix(c, glow * .55 * life + uB * .3, crack * smoothstep(.55, .85, b + crack * .25) * .8); c += (glow * .5 + vec3(.5)) * uFlash * (.35 + pow(1. - nv, 2.)); c = mix(c, c * .55 + glow * pow(1. - nv, 2.) * 1.1, uRim * .5);
+  c += em + alb * max(vec3(.0), vec3(.24) - amb); c += glow * pow(1. - nv, 3.) * .13 * life; float crack = clamp(vS, 0., 1.); c = mix(c, glow * .55 * life + uB * .3, crack * smoothstep(.55, .85, b + crack * .25) * .8); c += (glow * .5 + vec3(.5)) * uFlash * (.35 + pow(1. - nv, 2.)); c = mix(c, c * .55 + glow * pow(1. - nv, 2.) * 1.1, uRim * .5);
   gl_FragColor = vec4(haze(c, vP, cameraPosition), 1.);
 }`;
 const STONE_FS = HEAD + /* glsl */`
@@ -47,8 +47,8 @@ void main() {
   else if (vK.x < 2.5) { alb = vec3(.04); em = glow * (.55 + .8 * pow(nv, 2.)) * (.85 + .15 * sin(uTime * 5. + vO.y * 20.)) * life; }
   else { alb = vec3(.045, .05, .06) * (.7 + .6 * b); metal = .6; gloss = .45; }
   vec3 Nb = normalize(N + (vec3(b, n3(vO * 38. + 31.), n3(vO * 38. + 57.)) - .5) * mix(.22, .05, metal)); float lit = landShade(vP + N * .06), nl = max(dot(Nb, uSun), 0.); vec3 sun = uSunC * tideLight(vP) * lit, H = normalize(uSun + V); float dE = distance(vP, uEmber.xyz) / uEmber.w;
-  vec3 amb = textureLod(uEnv, Nb, 5.).rgb * (.60 + .35 * Nb.y) + uAir[8] * .22; amb = mix(amb, vec3(1.04, 1., .93) * dot(amb, vec3(.3, .5, .2)), .6); vec3 dif = alb * (1. - metal) * (amb + sun * nl * .32 + lamps(vP, Nb) + glow * .22 / (1. + dE * dE * .7) * life); vec3 spec = mix(vec3(.04), alb, metal), Fr = spec + (1. - spec) * pow(1. - nv, 5.) * gloss;
-  vec3 E = textureLod(uEnv, reflect(-V, Nb), mix(4.5, 1.6, gloss)).rgb; vec3 c = dif + mix(E, vec3(1.05, 1., .92) * dot(E, vec3(.33, .4, .27)), .75) * Fr * mix(.30, 1.35, metal) + sun * spec * pow(max(dot(Nb, H), 0.), mix(18., 90., gloss)) * mix(.4, 1.5, metal) + lamps(vP, Nb) * alb * metal * .9 + glow * alb * metal * .2 / (1. + dE * dE) * life + em;
+  vec3 amb = textureLod(uEnv, Nb, 5.).rgb * (.60 + .35 * Nb.y) + uAir[8] * .22; amb = mix(amb, vec3(1.04, 1., .93) * dot(amb, vec3(.3, .5, .2)), .6); amb = max(amb, vec3(.34, .32, .29) * (.8 + .3 * Nb.y)); vec3 dif = alb * (1. - metal) * (amb + sun * nl * .32 + lamps(vP, Nb) + glow * .22 / (1. + dE * dE * .7) * life); vec3 spec = mix(vec3(.04), alb, metal), Fr = spec + (1. - spec) * pow(1. - nv, 5.) * gloss;
+  vec3 E = textureLod(uEnv, reflect(-V, Nb), mix(4.5, 1.6, gloss)).rgb; vec3 c = dif + mix(E, vec3(1.05, 1., .92) * dot(E, vec3(.33, .4, .27)), .75) * Fr * mix(.30, 1.35, metal) + sun * spec * pow(max(dot(Nb, H), 0.), mix(18., 90., gloss)) * mix(.4, 1.5, metal) + lamps(vP, Nb) * alb * metal * .9 + glow * alb * metal * .2 / (1. + dE * dE) * life + (glow * .10 + STONEGOLD * .05) * pow(1. - nv, 3.) + em;
   float crack = clamp(vS, 0., 1.) * (uDead > 0. ? .3 : 1.), net = smoothstep(.90 - crack * .12, .97, 1. - abs(n3(vO * 13. + 3.) * 2. - 1.)); c = mix(c, c * .25 + glow * .55 * life, net * step(.05, crack)); c += (vec3(.9, .85, .75) * .6 + glow * .1) * uFlash * (.25 + pow(1. - nv, 2.)); c = mix(c, c * .6 + STONEGOLD * pow(1. - nv, 2.) * 1.6, uRim * .5);
   gl_FragColor = vec4(haze(c, vP, cameraPosition), 1.);
 }`.replaceAll('STONEGOLD', `vec3(${STONE.gold.map((v) => v.toFixed(3)).join(', ')})`);
