@@ -1,0 +1,18 @@
+// Lines of light: lightning that jumps, and the beams of lasers. All of them are one draw call; a line is written once, when it is born, and the graphics chip bends it.
+import * as THREE from 'three';
+const N1 = 'float r1(float p) { return fract(sin(p * 127.1) * 43758.5453); } float n1(float p) { float i = floor(p), f = fract(p); return mix(r1(i), r1(i + 1.), f); }';
+export class Arcs {
+  constructor(n = 48, seg = 16) {
+    const g = new THREE.InstancedBufferGeometry(), P = [], ix = []; for (let i = 0; i <= seg; i++) { P.push(i / seg, -1, 0, i / seg, 1, 0); if (i < seg) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.instanceCount = n; this.n = n; this.i = 0; this.a = {}; this.now = { value: 10 };
+    for (const k of ['aA', 'aB', 'aC', 'aD']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); this.a[k] = a; } this.a.aA.array.fill(-1e4);
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uNow: this.now }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: `attribute vec4 aA, aB, aC, aD; uniform float uNow; varying vec3 vC; varying vec3 vU; ${N1}
+      vec3 at(float s, float f) { vec3 a = aA.xyz, e = aB.xyz - a; float L = length(e); vec3 d = e / max(L, 1e-4), u = normalize(cross(d, abs(d.y) > .9 ? vec3(1., 0., 0.) : vec3(0., 1., 0.))), v = cross(d, u); float q = s * L * 1.6 / max(aD.x * 6., .25); vec2 o = (vec2(n1(q + f * 17.3), n1(q + f * 31.7 + 50.)) - .5) * 2. + (vec2(n1(q * 3.1 + f * 7.9), n1(q * 3.1 + f * 5.3 + 90.)) - .5) * .9; return a + e * s + (u * o.x + v * o.y) * aD.x * smoothstep(0., .12, s) * smoothstep(1., .88, s); }
+      void main() { float t = uNow - aA.w, life = aB.w; if (t < 0. || t > life) { gl_Position = vec4(2., 2., 2., 1.); return; } float k = t / life, f = floor(t * aD.z) + aD.y, s = position.x; vec4 m = modelViewMatrix * vec4(at(s, f), 1.), q = modelViewMatrix * vec4(at(s < .5 ? s + .03 : s - .03, f), 1.); m.z = min(m.z, -.02); q.z = min(q.z, -.02); vec2 e = normalize((q.xy / -q.z - m.xy / -m.z) * (s < .5 ? 1. : -1.) + 1e-6); float w = max(aC.w * (1. - .5 * k), -m.z * .0022); m.xy += vec2(-e.y, e.x) * position.y * w; float fade = aD.w > .5 ? (1. - k) : (1. - k * k) * (.55 + .45 * r1(f + 3.)); vC = aC.rgb * fade; vU = vec3(position.y, s, aD.w); gl_Position = projectionMatrix * m; }`,
+      fragmentShader: 'varying vec3 vC; varying vec3 vU; void main() { float y = abs(vU.x), g = pow(1. - y, 2.4), c = smoothstep(.30, .06, y), e = smoothstep(0., .02, vU.y) * smoothstep(1., .985, vU.y); float top = max(vC.r, max(vC.g, vC.b)); gl_FragColor = vec4((vC * g * .75 + mix(vC, vec3(top), .72) * c * 1.3) * e, 1.); }' }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 16;
+  }
+  // from, to: [x, y, z]. c: light values. o: width in metres, how far it jumps to the sides, how long it lives, how often it changes shape. beam: a straight one that just fades.
+  add(from, to, c, o = {}) { const i = this.i; this.i = (i + 1) % this.n; const S = (k, x, y, z, w) => { const a = this.a[k]; a.array[i * 4] = x; a.array[i * 4 + 1] = y; a.array[i * 4 + 2] = z; a.array[i * 4 + 3] = w; a.needsUpdate = true; }; S('aA', from[0], from[1], from[2], this.now.value + (o.late ?? 0)); S('aB', to[0], to[1], to[2], o.life ?? 0.2); S('aC', c[0], c[1], c[2], o.w ?? 0.05); S('aD', o.jag ?? 0.22, Math.random() * 90, o.rate ?? 26, o.beam ? 1 : 0); return i; }
+  tick(dt) { this.now.value += dt; }
+  clear() { this.a.aA.array.fill(-1e4); this.a.aA.needsUpdate = true; }
+}

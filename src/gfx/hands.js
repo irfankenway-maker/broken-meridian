@@ -1,6 +1,6 @@
 // What you see of yourself: two gauntlets and a gun. Everything is worked out from the grip, so the hands stay on the gun whatever it does.
 import * as THREE from 'three';
-import { pack, paint } from './metal.js';
+import { pack, both, paint } from './metal.js';
 const { PI, sin, cos, max, min, abs, exp } = Math, V3 = (...a) => new THREE.Vector3(...a), Qe = (x, y, z, o = 'YXZ') => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, o)), UP = V3(0, 1, 0);
 const F = { i: [-0.0325, 0.044, 0.026], m: [-0.012, 0.048, 0.030], r: [0.0085, 0.045, 0.028], p: [0.029, 0.035, 0.021] };
 // Finger bends in radians (three joints, then a sideways lean), one list for each finger; the thumb has a base turn first.
@@ -24,14 +24,14 @@ const m4 = () => new THREE.Matrix4();
 // Where the wrist sits for each kind of hold, seen from the point that is held. Right hand; the left one is its mirror image.
 const GRIP = { p: V3(0.0325, -0.040, 0.060), q: Qe(-0.30, 0.10, -PI / 2, 'ZXY') };
 export class Hands {
-  static async load(url) { const [guns, hand] = await Promise.all([pack(url + 'guns'), pack(url + 'hand')]); return new Hands(guns, hand); }
+  static async load(url) { const [a, b, hand] = await Promise.all([pack(url + 'guns'), pack(url + 'guns7'), pack(url + 'hand')]); return new Hands(both(a, b), hand); }
   constructor(guns, hand) {
     this.guns = guns; this.skin = paint({ shell: [0.50, 0.49, 0.46], trim: [0.12, 0.125, 0.13], grip: [0.03, 0.032, 0.037] }, { glow: 1.7, wear: 0.65 }); this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0, 1, 2); this.root = new THREE.Group(); this.scene.add(this.root); this.R = new Hand(hand, this.skin, false); this.L = new Hand(hand, this.skin, true);
     for (const h of [this.R, this.L]) { this.root.add(h.palm, h.arm); h.palm.matrixAutoUpdate = false; } this.gun = new THREE.Group(); this.root.add(this.gun); this.set = {}; this.R.bend(GRIPS.hold); this.L.bend(GRIPS.under);
     this.sun = new THREE.DirectionalLight(0xffffff, 1); this.scene.add(this.sun, this.sun.target); this.flash = new THREE.PointLight(0xffc27a, 0, 3, 1.6); this.root.add(this.flash);
   }
   // Puts a gun together from its parts. paintwork: colours for metal.js.
-  model(name, colours = {}, o = {}) { const g = new THREE.Group(), m = paint(colours, { wear: 0.45, ...o }), H = this.guns.head; g.mat = m; g.at = H[name + '.body'].at_; for (const k of ['body', 'mag', 'bolt']) { if (!H[`${name}.${k}`]) continue; const q = new THREE.Mesh((this.set[`${name}.${k}`] ??= this.guns.get(`${name}.${k}`)), m); q.frustumCulled = false; if (k === 'body') g.add(q); else { const p = new THREE.Group(); p.add(q); g.add(p); g[k] = p; if (g.at.spin && k === 'mag') { p.position.set(...g.at.spin); q.position.set(...g.at.spin).negate(); } } } g.kind = name; return g; }
+  model(name, colours = {}, o = {}) { const g = new THREE.Group(), m = paint(colours, { wear: 0.45, ...o }), H = this.guns.head; g.mat = m; g.at = H[name + '.body'].at_; for (const k of ['body', 'mag', 'bolt']) { if (!H[`${name}.${k}`]) continue; const q = new THREE.Mesh((this.set[`${name}.${k}`] ??= this.guns.get(`${name}.${k}`)), m); q.frustumCulled = false; if (k === 'body') g.add(q); else { const p = new THREE.Group(); p.add(q); g.add(p); g[k] = p; const T = k === 'mag' && g.at.spin ? g.at.spin : g.at.hinge; if (T) { p.position.set(...T); q.position.set(...T).negate(); } } } g.kind = name; return g; }
   take(g) { this.gun.clear(); this.gun.add(g); this.now = g; }
   // Puts one hand at a place on the gun (or in front of the camera) and points its forearm at the elbow.
   put(h, base, p, q, elbow) { const M = m4().compose(p, q, V3(1, 1, 1)); if (base) M.premultiply(base); h.palm.matrix.copy(M); const w = V3().setFromMatrixPosition(M), d = elbow.clone().sub(w).normalize(), pq = new THREE.Quaternion().setFromRotationMatrix(M), up = V3(0, 1, 0).applyQuaternion(pq); up.addScaledVector(d, -up.dot(d)).normalize(); const x = V3().crossVectors(up, d); h.arm.position.copy(w); h.arm.quaternion.setFromRotationMatrix(m4().makeBasis(x, up, d)); }
