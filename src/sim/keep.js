@@ -4,10 +4,10 @@
 //   thaw(text, land, own)     the world again, or null if the text is from another version or another land. own: { worn, first } of the save, so that both go on being the same thing.
 //   peek(text)                { map, job, run, secs, text } without bringing anything back, or null. text: one sentence about what you were doing.
 // The land has to be the same one: for the Long Fall lay out the piece of `run` first. Let the old world leave() the land before the new one plays on it.
-import { World, RULES, TWISTS, WAVES } from './world.js'; import { Zone, SIDES } from './zone.js'; import { Fall } from './fall.js'; import { Station } from './station.js'; import { Job } from './jobs.js'; import { Foe, KIND, count } from './foes.js'; import { Mate, MATES, frame } from './mate.js';
+import { World, RULES, TWISTS, WAVES } from './world.js'; import { Zone, SIDES } from './zone.js'; import { Fall } from './fall.js'; import { Station } from './station.js'; import { Job } from './jobs.js'; import { Foe, KIND, count } from './foes.js'; import { Mate, MATES, frame } from './mate.js'; import { Other } from './others.js';
 import { GUNS, MAKERS, PERKS, seen } from './arms.js'; import { CLASSES } from './classes.js'; import { HOURS } from './hours.js'; import { MISSIONS, RAID } from './story.js'; import { STRIKES } from './strikes.js'; import { QUICK } from './quick.js'; import { body } from '../glass/bodies.js'; import { dice } from '../rng.js';
 export const FORMAT = 1, VERSION = `${FORMAT}:${typeof __VERSION__ === 'undefined' ? 'dev' : __VERSION__}`;
-const CLASS = { World, Zone, Fall, Station, Job, Foe, Mate }, NAME = new Map(Object.entries(CLASS).map(([k, C]) => [C.prototype, k]));
+const CLASS = { World, Zone, Fall, Station, Job, Foe, Mate, Other }, NAME = new Map(Object.entries(CLASS).map(([k, C]) => [C.prototype, k]));
 // Anything new with a class of its own that lives in a world has to be made known here.
 export const known = (name, C) => { CLASS[name] = C; NAME.set(C.prototype, name); };
 const ARRAYS = { f: Float32Array, b: Uint8Array, i: Int32Array, h: Uint16Array };
