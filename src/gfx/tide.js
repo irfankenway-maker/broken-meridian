@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { U, SKY, FOG } from './light.js';
 import { fbm2 } from '../sim/noise.js';
+import { weld } from './weld.js';
 import { dice, smooth, lerp } from '../rng.js';
 // The outline of the wave, seen from the side. First number towards the town, second up, both as a share of its height. CURL is the middle, where it is about to land; SWELL the ends, where it is only a hill of water.
 const CURL = [[-1.9, -0.01], [-1.35, 0.10], [-0.85, 0.32], [-0.42, 0.66], [-0.08, 0.90], [0.24, 1.0], [0.50, 0.965], [0.68, 0.87], [0.765, 0.755], [0.775, 0.69], [0.735, 0.70], [0.655, 0.775], [0.52, 0.825], [0.36, 0.80], [0.22, 0.68], [0.145, 0.50], [0.135, 0.31], [0.20, 0.145], [0.33, 0.04], [0.52, -0.012]];
@@ -46,7 +47,7 @@ export class Tide {
   }
   // Drops and clots of foam thrown off the lip, hanging where they were.
   spray(wave, r) {
-    const n = (this.sprayN = 2600), a = new Float32Array(n * 4), g = new THREE.InstancedBufferGeometry(), o = new THREE.IcosahedronGeometry(1, 0); g.setAttribute('position', o.attributes.position); g.setAttribute('normal', o.attributes.position);
+    const n = (this.sprayN = 2600), a = new Float32Array(n * 4), g = new THREE.InstancedBufferGeometry(), o = weld(new THREE.IcosahedronGeometry(1, 0)); g.setAttribute('position', o.attributes.position); g.setAttribute('normal', o.attributes.position); g.setIndex(o.index);
     for (let i = 0; i < n; i++) { const x = r.range(-95, 105), foot = i % 5 === 0, p = wave(x, foot ? r.range(0.93, 1) : r.range(0.36, 0.52)), out = Math.pow(r(), 2.4) * (foot ? 7 : 15), t = r.range(-0.9, 1.4); a.set([x + r.range(-2, 2), Math.max(0.15, p[1] + (foot ? out * 0.8 : Math.sin(t) * out * 0.75)), p[2] + (foot ? out * 0.4 : Math.cos(t) * out), (0.05 + 0.26 * Math.pow(r(), 5)) * (1 - out / 30) * 1.2], i * 4); }
     g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(5, 30, -95), 125);
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: 'attribute vec4 a; varying vec3 vP, vN; void main() { vec3 k = fract(a.xyz * 7.31) - .5; vP = a.xyz + position * a.w * (1. + k * .9); vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }', fragmentShader: SKY + FOG + 'varying vec3 vP, vN; void main() { vec3 V = normalize(cameraPosition - vP), N = normalize(vN); float s = max(dot(-V, uSun), 0.); vec3 c = vec3(.50, .60, .60) * (.45 + .35 * N.y) + uSunC * vec3(.55, .62, .55) * (.10 + .55 * pow(s, 3.)) * (.55 + .45 * dot(N, uSun)); gl_FragColor = vec4(haze(c, vP, cameraPosition), 1.); }' })); this.group.add(this.drops);

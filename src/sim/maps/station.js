@@ -9,7 +9,7 @@ export function shape(x, z) { const s = edge(x, z), y = -0.24 + (fbm2(x * 0.12, 
 export const PEOPLE = [
   { id: 'ilse', x: 2.15, z: -4.1, yaw: -0.25, r: 3.3, page: 'map', does: 'Where to?' },
   { id: 'bo', x: -10.6, z: 3.4, yaw: Math.PI / 2 - 0.1, r: 3.3, page: 'bench', does: "Bo's bench" },
-  { id: 'quill', x: 10.6, z: 2.4, yaw: -Math.PI / 2 - 0.1, r: 3.3, page: 'shelf', does: 'The held moments' },
+  { id: 'quill', x: 10.6, z: 2.4, yaw: -Math.PI / 2 - 0.1, r: 3.3, page: 'shelf', does: 'Guns, wares and moments' },
   { id: 'gate', x: 0, z: -20.6, yaw: 0, r: 4.2, page: 'map', does: 'Drop' },
 ];
 // Where the lamp posts stand: x, z, which way they lean, and whether their light falls on things around them.

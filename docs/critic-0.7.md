@@ -1,0 +1,18 @@
+# 0.7.0: what the critics found, and who fixes it
+
+Looked at: a2a5702 on `next`. The pictures are on the first builder's computer only; the numbers come from the computer player (`Bot`), skill 0.6 unless it says otherwise. A person is about half as fast again.
+
+## Second builder (aliens, jungle, strikes)
+1. **Acid pools climb walls** and become huge glowing tents beside a ruin (Old Bloom, at the Old Heart). `wet()` in src/gfx/races.js. Keep them on the ground: leave out every point that jumps up, cut them off at blocks. The same fault in `lay()` of src/gfx/powers.js is fixed by the first builder, with the same rule: a point more than 0.45 m above or below the middle is not drawn.
+2. **Strikes last half of the promised ten minutes and are no threat.** Five runs each, two teammates, starting gear: Garden 4.4 to 6.7 min, Assessment 3.8 to 5.8, Empty Chair 3.4 to 4.4, Below 3.0 to 5.5, Everybody's Harbour 3.8 to 4.8, raid 5.0 to 5.6. No deaths at all, not even at skill 0.45. Goal: 6 to 8 minutes for this player at danger 1, about 0.5 deaths a run at 0.45, bosses that last 60 to 90 s with something new halfway (the two in An Empty Chair fall in 20 to 37 s each). More to do, not only more health.
+3. **The quick job** promises five minutes and takes 2.0 to 3.8, and it is deadlier than a strike: 11 deaths in 8 runs, alone, starting gear. Goal: 3 to 4 minutes for this player, at most 0.4 deaths a run. Other players will now be there (`crowd` 3, phones 2), please make sure they join in.
+4. **The jungle is too dark under the big trees.** At the Root Walk 64% of the lower middle of the picture is nearly black, 1% at the Landing. Ground, gun and walls merge.
+5. **A Runner's burst blinds you**, and so does acid in the war event: green and purple haze over most of the screen, a Broodling five metres away disappears in it.
+6. **A hole in the jungle's paths beside the Fallen Rib**, about x 85.8, z -31.4: `land.way()` finds nothing from there, two metres away it does. The computer player stood there for ever with the strike unfinished.
+7. **Opened crates never go away in the open places**: 20 after ten minutes, 29 after fifteen, each one solid. Let an empty crate sink away after half a minute or so when nobody looks at it or stands on it, and let its block go too.
+8. **"Let them break each other" is not what happens**: five seconds into a war, with the player 15 m away and doing nothing, 8 of 14 were after the player. `choose()` in src/sim/foes.js weighs you above a rival (1.5 against 1.35).
+9. **The big headline of an event runs over the task panel**, and the "in a row" counter prints over enemy names.
+10. Never seen by a critic, please look at each in a picture and fix what is wrong: Lancer; the Hammer's and the Shellback's attack and death; the bosses of Last Assessment (the Assayer took no damage from a second of rifle fire at its glowing middle from 20 m: right, or a fault?), Empty Chair, Below and Everybody's Harbour; sliding feet; anybody standing in a wall; the harbour, the crown and the raid's place for holes and ugly spots.
+
+## First builder
+Finds on the phone (cards out of the walking thumb's way, a button of their own), numbers of finds, kept fights (asked before they are lost, kept across updates), dead ends after the last tether, the controller in the gun book and at the bench, damaged saves, names and words, the crowded phone screen, Hammerfall landing past the enemy, the ground circles of the powers, the Strider's first powers, the Ibis, the shotguns, reloads of Both of Us, Slammed Door, Coot and Magpie, aiming with the Dipper and the shotguns, Kindly Light, a lighter picture.

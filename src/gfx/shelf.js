@@ -5,11 +5,15 @@ import { SUN } from './light.js';
 import { MAKERS, GUNS, dyes as colours } from '../sim/arms.js';
 import { ease } from '../rng.js';
 
-const W = 252, H = 140, S = 2, BOX = new THREE.Box3(), V = new THREE.Vector3();
+// What stands in for a small picture until it is there: nothing, of the right size, with the name of what is to come.
+const BLANK = (key) => `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='252' height='140'/%3E#${key}`;
+// How bright a half-float comes out on the screen, for every number there is.
+const half = THREE.DataUtils.fromHalfFloat, film = (v) => { v = Math.max(0, v) * 1.7; return 255 * Math.pow(Math.min(1, (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14)), 1 / 2.2); };
+const FILM = new Uint8ClampedArray(65536), W = 252, H = 140, S = 2, BOX = new THREE.Box3(), V = new THREE.Vector3();
 export class Shelf {
   static async load(url, view) { return new Shelf(view, await pack(url + 'suit')); }
   constructor(view, suit) {
-    this.view = view; this.hands = view.fp.h; this.suit = suit; this.geo = {}; this.kept = new Map(); this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0, 1, 2); this.scene.environment = view.sky.soft; this.scene.environmentIntensity = 2.1;
+    this.view = view; this.hands = view.fp.h; this.suit = suit; this.geo = {}; this.kept = new Map(); for (let i = 0; i < 31744; i++) FILM[i] = film(half(i)); this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0, 1, 2); this.scene.environment = view.sky.soft; this.scene.environmentIntensity = 2.1;
     const a = new THREE.DirectionalLight(new THREE.Color(1, 0.80, 0.60), 8.5), b = new THREE.DirectionalLight(new THREE.Color(0.35, 0.8, 0.9), 4); a.position.set(-2.2, 3.2, 2.6); b.position.set(3, 0.6, -2.4); this.scene.add(a, b); this.stand = new THREE.Group(); this.scene.add(this.stand); this.cam = new THREE.PerspectiveCamera(22, 1, 0.05, 20); this.yaw = this.pitch = 0; this.spin = 0; this.come = 1;
     // Behind the big model: a dark room with a little light on the wall, so that dark guns still stand out.
     this.wall = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uC: { value: new THREE.Vector2(0.8, 0.6) }, uR: { value: new THREE.Color() }, uA: { value: 1 } }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 v; uniform vec2 uC; uniform vec3 uR; uniform float uA; void main() { vec2 d = (v - uC) * vec2(uA, 1.); float l = exp(-dot(d, d) * 5.5), h = exp(-dot(d, d) * 26.); gl_FragColor = vec4(vec3(.006, .012, .016) + vec3(.045, .075, .085) * l + uR * h * .07, 1.); }' })); this.wall.frustumCulled = false; this.back = new THREE.Scene(); this.back.add(this.wall);
@@ -23,18 +27,25 @@ export class Shelf {
     m.side = it.slot === 'arms' ? THREE.DoubleSide : THREE.FrontSide; g.updateMatrixWorld(true); BOX.setFromObject(g); const c = BOX.getCenter(new THREE.Vector3()), s = BOX.getSize(V), k = (it.slot === 'gun' ? Math.min(1, 0.70 + 0.38 * s.x) : 1) / Math.max(s.x, s.y * 1.35, s.z * 0.9), o = new THREE.Group(); g.position.sub(c); o.add(g); o.scale.setScalar(k); o.mat = m; return o;
   }
   key(it) { return it.slot === 'gun' ? `${it.base}${GUNS[it.base].own ? '' : it.maker}${it.r >= 2 ? 'b' : it.r ? '' : 'w'}` : `${it.slot}${it.maker}${it.r ? '' : 'w'}`; }
-  // The small picture, drawn once for each look and then kept.
-  thumb(it) {
-    const key = this.key(it), had = this.kept.get(key); if (had) return had; const r = this.view.r, w = W * S / 2, h = H * S / 2, rt = (this.rt ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })), o = this.build(it), cam = this.cam, pose = it.slot === 'gun' ? [0.10, 0.10] : it.slot === 'arms' ? [0, 0.1] : [2.55, 0.12];
+  // The small picture, drawn once for each look and then kept. It is fetched from the graphics chip without waiting for it, because that wait is a hitch in the middle of a fight; where it is shown already, it is put in when it comes. Never more than one for each picture on the screen: a full bag, drawn at once, held the gear page still.
+  thumb(it, tries = 6) {
+    const key = this.key(it), had = this.kept.get(key); if (had) return had; this.kept.set(key, BLANK(key)); if (this.line) this.line.push([it, tries]); else { this.line = []; this.print(it, tries); requestAnimationFrame(() => this.next()); } return BLANK(key);
+  }
+  next() { const q = this.line.shift(); if (!q) { this.line = null; return; } requestAnimationFrame(() => this.next()); this.print(...q); }
+  print(it, tries) {
+    const key = this.key(it), blank = BLANK(key), r = this.view.r, w = W * S / 2, h = H * S / 2, rt = (this.rt ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })), o = this.build(it), cam = this.cam, pose = it.slot === 'gun' ? [0.10, 0.10] : it.slot === 'arms' ? [0, 0.1] : [2.55, 0.12];
     const keep = this.stand.children.slice(); this.stand.clear(); this.stand.add(o); this.stand.rotation.set(pose[1], pose[0], 0); this.stand.scale.setScalar(1); cam.clearViewOffset(); cam.aspect = w / h; cam.fov = 16; cam.position.set(0, 0, it.slot === 'gun' ? 2.15 : 2.75); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
-    const ca = r.getClearAlpha(), ac = r.autoClear; r.setClearAlpha(0); r.autoClear = true; r.setRenderTarget(rt); r.clear(); r.render(this.scene, cam); const px = new Uint16Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, px); r.setRenderTarget(null); r.setClearAlpha(ca); r.autoClear = ac; this.stand.clear(); keep.forEach((k) => this.stand.add(k)); o.mat.dispose();
-    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), img = x.createImageData(w, h), D = img.data, f = THREE.DataUtils.fromHalfFloat, film = (v) => { v = Math.max(0, v) * 1.7; return 255 * Math.pow(Math.min(1, (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14)), 1 / 2.2); };
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = ((h - 1 - j) * w + i) * 4, d = (j * w + i) * 4, a = Math.min(1, f(px[s + 3])); if (a <= 0.003) continue; for (let q = 0; q < 3; q++) D[d + q] = film(f(px[s + q]) / a); D[d + 3] = a * 255; }
-    x.putImageData(img, 0, 0); const url = c.toDataURL('image/png'); this.kept.set(key, url); return url;
+    const ca = r.getClearAlpha(), ac = r.autoClear; r.setClearAlpha(0); r.autoClear = true; r.setRenderTarget(rt); r.clear(); r.render(this.scene, cam); const come = r.readRenderTargetPixelsAsync(rt, 0, 0, w, h, new Uint16Array(w * h * 4)); r.setRenderTarget(null); r.setClearAlpha(ca); r.autoClear = ac; this.stand.clear(); keep.forEach((k) => this.stand.add(k)); o.mat.dispose();
+    come.then((px) => this.develop(px, w, h)).then((url) => { this.kept.set(key, url); for (const e of document.images) if (e.getAttribute('src') === blank) e.src = url; }).catch(() => { this.kept.delete(key); if (tries > 1) setTimeout(() => this.thumb(it, tries - 1), 600); });
+  }
+  async develop(px, w, h) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), img = x.createImageData(w, h), D = img.data;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = ((h - 1 - j) * w + i) * 4, d = (j * w + i) * 4, A = px[s + 3]; if (!A) continue; const a = Math.min(1, half(A)); if (a <= 0.003) continue; for (let q = 0; q < 3; q++) D[d + q] = a > 0.995 ? FILM[px[s + q]] : film(half(px[s + q]) / a); D[d + 3] = a * 255; }
+    x.putImageData(img, 0, 0); return URL.createObjectURL(await new Promise((ok) => c.toBlob(ok)));
   }
   // Draws one small picture ahead of time, your own finds first, so that neither the gear page nor a pick-up in a fight has to wait for one.
   warm(own) {
-    const L = (this.todo ??= [...own, ...[1, 2, 0].flatMap((r) => MAKERS.flatMap((_, maker) => [...['tern', 'magpie', 'bittern', 'grebe', 'heron', ...(r ? ['skua', 'gannet'] : [])].map((base) => ({ slot: 'gun', base, maker, r })), ...(r > 1 ? [] : ['helm', 'arms', 'chest', 'legs'].map((slot) => ({ slot, maker, r })))])), ...['echo', 'loud', 'rain'].map((base) => ({ slot: 'gun', base, maker: 0, r: 4 }))]);
+    const L = (this.todo ??= [...own, ...[1, 2, 0].flatMap((r) => MAKERS.flatMap((_, maker) => [...['tern', 'magpie', 'bittern', 'grebe', 'heron', 'swift', 'finch', 'rook', 'wren', 'coot', 'kestrel', 'dipper', 'ibis', 'raven', ...(r ? ['skua', 'gannet'] : [])].map((base) => ({ slot: 'gun', base, maker, r })), ...(r > 1 ? [] : ['helm', 'arms', 'chest', 'legs'].map((slot) => ({ slot, maker, r })))])), ...['echo', 'loud', 'rain', 'prime', 'twins', 'shrike'].map((base) => ({ slot: 'gun', base, maker: 0, r: 4 }))]);
     while (L.length) { const it = L.shift(); if (!this.kept.has(this.key(it))) { this.thumb(it); return; } }
   }
   // The big one. rect: where it should stand on the screen, in CSS pixels.

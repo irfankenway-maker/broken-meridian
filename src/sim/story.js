@@ -1,5 +1,6 @@
 import { BELLS, LEAD } from './maps/bell.js';
 // Everything that is said, and the story missions it is said in. Voices are made from these lines by tools/voices.py, so change a line here and make the voices again.
+import { STRIKES, STRIKE_LINES } from './strikes.js'; import { QUICK } from './quick.js';
 export const WHO = { ilse: ['Ilse Varga', '#9fe6dc'], bo: ['Bo', '#ffc27a'], quill: ['Quill', '#cdbbff'], vael: ['Vael', '#ff8fd0'], held: ['A held voice', '#f2e6c4'], juno: ['Juno', '#a9d4ff'], harrow: ['Harrow', '#b6f0c9'] };
 // id: who says it, and what.
 export const LINES = {
@@ -7,18 +8,14 @@ export const LINES = {
   r_hail: ['ilse', 'Below that stair hangs the bell that rang the last hour. It never finished the note.'],
   r_bo: ['bo', 'So we go down there and ask it to be quiet. Politely. With guns.'],
   r_yard: ['ilse', 'They are pulling on the ropes. Stop them.'],
-  r_bells: ['quill', 'Four small bells. They remember an order. Watch, and then shoot them in the same one.'],
-  r_good: ['quill', 'Yes. That was the order. It wants to know whether you can count further.'],
   r_open: ['ilse', 'The way down is open. Take what they left, you will need it.'],
   r_lamp: ['quill', 'I am sending you a light. It walks as long as you walk with it. It is a little shy.'],
   r_dark: ['bo', "Is something humming down there? Please say it's you."],
   r_halm: ['ilse', 'Halm holds the last rope. Break him, and the door falls.'],
   r_see: ['ilse', 'There is the edge. Whatever comes up over it, do not stand still.'],
   r_toller: ['quill', 'The Toller. When it ends its note, the rest of the ring will fall.'],
-  r_shut: ['quill', 'It is shut, and nothing will hurt it. Ring its own bells back at it, in its own order.'],
   r_heart: ['ilse', 'Its heart is open. Now!'],
   r_two: ['bo', "Oh, it felt that! It's angry, so that's good. I think that's good."],
-  r_three: ['quill', 'One more silence, and it ends. It will ring four now.'],
   r_won: ['ilse', 'The note has stopped. Listen to that. Nothing at all.'],
   r_won2: ['bo', "Two hundred years of noise, and you turned it off. Drinks are on Ilse!"],
   r_won3: ['quill', 'I had forgotten what quiet was like. Thank you, salvor.'],
@@ -173,18 +170,19 @@ export const MISSIONS = [
 // Which beacon burns after which mission. Bo sees to the one at the Slipway.
 export const BEACONS = { m1: [66, -30], m2: [0, 94], m4: [6, -66] };
 // The raid. Unlike a mission it can be done again and again, at any danger.
-export const RAID = { id: 'raid', raid: 1, name: 'The Last Bell', map: 'bell', tale: 'In the hour the ring broke, one bell began to ring and never finished. When it does, the rest of the ring falls. Go down and stop it.', steps: [
+export const RAID = { id: 'raid', raid: 1, press: 2, hard: 1.35, name: 'The Last Bell', map: 'bell', tale: 'In the hour the ring broke, one bell began to ring and never finished. When it does, the rest of the ring falls. Go down and stop it.', steps: [
   { do: 'go', at: { x: 6, z: -48, r: 22 }, r: 26, text: 'Go down the Last Stair', lines: ['r_hail', 'r_bo'] },
   { do: 'fight', at: { x: 6, z: -48, r: 22 }, text: 'Break the hunters in the Rope Yard', lines: ['r_yard'], opens: 1, waves: [{ splinter: 4 }, { prism: 3, lancer: 1 }, { splinter: 5, prism: 1 }, { warden: 1, lancer: 1, prism: 3 }] },
-  { do: 'bells', at: { x: -16, z: -110, r: 23 }, wake: 2, text: 'Shoot the bells in the order in which they ring', lines: ['r_bells'], good: ['r_good'], opens: 2, bells: BELLS.yard, rounds: [2, 3, 4], waves: [{ splinter: 3, prism: 2 }, { lancer: 1, warden: 1, prism: 2 }], bad: { splinter: 2 } },
+  { do: 'bells', at: { x: -16, z: -110, r: 23 }, wake: 2, text: 'Break the bell that lights up', lines: ['b_bells'], good: ['b_good'], opens: 2, bells: BELLS.yard, need: 4, keep: 4, every: 3, waves: [{ splinter: 3 }, { lancer: 1, prism: 1 }, { warden: 1, splinter: 2 }, { lancer: 2, splinter: 3 }] },
   { do: 'chest', at: { x: -15, z: -117, r: 8 }, kind: 'event', wait: 1, text: 'Open the crate', lines: ['r_open'] },
   { do: 'lead', at: { x: -12, z: -124, r: 9 }, path: LEAD, speed: 1.75, ring: 6, old: 1, keep: 4, every: 2.4, kinds: ['splinter', 'prism', 'splinter', 'lancer', 'prism'], text: 'Walk with the light', lines: ['r_lamp', 'r_dark'] },
-  { do: 'fight', at: { x: 12, z: -178, r: 23 }, text: 'Break the choir in the Dark Nave', waves: [{ prism: 3, splinter: 3 }, { lancer: 2, warden: 1, splinter: 2 }] },
-  { do: 'hunt', at: { x: 12, z: -178, r: 23 }, kind: 'warden', name: 'Halm, Who Holds the Rope', hp: 11, big: 1.7, wake: 6, fury: 1, note: 'Break its pane, or get behind it', note2: 'It is angry now', text: 'Break Halm, Who Holds the Rope', lines: ['r_halm'], opens: 3, adds: { prism: 2, lancer: 1 } },
+  { do: 'fight', at: { x: 12, z: -178, r: 23 }, text: 'Break the choir in the Dark Nave', waves: [{ prism: 3, splinter: 3 }, { warden: 1, prism: 3 }, { lancer: 2, warden: 1, splinter: 2 }, { warden: 2, prism: 2, splinter: 3 }] },
+  { do: 'hunt', at: { x: 12, z: -178, r: 23 }, kind: 'warden', name: 'Halm, Who Holds the Rope', hp: 24, big: 1.7, wake: 6, fury: 1, rage: 6, note: 'Break its pane, or get behind it', note2: 'It calls spears from above. Keep moving', text: 'Break Halm, Who Holds the Rope', lines: ['r_halm'], opens: 3, adds: { prism: 2, lancer: 1 } },
   { do: 'chest', at: { x: 11, z: -190, r: 8 }, kind: 'great', wait: 1, text: 'Open the crate' },
-  { do: 'toller', at: { x: 0, z: -252, r: 27 }, stand: [0, -290.5], rim: [18.3, 11.7], back: [0, -230], bells: BELLS.floor, open: 13, keep: 2, every: 5, kinds: ['splinter', 'prism', 'splinter'], text: 'Silence the Toller', lines: ['r_see'], says: ['r_toller', 'r_shut'], heart: 'r_heart', stages: ['r_two', 'r_three'] },
+  { do: 'toller', at: { x: 0, z: -252, r: 27 }, stand: [0, -290.5], rim: [18.3, 11.7], back: [0, -230], bells: BELLS.floor, open: 13, keep: 2, every: 5, kinds: ['splinter', 'prism', 'splinter'], text: 'Silence the Toller', lines: ['r_see'], says: ['r_toller', 'b_shut'], heart: 'r_heart', stages: ['r_two', 'b_three'] },
   { do: 'chest', at: { x: 0, z: -250, r: 8 }, kind: 'raid', wait: 1, text: 'Open the crate', lines: ['r_won', 'r_won2', 'r_won3'] } ] };
-export const mission = (id) => id === 'raid' ? RAID :  MISSIONS.find((m) => m.id === id);
+export const mission = (id) => id === 'raid' ? RAID : id === 'quick' ? QUICK : MISSIONS.find((m) => m.id === id) ?? STRIKES.find((m) => m.id === id);
+Object.assign(LINES, STRIKE_LINES);
 // Which lines go with what happens in the open harbour. One is picked, never the same twice in a row.
 // The two salvors who come along when you ask them to.
 Object.assign(LINES, {
@@ -199,6 +197,6 @@ Object.assign(LINES, {
   q_hdown1: ['harrow', 'I need a moment. And a hand.'], q_hdown2: ['harrow', 'Down. The floor is nice, actually.'], q_hup1: ['harrow', 'Good. Back to work.'],
   q_hyou1: ['harrow', 'You are hurt. Step back, I will stand here.'], q_hbig1: ['harrow', 'That is a lot of glass. One light at a time.'], q_hwin1: ['harrow', 'All clear. Check the corners.'], q_hwin2: ['harrow', 'My grandmother hit harder. She was lovely.'],
 });
-export const BARKS = { juno_go: ['q_jgo1', 'q_jgo2', 'q_jgo3'], juno_see: ['q_jsee1', 'q_jsee2'], juno_kill: ['q_jkill1', 'q_jkill2'], juno_down: ['q_jdown1', 'q_jdown2'], juno_up: ['q_jup1'], juno_you: ['q_jyou1'], juno_big: ['q_jbig1'], juno_win: ['q_jwin1', 'q_jwin2'], harrow_go: ['q_hgo1', 'q_hgo2', 'q_hgo3'], harrow_see: ['q_hsee1', 'q_hsee2'], harrow_kill: ['q_hkill1', 'q_hkill2'], harrow_down: ['q_hdown1', 'q_hdown2'], harrow_up: ['q_hup1'], harrow_you: ['q_hyou1'], harrow_big: ['q_hbig1'], harrow_win: ['q_hwin1', 'q_hwin2'], fallgo: ['f_go1', 'f_go2', 'f_go3'], falldeep: ['f_far1', 'f_far2', 'f_far3', 'f_far4', 'f_far5'], fallsnap: ['f_snap1', 'f_snap2'], falllast: ['f_last1', 'f_last2'], roam: ['go1', 'go2', 'go3'], rift: ['rift1', 'rift2'], beacon: ['beacon1', 'beacon2'], star: ['star1', 'star2'], hunt: ['hunt1', 'hunt2'], done: ['done1', 'done2', 'done3', 'done4'], back: ['back1', 'back2'], rare: ['rare1'], singular: ['rare2'], cache: ['cache1'] };
+export const BARKS = { juno_go: ['q_jgo1', 'q_jgo2', 'q_jgo3'], juno_see: ['q_jsee1', 'q_jsee2'], juno_kill: ['q_jkill1', 'q_jkill2'], juno_down: ['q_jdown1', 'q_jdown2'], juno_up: ['q_jup1'], juno_you: ['q_jyou1'], juno_big: ['q_jbig1'], juno_win: ['q_jwin1', 'q_jwin2'], harrow_go: ['q_hgo1', 'q_hgo2', 'q_hgo3'], harrow_see: ['q_hsee1', 'q_hsee2'], harrow_kill: ['q_hkill1', 'q_hkill2'], harrow_down: ['q_hdown1', 'q_hdown2'], harrow_up: ['q_hup1'], harrow_you: ['q_hyou1'], harrow_big: ['q_hbig1'], harrow_win: ['q_hwin1', 'q_hwin2'], fallgo: ['f_go1', 'f_go2', 'f_go3'], falldeep: ['f_far1', 'f_far2', 'f_far3', 'f_far4', 'f_far5'], fallsnap: ['f_snap1', 'f_snap2'], falllast: ['f_last1', 'f_last2'], roam: ['go1', 'go2', 'go3'], rift: ['rift1', 'rift2'], beacon: ['beacon1', 'beacon2'], star: ['star1', 'star2'], hunt: ['hunt1', 'hunt2'], done: ['done1', 'done2', 'done3', 'done4'], back: ['back1', 'back2'], rare: ['rare1'], singular: ['rare2'], cache: ['cache1'], war: ['war1', 'war2'], roamjungle: ['j_go1', 'j_go2', 'j_go3'] };
 // What the three at Tether say, by how many missions are done.
 export const GREET = { ilse: [['s_ilse1'], ['s_ilse2'], ['s_ilse3'], ['s_ilse4'], ['s_ilse5', 's_ilse6']], bo: [['s_bo1'], ['s_bo1', 's_bo2'], ['s_bo2', 's_bo3'], ['s_bo3', 's_bo4'], ['s_bo4', 's_bo2', 's_bo3']], quill: [['s_quill1'], ['s_quill1', 's_quill2'], ['s_quill2', 's_quill3'], ['s_quill3', 's_quill2'], ['s_quill4', 's_quill3']] };

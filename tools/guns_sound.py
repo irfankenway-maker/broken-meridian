@@ -1,11 +1,11 @@
-# The six guns and their handling: real recordings from the Free Firearm Sound Library (CC0, by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney),
+# All guns and their handling: real recordings from the Free Firearm Sound Library (CC0, by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney),
 # each with its own touch of ring-people power on top. usage: python guns_sound.py RECORDINGS OUT   RECORDINGS holds the wavs from "Master Tracks" of github.com/buddingmonkey/FreeFirearmsSFXLibrary
 import sys; from ear import *; from ear import f as flt
 SRC, OUT = sys.argv[1], sys.argv[2]; memo = {}
 def load(k):
     if k not in memo: memo[k] = flt(np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', f'{SRC}/{k}.wav', '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], stdout=subprocess.PIPE, check=True).stdout, np.float32).reshape(-1, 2).astype(float), 28, 'high')
     return memo[k]
-with ThreadPoolExecutor(4) as ex: list(ex.map(load, 'D_31 D_32 D_27 D_29 D_5 D_4 D_13 D_16 D_20 D_6 X_39 X_41 X_38 X_40 X_17 A_41 A_42 A_35 A_36 O_19 O_21 O_18 O_20 O_3 O_4 O_5 W_27 W_29 W_26 W_28 C_25 C_28 C_39 U_15'.split()))
+with ThreadPoolExecutor(4) as ex: list(ex.map(load, 'D_31 D_32 D_27 D_29 D_5 D_4 D_13 D_16 D_20 D_6 X_39 X_41 X_38 X_40 X_17 A_41 A_42 A_35 A_36 O_19 O_21 O_18 O_20 O_3 O_4 O_5 W_27 W_29 W_26 W_28 C_25 C_28 C_39 C_42 U_12 U_13 U_14 U_15 B_17 B_18 B_23 B_24 E_20 E_22 E_23 E_25 G_25 G_26 G_31 G_32 H_18 H_19 H_20 H_21 M_19 M_20 M_21 M_22 N_27 N_28 N_29 N_30 P_24 P_25 P_30 P_31'.split()))
 def onsets(k, gap=.5, th=.3):
     m = abs(load(k)).max(1); n = 96; e = m[:len(m) // n * n].reshape(-1, n).max(1); out = []; last = -1e9
     for i in np.where(e > e.max() * th)[0]:
@@ -31,7 +31,7 @@ def balance(x, want=(.14, .31, .31, .17, .07)):
         x = y + rest * g[-1]; x = x / abs(x).max()
     return x
 # The blow you feel in your chest: a drum that falls from a to b Hz, driven hard, so that a phone's small speaker still plays its overtones.
-def blow(d, a, b, r, drive=2.5): t = T(d); x = np.sin(2 * np.pi * np.cumsum(b + (a - b) * np.exp(-t / .016)) / SR) * np.minimum(1, t / .0008) * np.exp(-t / r); return st(flt(np.tanh(x * drive) / np.tanh(drive), 1500))
+def blow(d, a, b, r, drive=2.5): t = T(d); x = np.sin(2 * np.pi * np.cumsum(b + (a - b) * np.exp(-t / .016)) / SR) * np.minimum(1, t / .0008) * np.exp(-t / r) * np.clip((d - t) / .03, 0, 1); return st(flt(np.tanh(x * drive) / np.tanh(drive), 1500))
 # Adds x so that it holds `share` as much energy as y already has in its first tenth of a second.
 def under(y, x, at, share): n = int(.12 * SR); return put(y, x, at, np.sqrt(share * (y[:n] ** 2).sum() / (x[:n] ** 2).sum()))
 # The air that rolls away after a big shot.
@@ -46,17 +46,38 @@ def bang(near, behind, d, weight, ratio=2.7, tone=.8, rate=1, chest=None, air=No
 def power(d, a, b, r, dirt=.5, wide=.12): t = T(d); s = sweep(d, a, b, 9) + dirt * np.sign(sweep(d, a * .5, b * .5, 9)) * .4; y = flt(s, 2600) * np.minimum(1, t / .002) * np.exp(-t / r); return np.stack([y, np.roll(y, int(.0004 * SR))], 1)
 # The first hundredths of a second stand well above the rest: that is what makes a shot hit instead of hiss. What rolls on after it is dull, so that nothing rings.
 def gun(name, y, p, g, a, b, soft=2.2, peak=.98, hit=.75): z = y.copy(); under(z, p, .001, g); z = z / abs(z).max(); z = np.tanh(z * soft) / np.tanh(soft); t = T(len(z) / SR)[:len(z)]; z = z * (1 + hit * np.exp(-np.maximum(0, t - .012) / .022))[:, None]; w = np.clip((t - .05) / .08, 0, 1)[:, None]; z = z * (1 - w) + flt(z, 1700) * w; save(name, fade(z, a, b), peak, 112)
-BIG = (.20, .33, .28, .13, .06)
+BIG = (.27, .34, .24, .10, .05); MID = (.22, .33, .27, .12, .06)
 for i in range(3):
     j = i % 2
-    gun('tern', bang(((('D_31', 'D_32')[j]), i), (('D_27', 'D_29')[j], i), .5, (56, 90, .03, .54), chest=(.40, 300, 92, .042), air=(.10, .08)), power(.3, 1500, 170, .035), .16, .09, .30, 6)
-    gun('magpie', bang(((('X_39', 'X_41')[j]), i), (('X_38', 'X_40')[j], i), .4, (76, 80, .017, .42), rate=1.06, chest=(.36, 320, 100, .030), air=(.06, .05)), power(.2, 1900, 280, .022, .3), .14, .055, .19, 5)
-    gun('bittern', bang(((('A_41', 'A_42')[j]), i), (('A_35', 'A_36')[j], i), 1.0, (50, 100, .045, .72), rate=.84, chest=(.60, 320, 58, .10, 3.2), air=(.22, .22), want=BIG), power(.5, 900, 70, .085, .8), .18, .20, .85, 6, hit=.9)
-    gun('grebe', bang(((('O_19', 'O_21')[j]), i), (('O_18', 'O_20')[j], i), 1.1, (44, 95, .05, .76), rate=.90, chest=(.70, 280, 50, .13, 3.4), air=(.30, .26), want=BIG), power(.5, 620, 55, .10, 1), .18, .22, .95, 8, hit=.9)
-    gun('heron', bang(((('W_27', 'W_29')[j]), i), (('W_26', 'W_28')[j], i), 1.4, (42, 110, .055, .74), tone=.95, chest=(.55, 340, 54, .12, 3), air=(.28, .36), want=BIG), power(.9, 2100, 80, .13, .4), .22, .30, 1.3, 13, hit=1)
-    e = bang(((('C_25', 'C_28')[j]), i), (('C_39', 'U_15')[j], i), .55, (52, 95, .033, .6), chest=(.42, 300, 82, .055), air=(.12, .10)); t = T(.4); ring = np.sin(2 * np.pi * 311 * t) + .6 * np.sin(2 * np.pi * 466 * t) + .3 * np.sin(2 * np.pi * 622 * t); gun('echo', e, st(flt(ring, 900) * np.exp(-t / .06)) * .4 + power(.4, 1200, 150, .04), .22, .11, .40, 6)
+    gun('tern', bang(((('D_31', 'D_32')[j]), i), (('D_27', 'D_29')[j], i), .62, (50, 90, .040, .74), chest=(.62, 290, 74, .060, 2.8), air=(.18, .15), want=MID), power(.3, 1300, 140, .038), .15, .11, .46, 6, hit=.9)
+    gun('magpie', bang(((('X_39', 'X_41')[j]), i), (('X_38', 'X_40')[j], i), .48, (62, 85, .024, .62), rate=.98, chest=(.55, 310, 84, .042, 2.8), air=(.12, .09), want=MID), power(.2, 1600, 220, .024, .3), .13, .070, .30, 5, hit=.9)
+    gun('bittern', bang(((('A_41', 'A_42')[j]), i), (('A_35', 'A_36')[j], i), 1.2, (44, 100, .060, .90), rate=.78, chest=(.85, 310, 48, .13, 3.4), air=(.32, .32), want=BIG), power(.5, 900, 70, .085, .8), .16, .24, 1.1, 6, hit=1)
+    gun('grebe', bang(((('O_19', 'O_21')[j]), i), (('O_18', 'O_20')[j], i), 1.3, (38, 95, .068, .95), rate=.82, chest=(.95, 270, 42, .16, 3.6), air=(.40, .36), want=BIG), power(.5, 620, 55, .10, 1), .16, .26, 1.2, 8, hit=1)
+    gun('heron', bang(((('W_27', 'W_29')[j]), i), (('W_26', 'W_28')[j], i), 1.6, (37, 110, .075, .92), rate=.92, tone=.95, chest=(.80, 330, 44, .15, 3.2), air=(.40, .46), want=BIG), power(.9, 2100, 80, .13, .4), .22, .30, 1.3, 13, hit=1)
+    e = bang(((('C_25', 'C_28')[j]), i), (('C_39', 'U_15')[j], i), .65, (47, 95, .042, .78), chest=(.62, 290, 70, .070, 2.8), air=(.18, .16), want=MID); t = T(.4); ring = np.sin(2 * np.pi * 311 * t) + .6 * np.sin(2 * np.pi * 466 * t) + .3 * np.sin(2 * np.pi * 622 * t); gun('echo', e, st(flt(ring, 900) * np.exp(-t / .06)) * .4 + power(.4, 1200, 150, .04), .22, .11, .40, 6)
     # The ghost pays the shot back: the same bang, breathed in instead of out, then a soft knock.
     b = flt(e[:int(.16 * SR)][::-1], 1500); z = np.zeros((int(.45 * SR), 2)); put(z, b, 0, .55); put(z, flt(e, 1900)[:int(.28 * SR)], .15, .8); put(z, st(ring * np.exp(-t / .09)), .15, .3); save('ghost', fade(z, .25, .45), .8, 72, 1.6)
+# --- The twelve of version 0.7.0. near: beside the barrel, behind: from the shooter's back. Two takes of each, in turns.
+def pair(near, behind): return lambda i: ((near[i % 2], i), (behind[i % 2], i))
+SW, RV, WR, FI, CO, TW, SH, RO = pair(('U_12', 'U_14'), ('U_13', 'U_15')), pair(('M_19', 'M_21'), ('M_20', 'M_22')), pair(('E_22', 'E_25'), ('E_20', 'E_23')), pair(('P_24', 'P_30'), ('P_25', 'P_31')), pair(('G_25', 'G_31'), ('G_26', 'G_32')), pair(('B_23', 'B_24'), ('B_17', 'B_18')), pair(('H_19', 'H_21'), ('H_18', 'H_20')), pair(('N_28', 'N_30'), ('N_27', 'N_29'))
+# A laser is a blow of air and current, not a whistle: it falls from high to low in a few hundredths of a second, with a real bang far under it.
+def ray(d, a, b, r, dirt, fall=34, top=3000): t = T(d); hz = b + (a - b) * np.exp(-t * fall); p = 2 * np.pi * np.cumsum(hz) / SR; x = np.sin(p + 1.6 * np.sin(p * .5) * np.exp(-t / .03)) + dirt * np.sign(np.sin(p * .5)) * .5; x = np.tanh(1.8 * flt(x, top)) * np.minimum(1, t / .0012) * np.exp(-t / r); return np.stack([x, np.roll(x, int(.0005 * SR))], 1)
+def laser(name, d, src, rate, a, b, r, dirt, weight, chest, airs, want, ends, share=.8, fall=34):
+    y = np.zeros((int(d * SR), 2)); n, k = src; put(y, flt(squeeze(cut(*k, d, rate=rate), 2.6), 900), 0, .9); put(y, flt(squeeze(cut(*n, d, rate=rate), 2.2), 1500), 0, .5); put(y, st(flt(noise(.03), (900, 4200), 'band') * np.exp(-T(.03) / .004)), 0, .16); put(y, low(.3, *weight[:3]), .0004, weight[3]); y = balance(y, want); under(y, blow(min(d, .4), *chest[1:]), 0, chest[0]); under(y, ray(d, a, b, r, dirt, fall), 0, share); under(y, roll(d, airs[1], (90, 700)), .015, airs[0]); gun(name, y, power(.3, a * .7, b, r * .8, dirt), .10, *ends, 4, hit=.7)
+for i in range(3):
+    gun('swift', bang(*SW(i), .52, (58, 88, .030, .62), rate=1.06, chest=(.50, 320, 88, .044, 2.6), air=(.14, .11), want=MID), power(.2, 1800, 260, .022, .3), .11, .080, .34, 5, hit=.9)
+    gun('raven', bang(*RV(i), 1.2, (40, 105, .066, .92), rate=.86, chest=(.90, 300, 46, .13, 3.4), air=(.36, .34), want=BIG), power(.5, 700, 70, .08, .7), .15, .24, 1.1, 7, hit=1)
+    gun('wren', bang(*WR(i), .55, (54, 92, .034, .70), rate=1.04, chest=(.60, 310, 80, .050, 2.8), air=(.16, .13), want=MID), power(.25, 1500, 200, .028, .4), .13, .090, .38, 6, hit=.95)
+    gun('finch', bang(*FI(i), .40, (72, 80, .020, .54), rate=1.10, chest=(.46, 330, 100, .032, 2.4), air=(.09, .07), want=MID), power(.18, 2000, 320, .018, .2), .10, .055, .23, 5, hit=.85)
+    gun('coot', bang(*CO(i), .52, (50, 84, .034, .74), rate=.84, chest=(.68, 280, 68, .056, 3), air=(.16, .13), want=BIG), power(.2, 1100, 160, .03, .5), .12, .085, .36, 5, hit=.9)
+    gun('twins', bang(*TW(i), .46, (60, 90, .028, .66), rate=1.08, chest=(.58, 320, 82, .042, 2.8), air=(.12, .09), want=MID), power(.3, 2300, 240, .040, .4), .26, .075, .30, 6, hit=.9)
+    # Two barrels, one after the other, faster than an ear can count.
+    e = bang(*SH(i), 1.5, (34, 95, .085, 1.05), rate=.74, chest=(1.1, 260, 38, .19, 3.8), air=(.5, .44), want=BIG); put(e, bang(*SH(i + 1), 1.3, (40, 95, .06, .9), rate=.80, chest=(.7, 270, 46, .12, 3.4), air=(.3, .3), want=BIG), .021, .8); gun('shrike', e, power(.5, 420, 50, .13, 1), .14, .30, 1.45, 9, hit=1)
+    gun('rook', bang(*RO(i), .72, (44, 92, .050, .88), rate=.92, chest=(.85, 280, 54, .095, 3.4), air=(.22, .18), want=BIG), power(.3, 700, 80, .06, .9), .15, .14, .58, 7, hit=1)
+    laser('kestrel', .50, ((('D_31', 'D_32')[i % 2], i), (('D_27', 'D_29')[i % 2], i)), .8, 1500, 120, .050, .5, (54, 90, .034, .8), (.62, 300, 76, .06, 2.8), (.16, .12), MID, (.10, .40))
+    laser('dipper', .34, ((('X_39', 'X_41')[i % 2], i), (('X_38', 'X_40')[i % 2], i)), .95, 1900, 210, .030, .35, (70, 85, .022, .62), (.50, 320, 96, .038, 2.6), (.10, .07), MID, (.055, .24), .7, 46)
+    laser('prime', .60, ((('W_27', 'W_29')[i % 2], i), (('W_26', 'W_28')[i % 2], i)), .8, 1150, 84, .070, .8, (46, 95, .044, .95), (.80, 290, 58, .085, 3.2), (.22, .18), BIG, (.13, .52), .9, 26)
+    laser('ibis', .95, ((('O_19', 'O_21')[i % 2], i), (('O_18', 'O_20')[i % 2], i)), .8, 900, 58, .120, 1., (40, 95, .064, 1.), (.95, 270, 44, .15, 3.6), (.34, .30), BIG, (.20, .88), .9, 18)
 # Air that rushes past: a band of noise that slides from a to b Hz.
 def rush(d, a, b, up, r):
     t = T(d); x = np.stack([noise(d), noise(d)], 1); y = np.zeros_like(x); n = 10
@@ -84,4 +105,9 @@ def handle(name, k, n, d, at, peak, th=.5, hum=None):  # at: when the loudest kn
     if hum: t = T(d); put(y, st(np.sin(2 * np.pi * np.cumsum(np.linspace(hum[0], hum[1], len(t))) / SR) * np.exp(-np.maximum(0, t - at) / .06) * (t > at)), 0, hum[2])
     y = .55 * y + .45 * flt(y, 2200); y = flt(y, 5200, 'low', 1); save(name, fade(y, d * .6, d), peak, 64)
 for h in [('magout', 'D_5', 0, .34, .035, .6), ('magin', 'D_4', 0, .34, .1, .8), ('bolt', 'D_13', 0, .3, .055, .85), ('slide', 'X_17', 0, .28, .04, .75), ('dry', 'D_16', 0, .14, .002, .5), ('pump', 'O_4', 0, .28, .07, .8), ('pump', 'O_4', 1, .28, .07, .8), ('pump2', 'O_5', 0, .3, .065, .85), *[('shell', 'O_3', i, .28, .1, .6) for i in range(3)], ('swap', 'D_20', 0, .12, .004, .5)]: handle(*h)
+# The lasers let their heat out: a valve, steam, and the shell that shuts again. The double barrel breaks open and snaps shut.
+for i in range(2): y = np.zeros((int(.8 * SR), 2)); put(y, steel('O_4', i, .10, 400), 0, .5); put(y, rush(.75, 1500, 420, .03, .16), .03, .55); put(y, blow(.2, 190, 90, .035), .02, .16); save('vent', fade(y, .45, .78), .6, 64, 1.3)
+y = np.zeros((int(.3 * SR), 2)); put(y, steel('D_13', 0, .16, 180), .02, .9); put(y, blow(.18, 210, 95, .035), .02, .35); save('ventshut', fade(y, .16, .3), .75, 64, 1.4)
+y = np.zeros((int(.32 * SR), 2)); put(y, steel('X_17', 0, .16, 220), .01, .9); put(y, blow(.2, 180, 85, .04), .03, .35); save('crackopen', fade(y, .16, .3), .75, 64, 1.4); y = np.zeros((int(.3 * SR), 2)); put(y, steel('O_5', 0, .2, 150), .0, 1); put(y, blow(.2, 220, 80, .045), .0, .55); save('snapshut', fade(y, .16, .3), .85, 64, 1.5)
+y = np.zeros((int(.5 * SR), 2)); put(y, rush(.45, 1300, 340, .015, .12), 0, .9); put(y, blow(.3, 190, 80, .06), 0, .4); save('tooHot', fade(y, .25, .48), .75, 64, 1.4)
 handle('rounds', 'D_4', 0, .40, .05, .8); handle('ready', 'D_20', 0, .22, .01, .5, hum=(180, 360, .5)); report(); pack(OUT)

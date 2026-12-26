@@ -4,8 +4,8 @@ const OFF = { fire: false, fireHit: false, aim: false, field: false, rewind: fal
 const SPOTS = [[-5.0, 1.2, 1.25], [-5.4, 3.4, 1.5], [-5.2, 5.6, 1.8], [-3.6, -0.6, 0.8], [-4.0, 7.4, 2.2]]; // where the crates stand, between the way in and Bo's shed
 export class Station extends World {
   begin() { this.home = true; this.state = 'home'; this.people = this.land.map.people.map((q) => ({ ...q, met: 0, d: 99 })); this.close = null; this.speaker = null; (this.opt.waiting ?? []).slice(0, 5).forEach((k, i) => { const [x, z, a] = SPOTS[i]; this.chest(x, z, a, k); }); }
-  // Crates that wait for you here: Bo's present, and what your goals of the day brought.
-  gifts(kind) { return kind === 'bo' ? [{ base: 'skua', rar: 2, more: 1 }] : kind === 'day' ? [{ least: 3, more: 1 }, { least: 2 }] : [{ least: 2 }, { least: 1 }]; }
+  // Crates that wait for you here: Bo's present, what your bounties brought, and one for every rank with the three of them.
+  gifts(kind) { return kind === 'bo' ? [{ base: 'skua', rar: 2 }] : kind === 'day' || kind === 'rank' ? [{ bits: 10 }, { pick: [{ slot: 'gun', rar: 3 }, { rar: 3 }, { slot: 'gun', rar: 3 }] }] : [{ bits: 6 }, { pick: [{ slot: 'gun', least: 2 }, { least: 2 }] }]; }
   // Everything that belongs to a fight is out of reach. The button that reloads talks to people instead.
   tick(real, i) { this.use = i.reload || this.tap; this.tap = false; super.tick(real, { ...i, ...OFF }); }
   harm() {}
