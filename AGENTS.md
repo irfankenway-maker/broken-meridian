@@ -1,6 +1,6 @@
 # Broken Meridian
 
-Version 0.7.0 is being built by two threads: read `docs/0.7.md` before you change anything on `next`, `next-a` or `next-b`.
+`docs/0.7.md` tells how version 0.7.0 (classes, two alien races, the jungle, strikes, other players) was put together, with the names of events and the balance numbers.
 
 A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.js and vite, no other engine. Everything you see is real 3D; everything you read is plain English.
 
@@ -21,6 +21,11 @@ A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.
 - The Long Fall: `src/sim/fall.js` (a run: depth, tethers, ways, strength), `src/sim/hours.js` (the borrowed powers), `src/sim/maps/fall.js` (builds a piece from a number, five looks), `src/gfx/gates.js` (hourglass, tears, crate). `public/art/fall.webp` is its card.
 - The raid: `RAID` in `src/sim/story.js`, its land in `src/sim/maps/bell.js`, its steps `bells`, `lead` and `toller` in `src/sim/jobs.js`. The Toller: body in `src/glass/bodies.js`, pose `rise()` in `src/sim/pose.js`, mind in `src/sim/foes.js`; marked circles are `world.omens`. Shut it cannot be hurt; `f.gape` is its door, `f.mode` is shut, open or end. `tests/raid.test.js` checks that its hand lands in its circle.
 - The squad: `src/sim/mate.js` (Juno and Harrow: where they stand, whom they shoot, going down and getting up), `src/gfx/mates.js` (draws them), `tools/mate.py` (makes their bodies). Off unless asked for, never at the station. They must do less than about a third of the damage: `tests/squad.test.js`.
+- Classes: `src/sim/classes.js` (names, words, which power goes where), `src/sim/world.js` (what they do), `src/gfx/powers.js` and `src/gfx/arcs.js` (how they look), `tools/powers_sound.py`. `p.cls` is the class, `p.on` a number: how long the super still lasts.
+- Aliens: `KIND` in `src/sim/foes.js` says which people a kind belongs to; their minds are in `src/sim/reef.js` and `src/sim/stone.js`, their bodies in `src/gfx/races.js`. The jungle is `src/sim/maps/jungle.js` and `src/gfx/jungle.js`. Strikes are `src/sim/strikes.js`, the quick job `src/sim/quick.js`.
+- Other players are made up: `src/sim/others.js` (names, manners, chat), drawn by `src/gfx/mates.js`. `crowd` says how many. Nobody real is ever connected.
+- Drop and resume: `src/sim/keep.js` writes the whole living world down as text and wakes it again. So nothing that lives in a `World` may hold a function or a closure. When the shape of a world changes, raise `FORMAT` there: an old fight is then dropped gently instead of waking up broken. A good copy is kept beside the newest one.
+- Finds: `src/equip.js` (hold to wear, take back), `src/book.js` (gun book and the hunt of about 30 runs), `src/kept.js`, `src/pages.js` (class, book and bounty pages).
 - Voices: `python3 tools/voices.py WORKFOLDER [ID...]` records the lines of `story.js` with Kokoro into `public/audio/voices.*`. A test fails when a line has no recording.
 - `bash scripts/cards.sh` takes the pictures for the "Where to?" page from the game itself.
 - `tools/`: makes the models (Blender as a Python module), surfaces and sounds in `public/`. `python3 tools/guns_sound.py RECORDINGS public/audio/guns`, `tools/sounds.py`, `tools/music.py` (run them inside `tools/`).
@@ -37,6 +42,11 @@ A solo sci-fi looter shooter in the browser (phone, desktop, controller). three.
 - No loud, high or ringing sounds. `ear.py` reports how bright each sound is and how long a clear high note lasts.
 - Sound must not wait for a tap or a key: the browser has no event for controller buttons, so `poll()` sends `padpress`, and the Deck file starts its sound at once.
 - Sprinting while crouched stands you up and runs. The fire button on the phone aims first, then shoots.
+- Never puzzles. A boss has a pattern to dodge or a weak spot to shoot, nothing to work out.
+- Whoever moves `gait` on must use `stride` from `src/sim/pose.js`, or feet slide (`tests/feet.test.js`).
+- After any change to a model (guns, kit, plants, houses, people, enemy bodies) run `node tools/far.mjs`: it makes the simple shapes for far away, and `tests/far.test.js` fails without it. A far shape has to ask the dice as often as the near one, or everything after it lands somewhere else.
+- Pictures of finds (`src/gfx/shelf.js`) come back from the graphics chip a moment later (`readRenderTargetPixelsAsync`). Never read them at once: that held the game still at every find.
+- `node scripts/speed.mjs` measures every place on a real graphics chip; look at its slowest pictures, not at the average.
 - Big files carry a print of their contents in their built name (`named()` in `src/files.js`), so an update never mixes old models with new code.
 - About 1.1 to 1.7 million triangles and 110 to 220 draws per picture (the most with several hunters close by). Keep it there: the phone has to stay smooth.
 
