@@ -6,10 +6,10 @@ export const PLACES = [
 ];
 const X0 = -100, Z0 = -312, NX = 181, NZ = 361; // the height grid, one metre apart
 const near = (x, z) => { let best = 1e9, at = null; for (let i = 0; i < PLACES.length - 1; i++) { const A = PLACES[i], B = PLACES[i + 1], dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz), t = clamp(((x - A.x) * dx + (z - A.z) * dz) / (L * L), 0, 1), px = A.x + dx * t, pz = A.z + dz * t, d = Math.hypot(x - px, z - pz); if (d < best) { best = d; const a = A.r * 0.82, b = L - B.r * 0.82; at = { px, d, y: lerp(A.y, B.y, smooth(a, b, t * L)) }; } } return at; };
-function edge(x, z) { let s = 1e9; const add = (d) => { const k = 5, h = clamp(0.5 + 0.5 * (s - d) / k, 0, 1); s = lerp(s, d, h) - k * h * (1 - h); }; for (const p of PLACES) add(Math.hypot(x - p.x, z - p.z) - p.r); add(near(x, z).d - 6.5); return s + (n2(x * 0.13, z * 0.13) - 0.5) * 5; }
+function edge(x, z) { let s = 1e9; const add = (d) => { const k = 5, h = clamp(0.5 + 0.5 * (s - d) / k, 0, 1); s = lerp(s, d, h) - k * h * (1 - h); }; for (const p of PLACES) add(Math.hypot(x - p.x, z - p.z) - p.r); add(near(x, z).d - 6.5); add(Math.hypot(x - 8.8, z + 14.5) - 4.5); return s + (n2(x * 0.13, z * 0.13) - 0.5) * 5; }
 function shape(x, z) {
   const c = near(x, z), s = edge(x, z), y = c.y + (fbm2(x * 0.055 + 40, z * 0.055) - 0.47) * 2.2 * smooth(0.5, -9, s) * 0.8 + (n2(x * 0.4, z * 0.4) - 0.5) * 0.12; if (s <= 0) return y;
-  let fall = smooth(-0.35, 0.35, (x - c.px) / Math.max(c.d, 1)); fall = Math.max(fall, smooth(-262, -280, z)); fall *= 1 - smooth(4, 16, z);
+  let fall = smooth(-0.35, 0.35, (x - c.px) / Math.max(c.d, 1)); fall = Math.max(fall, smooth(-262, -280, z)); fall *= 1 - smooth(4, 16, z) * (1 - smooth(16, 52, x + (fbm2(x * 0.06 + 9, z * 0.06) - 0.5) * 26));
   const ridge = Math.abs(fbm2(x * 0.045, z * 0.045 + 5, 5) - 0.47) * 2, up = Math.pow(s, 0.92) * (1.9 + ridge * 1.6) * smooth(0, 2.2, s) + (fbm2(x * 0.21, z * 0.21, 3) - 0.4) * Math.min(s, 6) * 0.9, down = -Math.pow(s, 1.55) * (1.0 + ridge * 1.6) - (fbm2(x * 0.16, z * 0.16 + 9, 4) - 0.35) * Math.min(s * 1.6, 26);
   return y + lerp(Math.min(up, 46 + ridge * 20), Math.max(down, -190), fall);
 }

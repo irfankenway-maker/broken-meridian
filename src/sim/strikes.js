@@ -50,7 +50,7 @@ export const STRIKES = [
       { at: r.pick([at(6, 14, 26), at(78, -24, 20)]) },
       { at: at(-78, -34, 21), race: r() < 0.6 ? 'stone' : 'glass' }, { at: at(0, -78, 27) },
     ], [
-      { do: 'boss', at: at(0, -78, 32), stand: [2, -86], back: [0, -50], kind: 'assayer', hp: 2.5, text: 'Take the Assayer apart', lines: ['c_near'], says: ['c_boss'], stages: ['c_half', 'c_low'] }, spoils(0, -72, ['c_won', 'c_won2']) ]) },
+      { do: 'boss', at: at(0, -78, 32), stand: [2, -86], back: [0, -50], kind: 'assayer', hp: 3.2, text: 'Take the Assayer apart', lines: ['c_near'], says: ['c_boss'], stages: ['c_half', 'c_low'] }, spoils(0, -72, ['c_won', 'c_won2']) ]) },
   { id: 'sThrone', strike: 1, name: 'An Empty Chair', map: 'crown', start: [0, 5, 0], guns: ['coot'], tale: 'The Glazier is gone and the Crown stands empty. Two peoples have noticed, and neither of them likes to share.', says: { start: ['e_hail', 'e_bo'], won: ['e_won', 'e_won2'] },
     steps: (r, w) => { const [one, two] = r() < 0.5 ? ['reef', 'stone'] : ['stone', 'reef']; return build(r, w, one, [
       { at: at(2, -44, 21), opens: 1, lines: ['e_first'], no: ['war'] },
@@ -67,7 +67,7 @@ export const STRIKES = [
       { at: at(12, -178, 21), opens: 3 },
     ], [
       { do: 'fight', at: at(0, -246, 20), text: 'Clear the floor over the edge', lines: ['u_near'], waves: [r.pick(FIRST.reef), ...r.shuffle(THEN.reef.slice()).slice(0, 3), r.pick(LAST.reef)] },
-      { do: 'hunt', at: at(0, -246, 20), wake: 5, kind: 'shellback', name: 'Grandmother Hull', hp: 34, big: 2.0, fury: 1, rage: 7, note: 'Let it run past you, then shoot its soft side', note2: 'She leaks acid where she runs', text: 'Break Grandmother Hull', says: ['u_boss'], adds: { runner: 3, spitter: 1 } }, spoils(0, -244, ['u_won', 'u_won2']) ], { bite: 1.85 }) },
+      { do: 'hunt', at: at(0, -246, 20), wake: 5, kind: 'shellback', name: 'Grandmother Hull', hp: 42, big: 2.0, fury: 1, rage: 7, note: 'Let it run past you, then shoot its soft side', note2: 'She leaks acid where she runs', text: 'Break Grandmother Hull', says: ['u_boss'], adds: { runner: 3, spitter: 1 } }, spoils(0, -244, ['u_won', 'u_won2']) ], { bite: 1.85 }) },
   { id: 'sThree', strike: 1, name: "Everybody's Harbour", map: 'tide', start: [38, 80, -0.88], guns: ['dipper'], tale: 'Glass, stone and reef have all sent someone to claim the harbour on the same evening. Bo says it is a party. It is not a party.', says: { start: ['p_hail', 'p_bo'], won: ['p_won', 'p_won2'] },
     steps: (r, w) => { const [a, b, c] = r.shuffle(['glass', 'reef', 'stone']), W = war(r, a, b), V = war(r, r.pick([a, b]), c), big = W.sides.map((q) => ({ ...q, hp: Math.round(q.hp * 5.6 * 10) / 10 })); return build(r, w, c, [
       { at: at(66, 58, 20), no: ['war'], lines: ['p_first'] },

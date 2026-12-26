@@ -1,6 +1,6 @@
 // The glass hunters: what each kind wants, how it moves, and what warns you before it strikes.
 import { body } from '../glass/bodies.js';
-import { pose, through } from './pose.js';
+import { pose, through, stride } from './pose.js';
 import { clamp, lerp, smooth, wrap, ease } from '../rng.js';
 // hp for the whole body, speed in metres a second, want: the distance it likes to keep.
 export const KIND = {
@@ -41,7 +41,7 @@ export class Foe {
     if (this.lame) { ux *= 0.6; uz *= 0.6; } this.thrown = Math.max(0, (this.thrown ?? 0) - dt);
     const k = this.thrown > 0 ? 0.6 * dt : ease(this.act === 'dash' ? 20 : this.act === 'rush' ? 6 : K.boss ? 3 : 8, dt); this.vx += (ux - this.vx) * k; this.vz += (uz - this.vz) * k; const sp = Math.hypot(this.vx, this.vz), pos = { x: this.x + this.vx * dt, y: this.y, z: this.z + this.vz * dt }; L.push(pos, K.r, this.b.h * this.big, 0.7); if (K.boss || this.fits(pos.x, pos.z) || !this.fits(this.x, this.z)) { this.x = pos.x; this.z = pos.z; } else { this.vx *= 0.2; this.vz *= 0.2; this.stuck = (this.stuck ?? 0) + dt; if (this.stuck > 0.6) { this.path = null; this.goal = null; this.stuck = 0; const f = L.free(this.x, this.z, 2); if (f >= 0) { const s = L.spot(f); this.x += (s.x - this.x) * 0.3; this.z += (s.z - this.z) * 0.3; } } }
     if (!K.boss && !this.fits(this.x, this.z)) { this.lost2 = (this.lost2 ?? 0) + dt; if (this.lost2 > 0.5) { const f = L.free(this.x, this.z, 8); if (f >= 0) { const s = L.spot(f), ax = s.x - this.x, az = s.z - this.z, m = Math.hypot(ax, az), v = Math.min(m, 5 * dt); if (m > 0.01) { this.x += ax / m * v; this.z += az / m * v; } if (this.lost2 > 2.5) { this.x = s.x; this.z = s.z; this.y = s.y; this.lost2 = 0; } } this.path = null; this.goal = null; } } else this.lost2 = 0;
-    this.float = Math.max(0, (this.float ?? 0) - dt); this.high = (this.high ?? 0) + ((this.float > 0 ? 1.5 + 0.2 * Math.sin(this.age * 3) : 0) - (this.high ?? 0)) * ease(this.float > 0 ? 3 : 9, dt); if (this.high < 0.01) this.high = 0; const y = L.floor(this.x, this.z, this.y + 0.9 - this.high) + this.high; this.y += (y - this.y) * ease(14, dt); const h = this.b.h, four = this.b.four, step = clamp(sp * (four ? 0.11 : 0.17), 0, (four ? 0.34 : 0.42) * h); if (step > 0.001) { const was = Math.floor(this.gait / Math.PI); this.gait += Math.PI * sp / (2 * step) * dt * Math.min(1, sp); if (K.boss && Math.floor(this.gait / Math.PI) !== was) this.w.say('tread', { foe: this, hard: this.act === 'rush' }); }
+    this.float = Math.max(0, (this.float ?? 0) - dt); this.high = (this.high ?? 0) + ((this.float > 0 ? 1.5 + 0.2 * Math.sin(this.age * 3) : 0) - (this.high ?? 0)) * ease(this.float > 0 ? 3 : 9, dt); if (this.high < 0.01) this.high = 0; const y = L.floor(this.x, this.z, this.y + 0.9 - this.high) + this.high; this.y += (y - this.y) * ease(14, dt); const step = stride(this.b, sp / this.big) * this.big; if (step > 0.001) { const was = Math.floor(this.gait / Math.PI); this.gait += Math.PI * sp / (2 * step) * dt; if (K.boss && Math.floor(this.gait / Math.PI) !== was) this.w.say('tread', { foe: this, hard: this.act === 'rush' }); }
   }
   // Whether it can stand here: walkable ground at its own height, not the top of the ruin above its head.
   fits(x, z) { const L = this.w.land, c = L.cell(x, z); return L.ok[c] && Math.abs(L.W[c] - this.y + (this.high ?? 0)) < 1.4; }
