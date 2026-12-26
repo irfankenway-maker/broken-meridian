@@ -4,7 +4,7 @@ import { Foe, KIND } from './foes.js';
 import { GUNS, SINGULAR, tuned, body, roll, strength, power, shown, scrap, rate } from './arms.js';
 import { worth } from './hours.js'; import { CLASSES, Powers, act, burst, going, landed, ram, together, ignite, zap, near } from './classes.js'; import { Mate, SQUADS } from './mate.js'; import { hazards } from './reef.js'; import { limb } from './stone.js'; import { company, team } from './others.js';
 const DEG = Math.PI / 180, HAND = [0.16, -0.14];
-export const RULES = { easy: { name: 'Gentle', bite: 0.6, tokens: 2, hp: 0.85 }, normal: { name: 'Salvor', bite: 1.2, tokens: 4, hp: 1 }, hard: { name: 'Ruthless', bite: 1.7, tokens: 6, hp: 1.12 } };
+export const RULES = { easy: { name: 'Gentle', bite: 0.6, tokens: 2, hp: 0.85 }, normal: { name: 'Normal', bite: 1.2, tokens: 4, hp: 1 }, hard: { name: 'Ruthless', bite: 1.7, tokens: 6, hp: 1.12 } };
 export const TWISTS = { hurry: ['Quick Hours', 'Enemies move and strike faster.'], thick: ['Thick Glass', 'Enemies take more to break, and drop better finds.'], pack: ['Full Moon', 'More enemies in every wave.'], brittle: ['Brittle', 'You and your enemies both hit harder.'] };
 // Who comes, place by place and wave by wave.
 export const WAVES = [

@@ -24,8 +24,9 @@ export const RUN = { crown: 1, quick: 1, story: 1.5, strike: 2, raid: 5, event: 
 export const chasing = (P) => { const g = P.chase && P.guns?.[P.chase]; return g?.want ? { base: P.chase, at: g.at ?? 0, want: g.want, times: g.times ?? 0 } : null; };
 export const mayChase = (P, base) => known(P, base) && !GUNS[base].own;
 export const perksFor = (base) => fits(base);
-export function chase(P, base, want) { if (!mayChase(P, base) || want?.length !== 2 || want[0] === want[1] || want.some((k) => !fits(base).includes(k))) return false; const g = seenGun(P, base); g.want = [...want]; g.at ??= 0; P.chase = base; const it = own(P, g); if (it) it.perks = it.r === 2 ? [want[0]] : [...want]; return true; }
-const own = (P, g) => g.id && all(P).find((i) => i.id === g.id && !i.perfect);
+export function chase(P, base, want) { if (!mayChase(P, base) || want?.length !== 2 || want[0] === want[1] || want.some((k) => !fits(base).includes(k))) return false; const g = seenGun(P, base); g.want = [...want]; g.at ??= 0; P.chase = base; const it = own(P, g, base); if (it) it.perks = it.r === 2 ? [want[0]] : [...want]; return true; }
+// Found again by its number, and only if it is a gun of that kind.
+const own = (P, g, base) => g.id && all(P).find((i) => i.id === g.id && i.base === base && !i.perfect);
 // Moves the bar. Returns what came of it: [{ mark, it }], almost always empty.
 export function moved(P, n) {
   const g = P.chase && P.guns?.[P.chase]; if (!g?.want || !(n > 0)) return []; const base = P.chase, was = g.at ?? 0, out = []; g.at = Math.min(LONG, Math.round((was + n) * 100) / 100);
@@ -33,7 +34,7 @@ export function moved(P, n) {
 }
 // The gun of the chase takes its next step. If you broke it down in the meantime, a new one comes.
 function better(P, g, base, mark) {
-  let it = own(P, g); if (!it) { it = roll(dice(hash(base) + Math.floor(P.runs ?? 0) * 7919 + mark), { power: P.power, base, rar: 2 }); keep(P, it); g.id = it.id; }
+  let it = own(P, g, base); if (!it) { it = roll(dice(hash(base) + Math.floor(P.runs ?? 0) * 7919 + mark), { power: P.power, base, rar: 2 }); keep(P, it); g.id = it.id; }
   const lift = [12, 16, 22][mark]; it.st = GUNS[base].st.map((v, i) => Math.round(clamp(Math.max(it.st[i], v + lift), 3, 100))); it.perks = mark ? [...g.want] : [g.want[0]]; it.r = mark ? 3 : 2; it.fresh = 1;
   if (mark === 2) { it.perfect = 1; it.fav = 1; it.name = `Perfect ${GUNS[base].name}`; it.maker ??= 0; } return it;
 }
