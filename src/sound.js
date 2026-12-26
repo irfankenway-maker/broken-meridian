@@ -3,7 +3,8 @@ import { save } from './save.js';
 import { named } from './files.js';
 const S = save.set, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), LAP = 38.4;
 // name: how loud, how far it carries (m), the shortest gap between two (s), how much echo.
-const MIX = {
+import { CRIES, cry } from './cries.js';
+const MIX = { ...CRIES,
   tern: [0.72, 0, 0, 0.10], magpie: [0.62, 0, 0, 0.08], bittern: [0.85, 0, 0, 0.16], grebe: [0.88, 0, 0, 0.16], heron: [0.88, 0, 0, 0.20], echo: [0.74, 0, 0, 0.12], loud: [0.92, 0, 0, 0.24], gannet: [1.08, 0, 0, 0.16], skua: [0.9, 0, 0, 0.2], rain: [0.9, 0, 0, 0.3], boom: [1.1, 90, 0.05, 0.5], coming: [0.6, 40, 0.05, 0.2], goodbye: [0.6, 30, 0.04, 0.2], rounds: [0.6, 0, 0.1, 0], ghost: [0.50, 0, 0.03, 0.4],
   crack: [0.62, 30, 0.045, 0.12], ember: [0.84, 60, 0.05, 0.08], shatter: [0.80, 46, 0.05, 0.24], bigshatter: [1, 60, 0.1, 0.42], bossbreak: [1, 200, 1, 0.5], chip: [0.26, 12, 0.09, 0.1], pane: [0.9, 50, 0.1, 0.3], smash: [0.42, 14, 0.05, 0.2],
   stone: [0.42, 13, 0.05, 0.2], soil: [0.40, 12, 0.05, 0.05], whiz: [0.5, 0, 0.12, 0], bolt: [0.52, 22, 0.05, 0.25], charge: [0.34, 14, 0.12, 0.1], bigcharge: [0.55, 34, 0.2, 0.2], leap: [0.42, 14, 0.12, 0.15], form: [0.42, 18, 0.12, 0.25], bash: [0.7, 14, 0.1, 0.15], rear: [0.62, 24, 0.2, 0.3], slam: [1, 45, 0.2, 0.4], roar: [0.85, 90, 0.6, 0.6], hum: [0.5, 30, 0.8, 0.3], skate: [0.26, 12, 0.3, 0.1], mend: [0.6, 24, 0.3, 0.3],
@@ -30,7 +31,7 @@ export class Sound {
     const file = (n) => fetch('/' + named(n)).then((r) => { if (!r.ok) throw new Error(`${n}: ${r.status}`); return r; }), pair = (n) => Promise.all([file(`audio/${n}.json`).then((r) => r.json()), file(`audio/${n}.bin`).then((r) => r.arrayBuffer())]);
     const get = async (n, use) => { for (let i = 0; i < 3; i++) try { const [h, b] = await pair(n); use(h, b); this.unpack(); return; } catch { if (i < 2) await new Promise((r) => setTimeout(r, 600 * (i + 1))); } /* the game also works in silence */ };
     const put = (n) => (h, b) => { for (const k in h) this.raw.set(n === 'guns' && (k === 'bolt' || k === 'slide') ? k + '2' : k, h[k].map(([a, l]) => b.slice(a, a + l))); }, music = () => get('music', put('music'));
-    const own = !!globalThis.deck; if (own) music(); await get('guns', put('guns')); tell(0.4); await get('sounds', put('sounds')); tell(1); if (!own) music(); get('voices', (h, b) => { this.words = { h, b }; });
+    const own = !!globalThis.deck; if (own) music(); await get('guns', put('guns')); tell(0.4); await get('sounds', put('sounds')); tell(1); if (!own) music(); get('voices', (h, b) => { this.words = { h, b }; }); get('strikes', (h, b) => { this.words2 = { h, b }; }); get('aliens', put('aliens'));
   }
   wake() {
     if (this.ctx) { if (this.ctx.state !== 'running' && !this.held) this.ctx.resume().catch(() => {}); return; } const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return; const c = (this.ctx = new C({ latencyHint: 'interactive' })), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }, low = (to) => { const n = c.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = 20000; n.Q.value = 0.4; n.connect(to); return n; };
@@ -57,7 +58,7 @@ export class Sound {
   // The four layers start together and never stop; only their loudness changes.
   score() { if (this.layers || !['calm', 'pulse', 'drums', 'boss'].every((k) => this.buf.has(k))) return; this.layers = {}; const t = this.ctx.currentTime + 0.1; for (const k of ['calm', 'pulse', 'drums', 'boss']) { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.buf.get(k)[0]; s.loop = true; s.loopEnd = Math.min(LAP, s.buffer.duration); g.gain.value = 0; s.connect(g); g.connect(this.mus); s.start(t); this.layers[k] = g; } }
   // Spoken lines are unpacked one by one, just before they are needed.
-  ready(id) { const W = this.words?.h[id]; if (!W || !this.ctx) return true; const S = (this.said[id] ??= { b: null, off: false }); if (!S.asked) { S.asked = 1; this.ctx.decodeAudioData(this.words.b.slice(W[0], W[0] + W[1])).then((b) => { S.b = b; }).catch(() => { S.off = true; }); } return (!!S.b || S.off) && this.ctx.state === 'running'; }
+  ready(id) { const P = this.words2?.h[id] ? this.words2 : this.words, W = P?.h[id]; if (!W || !this.ctx) return true; const S = (this.said[id] ??= { b: null, off: false }); if (!S.asked) { S.asked = 1; this.ctx.decodeAudioData(P.b.slice(W[0], W[0] + W[1])).then((b) => { S.b = b; }).catch(() => { S.off = true; }); } return (!!S.b || S.off) && this.ctx.state === 'running'; }
   voice(id) { const b = this.said[id]?.b, c = this.ctx; if (!b || !c || c.state !== 'running') return null; const s = c.createBufferSource(), n = c.currentTime; s.buffer = b; s.connect(this.mouth); s.start(n + 0.02); s.onended = () => s.disconnect(); this.sayG.gain.setTargetAtTime(0.42, n, 0.12); this.sayG.gain.setTargetAtTime(1, n + b.duration, 0.5); delete this.said[id]; return { src: s, secs: b.duration + 0.05 }; }
   hushVoice(s) { const n = this.ctx.currentTime; try { s.stop(n + 0.02); } catch { /* it has already ended */ } this.sayG.gain.cancelScheduledValues(n); this.sayG.gain.setTargetAtTime(1, n, 0.3); }
   loop(k, to, v = 0) { if (this.loops[k] || !this.buf.has(k)) return this.loops[k]; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner(); s.buffer = this.buf.get(k)[0]; s.loop = true; g.gain.value = v; s.connect(g); g.connect(p); p.connect(to); s.start(); return (this.loops[k] = { g, p, v }); }
@@ -83,7 +84,7 @@ export class Sound {
   hear(said, w) {
     if (!this.ctx) return; const p = w.p, still = p.stop > 0; this.at = { x: p.x, y: p.y + p.eye, z: p.z, yaw: p.yaw }; const f3 = (f, h = f.mid) => [f.x, h ?? f.y + 1, f.z], xyz = (s) => [s.x, s.y, s.z];
     for (const s of said) {
-      const f = s.foe; if (f && f.race !== 'glass' && this.races?.(s, w)) continue; switch (s.t) {
+      const f = s.foe; if ((!f || f.race !== 'glass') && this.races(s)) continue; switch (s.t) {
         case 'shot': { const b = s.gun.base; this.drop(); this.play(b, still ? { cut: 1500, g: 0.8, rate: 0.9 } : { rate: 1 }); if (!still) this.room(LOUD.has(b)); if (b === 'grebe' || b === 'loud') { this.knock('pump', 0.24); this.knock('pump2', 0.42); } else if (b === 'heron') this.knock('bolt2', 0.27, 0.7); break; }
         case 'boom': this.play('boom', { at: xyz(s), rate: s.src === 'rain' ? 1.18 : 1 }); this.room(true); break; case 'coming': this.play('coming', { at: xyz(s) }); break; case 'goodbye': this.play('goodbye', { at: s.from }); break; case 'pierce': this.play('pane', { at: xyz(s), g: 0.7, rate: 1.1 }); break; case 'rounds': this.play('rounds'); break; case 'noheavy': this.play('dry', { g: 1.2 }); break; case 'brick': this.play('drop1', { at: [s.b.x, s.b.y, s.b.z] }); break;
         case 'debt': this.play('ghost'); break; case 'reload': this.drop(); for (const [k, t] of LOAD[HOW[p.guns[p.cur].base] ?? 'mag']) this.knock(k, t * s.len); break; case 'swap': this.drop(); this.play('swap'); break;
@@ -123,3 +124,4 @@ export class Sound {
   mix(k, v) { const g = this.layers?.[k]; if (g && Math.abs((this.mood[k] ?? 0) - v) > 0.012) { this.mood[k] = v; g.gain.setTargetAtTime(v, this.ctx.currentTime, 0.35); } }
   cut(k, n, hz) { if (this.mood['c' + k] !== hz) { this.mood['c' + k] = hz; n.frequency.setTargetAtTime(hz, this.ctx.currentTime, hz > 5000 ? 0.12 : 0.04); } }
 }
+Sound.prototype.races = cry;

@@ -54,6 +54,7 @@ function layout(L) {
 export const jungle = {
   id: 'jungle', name: 'The Green Lung', open: 'The old garden dome is open', models: [], X0, Z0, NX, NZ, places: PLACES, shape, edge, layout, start: { x: 0, z: 106, yaw: 0 }, mood: 'lung', paving: 0.62, sea: SEA, crates: CRATES, moments: MOMENTS, dome: DOME, spores: 1500,
   lamps: LAMPS.map(([x, y, z, r, c]) => [x, y + lay(x, z), z, r, LIGHT[c]]), grass: 15000, blade: [0.10, 0.34, 0.26], stones: 900,
+  people: 'reef', homes: { rib: [{ rifleman: 3 }, { guard: 1, rifleman: 2 }, { siege: 1, drone: 2 }, { hammer: 1, drone: 1 }, { drone: 3, rifleman: 1 }] }, guests: [{ rifleman: 3 }, { guard: 1, rifleman: 1, drone: 1 }, { drone: 3 }, { hammer: 1 }, { prism: 2, splinter: 1 }, { splinter: 3 }],
   packs: [{ runner: 3 }, { runner: 2, spitter: 1 }, { spitter: 2, snare: 1 }, { snare: 2, runner: 2 }, { brood: 1, runner: 1 }, { shellback: 1, spitter: 1 }, { shellback: 1, runner: 2 }], names: [['shellback', 'Old Barrow'], ['brood', 'Mother of Lanterns'], ['spitter', 'Weeping Anna'], ['shellback', 'The Slow Door'], ['brood', 'Nine Hundred Sisters']], adds: { runner: 2 }, kinds: ['runner', 'spitter', 'runner', 'runner', 'shellback'],
   ground: { rock: [0.38, 0.46, 0.48], soil: [0.42, 0.40, 0.38], mossA: [0.13, 0.40, 0.30], mossB: [0.10, 0.28, 0.34], mossy: 0.22 }, paint: { shell: [0.40, 0.42, 0.38], trim: [0.12, 0.30, 0.26], glow: [0.20, 0.95, 0.75] }, wear: { moss: 1.6 },
   box: [[-118, -4, -118], [118, 30, 122]], mid: [0, 8, 0],
