@@ -27,12 +27,16 @@ export class Shelf {
     m.side = it.slot === 'arms' ? THREE.DoubleSide : THREE.FrontSide; g.updateMatrixWorld(true); BOX.setFromObject(g); const c = BOX.getCenter(new THREE.Vector3()), s = BOX.getSize(V), k = (it.slot === 'gun' ? Math.min(1, 0.70 + 0.38 * s.x) : 1) / Math.max(s.x, s.y * 1.35, s.z * 0.9), o = new THREE.Group(); g.position.sub(c); o.add(g); o.scale.setScalar(k); o.mat = m; return o;
   }
   key(it) { return it.slot === 'gun' ? `${it.base}${GUNS[it.base].own ? '' : it.maker}${it.r >= 2 ? 'b' : it.r ? '' : 'w'}` : `${it.slot}${it.maker}${it.r ? '' : 'w'}`; }
-  // The small picture, drawn once for each look and then kept. It is fetched from the graphics chip without waiting for it, because that wait is a hitch in the middle of a fight; where it is shown already, it is put in when it comes.
+  // The small picture, drawn once for each look and then kept. It is fetched from the graphics chip without waiting for it, because that wait is a hitch in the middle of a fight; where it is shown already, it is put in when it comes. Never more than one for each picture on the screen: a full bag, drawn at once, held the gear page still.
   thumb(it, tries = 6) {
-    const key = this.key(it), had = this.kept.get(key); if (had) return had; const blank = BLANK(key); this.kept.set(key, blank); const r = this.view.r, w = W * S / 2, h = H * S / 2, rt = (this.rt ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })), o = this.build(it), cam = this.cam, pose = it.slot === 'gun' ? [0.10, 0.10] : it.slot === 'arms' ? [0, 0.1] : [2.55, 0.12];
+    const key = this.key(it), had = this.kept.get(key); if (had) return had; this.kept.set(key, BLANK(key)); if (this.line) this.line.push([it, tries]); else { this.line = []; this.print(it, tries); requestAnimationFrame(() => this.next()); } return BLANK(key);
+  }
+  next() { const q = this.line.shift(); if (!q) { this.line = null; return; } requestAnimationFrame(() => this.next()); this.print(...q); }
+  print(it, tries) {
+    const key = this.key(it), blank = BLANK(key), r = this.view.r, w = W * S / 2, h = H * S / 2, rt = (this.rt ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })), o = this.build(it), cam = this.cam, pose = it.slot === 'gun' ? [0.10, 0.10] : it.slot === 'arms' ? [0, 0.1] : [2.55, 0.12];
     const keep = this.stand.children.slice(); this.stand.clear(); this.stand.add(o); this.stand.rotation.set(pose[1], pose[0], 0); this.stand.scale.setScalar(1); cam.clearViewOffset(); cam.aspect = w / h; cam.fov = 16; cam.position.set(0, 0, it.slot === 'gun' ? 2.15 : 2.75); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
     const ca = r.getClearAlpha(), ac = r.autoClear; r.setClearAlpha(0); r.autoClear = true; r.setRenderTarget(rt); r.clear(); r.render(this.scene, cam); const come = r.readRenderTargetPixelsAsync(rt, 0, 0, w, h, new Uint16Array(w * h * 4)); r.setRenderTarget(null); r.setClearAlpha(ca); r.autoClear = ac; this.stand.clear(); keep.forEach((k) => this.stand.add(k)); o.mat.dispose();
-    come.then((px) => this.develop(px, w, h)).then((url) => { this.kept.set(key, url); for (const e of document.images) if (e.getAttribute('src') === blank) e.src = url; }).catch(() => { this.kept.delete(key); if (tries > 1) setTimeout(() => this.thumb(it, tries - 1), 600); }); return blank;
+    come.then((px) => this.develop(px, w, h)).then((url) => { this.kept.set(key, url); for (const e of document.images) if (e.getAttribute('src') === blank) e.src = url; }).catch(() => { this.kept.delete(key); if (tries > 1) setTimeout(() => this.thumb(it, tries - 1), 600); });
   }
   async develop(px, w, h) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), img = x.createImageData(w, h), D = img.data;
