@@ -1,5 +1,5 @@
 // How the bodies that are not hunters stand and move: a flower that opens, the Old Bloom, a drone in the air, a fortress on four legs. Each adds itself to PLAN in pose.js.
-import { PLAN, lay, through, bend, sub, add, len, unit, flip, mix } from './pose.js';
+import { PLAN, stride, lay, through, bend, sub, add, len, unit, flip, mix } from './pose.js';
 import { B } from '../glass/bodies.js';
 import { clamp, smooth, lerp } from '../rng.js';
 const UP = [0, 1, 0], FZ = [0, 0, 1];
@@ -45,7 +45,7 @@ PLAN.fort = (e, b, out, { world, turn, fwd, side, sp, act, t }) => {
   put(B.chest, J.chest, add(J.chest, UP), FZ, base, add(base, u), [0, -u[2], u[1]]); put(B.hips, J.chest, add(J.chest, UP), FZ, base, add(base, u), [0, -u[2], u[1]]);
   const tw = e.glance || 0, aim = clamp(e.pitch || 0, -0.5, 0.6), nk = at(J.head), d = unit([Math.sin(tw), Math.sin(aim) * 0.6, Math.cos(tw)]); put(B.head, J.head, add(J.head, FZ), UP, nk, add(nk, d), u); put(B.extra, J.head, add(J.head, FZ), UP, add(nk, d, -(e.kick || 0) * 0.05 * h), add(add(nk, d, -(e.kick || 0) * 0.05 * h), d), u);
   [B.footL, B.footR].forEach((i, n) => { const s = n ? -1 : 1, p = [b.gun[0] * s, b.gun[1], b.gun[2]], q = at(p), gd = unit([Math.sin(tw * 0.8) + s * 0.02, Math.sin(aim) - 0.05, Math.cos(tw * 0.8)]); put(i, p, add(p, FZ), UP, add(q, gd, -(e.recoil?.[n] ?? 0) * 0.04 * h), add(add(q, gd, -(e.recoil?.[n] ?? 0) * 0.04 * h), gd), u); });
-  const step = clamp(sp * 0.42, 0, 0.17 * h), dx = sp > 0.01 ? side / sp : 0, dz = sp > 0.01 ? fwd / sp : 1, run = clamp(sp / 1.4);
+  const step = stride(b, sp / (e.big ?? 1)), dx = sp > 0.01 ? side / sp : 0, dz = sp > 0.01 ? fwd / sp : 1, run = clamp(sp / 1.4);
   LEGS.forEach(([s, A, K, H, i, j, off], n) => { const F = s > 0 ? (p) => p : flip, sh = at(F(J[A])), ph = ((g + off) % 1 + 1) % 1, sw = ph < 0.5, k = sw ? smooth(0, 1, ph * 2) * 2 - 1 : 1 - (ph - 0.5) * 4, rest = F(J[H]); let foot = [rest[0] + dx * k * step, (sw ? Math.sin(ph * 2 * Math.PI) : 0) * 0.09 * h * run, rest[2] + dz * k * step]; if (n < 2 && (e.stomp ?? 0) === n) foot = add(foot, [0, 0.34 * h * up, 0.16 * h * up + 0.12 * h * down]); if (n < 2) foot[0] += s * 0.02 * h * kneel; const [kn, ft] = bend(sh, foot, len(sub(J[K], J[A])), len(sub(J[H], J[K])), [s * 0.8, 1, n < 2 ? 0.5 : -0.5]); put(i, F(J[A]), F(J[K]), UP, sh, kn, [0, 1, 0.01]); put(j, F(J[K]), F(J[H]), FZ, kn, ft, FZ); });
   return through(out, b.ember.bone, b.ember.at);
 };

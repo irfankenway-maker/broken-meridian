@@ -1,5 +1,5 @@
 // The squad: up to two salvors made of code who come along when you ask them to. They walk with you, find their own place in a fight, go down, and get up again.
-import { pose, through } from './pose.js'; import { strength } from './arms.js'; import { clamp, wrap, ease } from '../rng.js';
+import { pose, through, stride } from './pose.js'; import { strength } from './arms.js'; import { clamp, wrap, ease } from '../rng.js';
 // hp: what they can take before they kneel. rounds, gap, rest: how they shoot. dmg: for one round at power 10, about a quarter of what you do.
 export const MATES = {
   juno: { name: 'Juno', h: 1.74, hp: 190, walk: 5.6, rounds: 5, gap: 0.095, rest: [0.75, 1.3], dmg: 7, wide: 0.022, near: 5, far: 12, side: -1, muzzle: [0, 0.055, 0.56] },
@@ -51,7 +51,7 @@ export class Mate {
   follow(g, speed) { const w = this.w; if (!this.path) { this.path = w.route(this, g); if (!this.path) { this.path = []; return [0, 0]; } } while (this.path.length && Math.hypot(this.path[0].x - this.x, this.path[0].z - this.z) < 0.6) this.path.shift(); const q = this.path[0]; if (!q) return [0, 0]; const x = q.x - this.x, z = q.z - this.z, m = Math.hypot(x, z) || 1; return [x / m * speed, z / m * speed]; }
   go([ux, uz], dt) {
     const L = this.w.land, k = ease(9, dt); this.vx += (ux - this.vx) * k; this.vz += (uz - this.vz) * k; const pos = { x: this.x + this.vx * dt, y: this.y, z: this.z + this.vz * dt }; L.push(pos, 0.34, 1.75, 0.7); if (this.fits(pos.x, pos.z) || !this.fits(this.x, this.z)) { this.x = pos.x; this.z = pos.z; this.stuck = 0; } else { this.vx *= 0.2; this.vz *= 0.2; this.stuck = (this.stuck ?? 0) + dt; if (this.stuck > 0.5) { this.path = null; this.goal = null; this.stuck = 0; const f = L.free(this.x, this.z, 2, this.y); if (f >= 0) { const s = L.spot(f); this.x += (s.x - this.x) * 0.3; this.z += (s.z - this.z) * 0.3; } } }
-    this.fall(dt); const sp = Math.hypot(this.vx, this.vz), h = this.K.h, step = clamp(sp * 0.17, 0, 0.42 * h); if (step > 0.02) { const was = Math.floor(this.gait / Math.PI); this.gait += Math.PI * sp / (2 * step) * dt * Math.min(1, sp); if (Math.floor(this.gait / Math.PI) !== was && sp > 1.5) this.w.say('mstep', { mate: this }); }
+    this.fall(dt); const sp = Math.hypot(this.vx, this.vz), step = stride(this.body, sp); if (step > 0.02) { const was = Math.floor(this.gait / Math.PI); this.gait += Math.PI * sp / (2 * step) * dt; if (Math.floor(this.gait / Math.PI) !== was && sp > 1.5) this.w.say('mstep', { mate: this }); }
   }
   fall(dt) { const y = this.w.land.floor(this.x, this.z, this.y + 0.9); this.y += (y - this.y) * ease(14, dt); }
   // Where a round goes: one of the pieces that are still there, rather the body than an arm, and never past a Warden's shield.
