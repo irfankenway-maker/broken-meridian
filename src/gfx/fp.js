@@ -132,7 +132,7 @@ export class FP {
       else if (s.t === 'jump') this.dip.v += 0.55;
       else if (s.t === 'dash') { const c = Math.cos(w.p.yaw), n = Math.sin(w.p.yaw), x = s.dx * c - s.dz * n, z = -(s.dx * n + s.dz * c); this.lagX.v -= x * 1.7; this.back.v += z * 0.5; this.lean.v -= x * 3.2; this.load = w.p.cls === 'strider' && w.p.cur !== 'h' ? { t: 0, len: 0.46, fast: 1 } : null; }
       else if (s.t === 'lob') this.act('throw', 0.55); else if (s.t === 'blade') this.act('fling', 0.46); else if (s.t === 'caught') this.act('catch', 0.36); else if (s.t === 'jab') { this.act('jab', 0.42); this.lagX.v += 0.4; }
-      else if (s.t === 'wall') this.act('raise', 0.62); else if (s.t === 'circle') this.act('press', 0.66); else if (s.t === 'push') { this.act('shove', 0.52); this.back.v -= 0.8; } else if (s.t === 'charge2') { this.act('charge', 0.62); this.load = null; } else if (s.t === 'rammed') { this.back.v += 2.2; this.up.v += 2; this.roll.v += 2.4; }
+      else if (s.t === 'wall') { if (!s.mate) this.act('raise', 0.62); } else if (s.t === 'circle') { if (!s.mate) this.act('press', 0.66); } else if (s.t === 'push') { this.act('shove', 0.52); this.back.v -= 0.8; } else if (s.t === 'charge2') { this.act('charge', 0.62); this.load = null; } else if (s.t === 'rammed') { this.back.v += 2.2; this.up.v += 2; this.roll.v += 2.4; }
       else if (s.t === 'super') { if (s.cls === 'bulwark') { this.fistT = 9; this.load = null; } else this.act(s.cls === 'strider' ? 'call' : 'sun', s.cls === 'strider' ? 0.75 : 1.0); } else if (s.t === 'leapt') this.fistT = -1; else if (s.t === 'crash' && s.super) { this.fistT = 0; this.dip.v -= 2.6; }
       else if (s.t === 'hurt') { this.roll.v += (Math.random() - 0.5) * 0.3; this.up.v -= 0.25; }
     }
