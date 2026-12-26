@@ -7,7 +7,7 @@ import { WAVES, TWISTS } from './sim/world.js';
 import { RARITY, GUNS, ARMOUR, PERKS, rate, dps, tough } from './sim/arms.js';
 import { CLASSES } from './sim/classes.js';
 import { versus, slotFor } from './gear.js';
-import { Quick, HOLD, BACK } from './quick.js';
+import { Quick, HOLD, BACK } from './equip.js';
 import { WHO } from './sim/story.js';
 import { WORK, GIFTS, DONE, TETHERS, giftOf } from './sim/fall.js'; import { HOURS } from './sim/hours.js'; import { LOOKS } from './sim/maps/fall.js';
 import { clamp } from './rng.js';

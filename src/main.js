@@ -90,7 +90,7 @@ function pause() { if (mode !== 'play') return; stop(); if (lower) tier(lower); 
 function stop() { mode = 'pause'; talk.hold(); input.live = false; input.clear(); hudE.classList.remove('on'); if (document.pointerLockElement) document.exitPointerLock(); awake(false); sound.scene('pause'); dirty = true; mute(); }
 function resume() { if (mode === 'pause' && !ui.now) take(); }
 function openGear() { if (mode !== 'play') return; stop(); ui.go('gear'); }
-// Hold to equip, see quick.js.
+// Hold to equip, see equip.js.
 function quick(dt, held) { const out = hud.finds(dt, held); if (!out) return; if (out === 'hold') sound.ui('holding'); else if (out === 'wear') { dressed(); sound.ui('wear'); rumble(0.5, 0.5, 90); store(); } else if (out === 'undo') { dressed(); sound.ui('undo'); rumble(0.25, 0.35, 60); store(); } else if (out === 'next') sound.ui('tick'); else if (out === 'locked') sound.ui('back'); }
 // Every run makes you stronger, whatever it brought. to: what a mission was made for.
 function stronger(w, weight, to) { const P = prof(), up = gear.grow(P, w.danger, weight, to); w.grew = (w.grew ?? 0) + up; if (up >= 0.5) dressed(); store(); return up; }

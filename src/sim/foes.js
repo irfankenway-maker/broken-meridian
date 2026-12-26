@@ -11,7 +11,7 @@ export const KIND = {
 };
 // Which people a kind belongs to: 'glass' (the hunters), 'reef' (the living reef) or 'stone' (the machines). Different peoples fight each other. A kind that does not say is glass.
 export const raceOf = (kind) => KIND[kind].race ?? 'glass';
-let ids = 1;
+let ids = 1; export const count = (n) => (n === undefined ? ids : (ids = n)); // the next number a new one gets
 export class Foe {
   constructor(w, kind, x, y, z, o = {}) {
     const big = o.big ?? 1, G = KIND[kind], K = big === 1 && !o.name ? G : { ...G, name: o.name ?? G.name, r: G.r * big, eye: G.eye * big, power: o.name ? 8 : G.power }, b = body(G.body ?? kind); Object.assign(this, { w, kind: G.body ?? kind, brain: kind, big, tint: o.tint ?? 0, idle: false, K, b, id: ids++, x, y, z, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(w.p.x - x, w.p.z - z), pitch: 0, gait: w.r() * 6, age: 0, ready: 0, kick: 0, hurt: 0, hx: 0, hz: 0, glance: 0, act: '', at: 0, len: 1, air: 0, form: o.quick ? 0.45 : 0.95, wait: w.r.range(0.5, 1.6), think: w.r() * 0.3, path: null, goal: null, burst: 0, seen: 0, dead: 0, flash: 0, slow: 1, daze: 0, token: false, side: w.r() < 0.5 ? -1 : 1, home: o.place ?? w.place, race: G.race ?? 'glass', foe: null });

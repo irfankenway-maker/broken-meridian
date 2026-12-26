@@ -51,7 +51,7 @@ const NICK = ['Low Tide', 'Second Opinion', 'Late Again', 'Paper Moon', 'Kind Re
 export const ARMOUR = { helm: 'Helm', arms: 'Gauntlets', chest: 'Coat', legs: 'Greaves' };
 const SUIT = ['Salvor', 'Stray', 'Ninth Hour', 'Stillwater', 'Long Dusk', 'Drift'];
 const SOLE = new Set(['debt', 'bye', 'rain', 'dawn', 'both', 'door']), BLAST = new Set(['point', 'hands', 'steady', 'cold', 'breath', 'feed']); // what fits a gun whose rounds burst
-let uid = 1; export const seen = (n) => { uid = Math.max(uid, n + 1); }, number = () => uid++;
+let uid = 1; export const seen = (n, sure) => { uid = sure ? n + 1 : Math.max(uid, n + 1); }, number = () => uid++;
 // Better danger levels lean the dice towards better finds.
 export function rarity(r, danger = 1, least = 0) { const k = 1 + (danger - 1) * 0.09, w = [30 / k, 38, 22 * k, 7 * k, 0]; if (least > 0) for (let i = 0; i < least; i++) w[i] = 0; let s = w.reduce((a, b) => a + b, 0) * r(); for (let i = 0; i < 5; i++) if ((s -= w[i]) <= 0) return i; return Math.max(least, 1); }
 // guns: which guns it may be, when it becomes a gun.
