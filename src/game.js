@@ -7,7 +7,7 @@ import { tide } from './sim/maps/tide.js'; import { jungle } from './sim/maps/ju
 import { station } from './sim/maps/station.js';
 import { bell } from './sim/maps/bell.js';
 import { piece, whole } from './sim/maps/fall.js';
-import { boss } from './sim/fall.js';
+import { boss } from './sim/fall.js'; import { thaw } from './sim/keep.js';
 import { prof } from './save.js';
 
 export const MAPS = { crown, tide, jungle, station, bell };
@@ -21,6 +21,8 @@ export class Game {
   piece(run) { const q = run.seed * 53 + run.depth; let L = null; for (let i = 0; i < 8; i++) { L = new Land(piece(q + i * 7919, { look: run.way.look, deep: run.depth, boss: boss(run.depth) })); if (whole(L) > 0.8) break; } return L; }
   // A new run on the same land. quiet: only something to look at behind the menu.
   fresh({ danger = 1, rule = 'normal', seed = 1, first = {}, worn = prof().worn, twist, quiet = false, kind = World, ...more } = {}) { this.w?.leave(); this.view.stage?.clear(); this.view.reset(); this.w = new kind({ land: this.land, worn, danger, seed, rule, first, twist, ...more }); this.quiet = quiet; return this.w; }
+  // Plays on in a fight that was written down. The land has to be there already. null: it could not be brought back.
+  back(text, mine) { this.w?.leave(); this.view.stage?.clear(); this.view.reset(); const w = thaw(text, this.land, mine); if (!w) { this.w = null; this.fresh({ quiet: true }); return null; } this.quiet = false; return (this.w = w); }
   hear(fn) { this.ears.push(fn); }
   // Moves everything on by dt real seconds.
   step(dt, input) { const w = this.w; w.step(dt, input); const said = w.said.splice(0); this.view.hear(w, said); for (const f of this.ears) f(said, w); return said; }

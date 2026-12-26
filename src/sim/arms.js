@@ -27,6 +27,8 @@ export const GUNS = {
   rain: { name: "Tomorrow's Rain", since: 4, kind: 'Heavy launcher', heavy: 1, rpm: 50, dmg: 330, crit: 1, mag: 2, reload: 2.7, blast: 3.6, speed: 40, near: 200, far: 300, least: 1, hip: 1.0, ads: 0.05, bloom: 0.4, kick: [6.6, 0.9], zoom: 1.35, st: [90, 80, 30, 26, 26, 20], own: 'rain', tale: 'It fires straight up and nothing comes down. Not today, anyway. The gun is patient about it.' },
   echo: { name: 'Echo Debt', kind: 'Automatic rifle', auto: 1, rpm: 460, dmg: 18, crit: 1.6, mag: 30, reload: 1.6, near: 28, far: 60, least: 0.55, hip: 1.25, ads: 0.10, bloom: 0.11, kick: [0.90, 0.24], zoom: 1.45, st: [56, 62, 64, 56, 54, 48], own: 'debt', tale: 'It borrows every shot from one second ahead. The ghost beside you is only paying it back.' },
 };
+// The kind of a gun in the middle of a sentence.
+export const kindOf = (base) => GUNS[base].kind.toLowerCase().replace('smg', 'SMG');
 export const STATS = ['Impact', 'Range', 'Steadiness', 'Handling', 'Reload', 'Magazine'], WEAR = ['Guard', 'Mending', 'Tempo', 'Stride'];
 export const RARITY = ['Common', 'Tuned', 'Rare', 'Prime', 'Singular'], TINT = ['#aeb6ba', '#4fd08a', '#52a8ff', '#bd82ff', '#ffb52e'];
 export const PERKS = {

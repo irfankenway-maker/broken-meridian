@@ -6,7 +6,7 @@ const fresh = (free = false) => {
   const k = START();
   // Free Play starts with one of everything.
   if (free) { const r = dice(8); k.bag = Object.keys(GUNS).filter((base) => base !== 'tern' && base !== 'bittern').map((base) => roll(r, { power: 12, base, rar: 2 })).concat(['helm', 'arms', 'chest', 'legs'].map((slot) => roll(r, { power: 12, slot, rar: 2 }))); }
-  return { ...k, power: free ? 12 : 10, cls: 'strider', ways: {}, used: {}, guns: { tern: { n: 0 }, bittern: { n: 0 } }, chase: null, first: free ? { supply: 1, echo: 1, loud: 1, rain: 1, bo: 1 } : {}, danger: 1, top: 1, runs: 0, wins: 0, best: {}, kills: 0, story: [], moments: [], events: 0, seed: Math.floor(Math.random() * 1e6), marked: {}, deep: 0, run: null };
+  return { ...k, power: free ? 12 : 10, cls: 'strider', ways: {}, used: {}, guns: { tern: { n: 0 }, bittern: { n: 0 } }, chase: null, first: free ? { supply: 1, echo: 1, loud: 1, rain: 1, bo: 1 } : {}, danger: 1, top: 1, runs: 0, wins: 0, best: {}, kills: 0, story: [], moments: [], events: 0, seed: Math.floor(Math.random() * 1e6), marked: {}, deep: 0, run: null, strikes: {}, rank: {}, marks: 0, shop: null, star: 0 };
 };
 const BASE = () => ({
   set: { rule: 'normal', quality: 'auto', limit: 60, bright: 1, fov: 62, vol: 0.8, mus: 0.6, say: 1, look: 1, aim: 1, help: 1, invert: false, crouch: 'tap', aimHold: true, fireAims: true, autorun: false, buzz: true, numbers: true, shake: 1, fps: false, squad: 0, pad: null, sticks: false, thumbs: {}, lefty: false, keys: null },

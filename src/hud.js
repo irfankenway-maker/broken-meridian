@@ -4,7 +4,7 @@ import { save, prof, store } from './save.js';
 import { icon } from './icons.js';
 import { label } from './binds.js';
 import { WAVES, TWISTS } from './sim/world.js';
-import { RARITY, GUNS, ARMOUR, PERKS, rate, dps, tough } from './sim/arms.js';
+import { RARITY, GUNS, kindOf, ARMOUR, PERKS, rate, dps, tough } from './sim/arms.js';
 import { CLASSES } from './sim/classes.js';
 import { versus, slotFor } from './gear.js';
 import { Quick, HOLD, BACK } from './equip.js';
@@ -22,7 +22,7 @@ export const arrow = (d, text = '') => `<span class="vs ${d > 0 ? 'up' : d < 0 ?
 
 const boss1 = (W) => W.gift === 'crown';
 const mateName = (m) => m.name ?? m.K.name, mateHue = (m) => m.hue ?? WHO[m.id]?.[1] ?? '#a9d4ff';
-const thing = (it) => `${RARITY[it.r]} ${it.slot === 'gun' ? GUNS[it.base].kind.toLowerCase() : ARMOUR[it.slot].toLowerCase()}`, called = (it) => it.nick ?? it.name, NTH = { a: 'first gun', b: 'second gun', h: 'heavy gun' };
+const thing = (it) => `${RARITY[it.r]} ${it.slot === 'gun' ? kindOf(it.base) : ARMOUR[it.slot].toLowerCase()}`, called = (it) => it.nick ?? it.name, NTH = { a: 'first gun', b: 'second gun', h: 'heavy gun' };
 // What a find would change, in the two or three numbers that count.
 export function changes(it, worn, slot = slotFor(it, worn)) {
   const old = worn[slot], row = (n, a, b) => `<span class="ch">${n} <b>${Math.round(a)}</b>${old && Math.round(a - b) ? arrow(Math.round(a - b)) : ''}</span>`;
@@ -53,6 +53,8 @@ export class Hud {
   thumbs(root) { for (const k of POWERS) { const e = root.querySelector(`[data-b=${k}]`); this.touchPows[k] = { d: e.querySelector('.dial'), n: e.querySelector('.pips') }; } const h = root.querySelector('[data-b=heavy]'); h.insertAdjacentHTML('beforeend', '<div class="pips"></div>'); this.touchHeavy = { e: h, n: h.querySelector('.pips') }; }
   start(w) { this.w = w; this.newT = 0; this.newE.classList.remove('on'); this.root.classList.toggle('home', !!w.home); this.root.classList.toggle('falling', !!w.fall); this.doorE.classList.remove('on'); this.hours(); this.mates(); this.useE.classList.remove('on'); for (const n of this.numL) { n.t = 9; n.b.style.opacity = 0; } for (const f of this.foes) { f.f = null; f.e.style.opacity = 0; } for (const a of this.arcs) { a.t = 0; a.e.style.opacity = 0; } for (const c of this.cardL ?? []) c.c.remove(); this.cardL = []; this.quick.reset(); this.findUp(); this.pickE.classList.remove('on'); this.chatE.innerHTML = ''; this.chats = []; this.tipQ = []; this.tipT = 0; this.tipE.classList.remove('on'); this.done = {}; this.last = {}; this.bossF = null; this.boss.classList.remove('on'); this.lagHp = this.lagBoss = 1; this.title.classList.remove('on'); this.walked = 0; this.boss.classList.remove('big'); this.jobE.classList.remove('on'); this.root.classList.remove('hasjob', 'hasbig'); this.talk(null); this.cleanE = 0; this.setPlace(); this.suit(); this.names(); }
   // The powers on the dials are those of the class you play.
+  // Back in a fight after a break: what the screen only learns from things that happen is put up again.
+  back(w) { this.setPlace(); this.done['at' + w.place] = 1; const f = w.foes.find((q) => !q.dead && q.kind === 'glazier' && q.form <= 0) ?? w.boss; if (f && !f.dead) { this.bossF = f; this.boss.classList.add('on'); this.lagBoss = 1; } if (w.home) return; for (const m of w.mates) if (m.player) this.done['met' + m.id] = 1; }
   suit() { const p = this.w.p, C = CLASSES[p.cls]; this.root.parentNode.style.setProperty('--el', C.tint); for (const k of POWERS) for (const P of [this.pows[k], this.touchPows[k]]) if (P) { P.d.querySelector('.i').outerHTML = powerIcon(p.cls, k); P.d.classList.remove('wait', 'full', 'pop'); } for (const P of [this.pows.dash, this.touchPows.dash]) if (P?.n) P.n.style.display = C.n > 1 ? '' : 'none'; this.still.firstElementChild.textContent = power(p.cls, 'ult', p.ways)[0]; }
   names(dev = this.dev) { this.dev = dev; for (const k of POWERS) this.pows[k].s.textContent = dev === 'touch' ? '' : label(k, dev); this.last.tipDev = null; this.last.hv = null; this.findUp(); this.last.eyed = null; }
   // A hint, once per player. {job} becomes the button for it.

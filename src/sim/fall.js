@@ -38,7 +38,7 @@ export class Fall extends Zone {
     else if (k === 'hold') steps = [{ do: 'hold', at: here, secs: 30 + Math.min(15, D), text: 'Stand in the light until it wakes', keep }];
     else if (k === 'hunt') { const [q, name] = NAMED[(this.run.seed + D) % NAMED.length]; steps = [{ do: 'hunt', at: { ...at, r: Math.min(F.r, 24) }, kind: q, name, hp: (q === 'warden' ? 6 : 9) + Math.min(4, D * 0.25), fury: D > 5, text: 'Break it before it breaks you', wake: 30, adds: D > 6 ? { splinter: 2, prism: 1 } : { splinter: 2 }, note2: 'It is furious' }]; }
     else if (k === 'star') steps = [{ do: 'break', at: here, text: 'Shoot the four locks off the hanging crate', keep, every: 3, prop: { kind: 'star', x: s.x, y: s.y + 6.2, z: s.z }, marks: [0, 1, 2, 3].map((i) => { const a = i * 1.571 + 0.5; return { x: s.x + Math.sin(a) * 2.1, y: s.y + 6.6 + (i % 2) * 0.9, z: s.z + Math.cos(a) * 2.1, kind: 'lock', r: 0.42, hp: 170 * this.tough }; }) }];
-    else if (k === 'glazier') steps = [{ do: 'glazier', at: { ...at, r: F.r } }]; else if (k === 'manifold') steps = [{ do: 'manifold', at: { ...at, r: F.r } }]; else steps = [{ do: 'fight', at, waves: waves(D, r), text: 'Break every hunter', wake: 14 }];
+    else if (k === 'glazier') steps = [{ do: 'glazier', at: { ...at, r: F.r } }]; else if (k === 'manifold') steps = [{ do: 'manifold', at: { ...at, r: F.r } }]; else steps = [{ do: 'fight', at, waves: waves(D, r), text: 'Break every enemy', wake: 14 }];
     return new Job(this, { name: WORK[k][0], icon: WORK[k][1], kind: 'fall', steps: [...steps, { do: 'chest', kind: 'fall' }] });
   }
   gap(P) { return super.gap(P ?? this.land.map.field); }

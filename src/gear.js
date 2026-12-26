@@ -30,7 +30,8 @@ export const improves = (it) => it.r > 1 && (it.up ?? 0) < STEPS.length;
 export function raise(P, it) { if (!improves(it) || P.glass < price(it)) return false; P.glass -= price(it); it.up = (it.up ?? 0) + 1; return true; }
 // Bo's bench: glass turned into the gun you ask for. It comes out Rare or better.
 export const MAKES = ['tern', 'magpie', 'bittern', 'grebe', 'heron', 'swift', 'wren', 'finch', 'coot', 'rook', 'kestrel', 'dipper', 'ibis', 'raven', 'skua', 'gannet'], COST = 60;
-export function make(P, base, r = Math.random) { if (!MAKES.includes(base) || P.glass < COST) return null; P.glass -= COST; const D = dice(Math.floor(r() * 1e9)), it = roll(D, { power: P.power, base, rar: D() < 0.22 ? 3 : 2 }); keep(P, it); return it; }
+// odds: how often it is Prime, see `prime` in book.js.
+export function make(P, base, r = Math.random, odds = 0.22) { if (!MAKES.includes(base) || P.glass < COST) return null; P.glass -= COST; const D = dice(Math.floor(r() * 1e9)), it = roll(D, { power: P.power, base, rar: D() < odds ? 3 : 2 }); keep(P, it); return it; }
 // A second one of a gun there is only one of does not lie around: it goes into the first and makes it a step better.
 export function twin(P, it) { return it.r === 4 && all(P).find((o) => o !== it && o.r === 4 && o.base === it.base); }
 // Plain finds that are no better than what you wear become glass by themselves. A gun you have never held is always worth a look.
