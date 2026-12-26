@@ -6,8 +6,8 @@ import { B } from './pad.js';
 export const JOBS = [
   ['fire', 'Fire', B.RT, 'Mouse0'], ['aim', 'Aim', B.LT, 'Mouse2'], ['reload', 'Reload', B.X, 'KeyR'], ['swap', 'Change gun', B.Y, 'KeyX'],
   ['jump', 'Jump. Again in the air for a second jump', B.A, 'Space'], ['crouch', 'Crouch. While sprinting: slide', B.B, 'KeyC'], ['run', 'Sprint', B.L3, 'ShiftLeft'],
-  ['dash', 'Skip', B.LB, 'KeyQ'], ['field', 'Slow Field', B.RB, 'KeyE'], ['rewind', 'Rewind', B.R3, 'KeyF'], ['ult', 'Stopped Clock', B.UP, 'KeyV'],
-  ['heavy', 'Heavy gun', B.RIGHT, 'Digit3'], ['wear', 'Wear the find on the card', B.DOWN, 'KeyG'], ['gear', 'Open your gear', B.VIEW, 'Tab'],
+  ['dash', 'Class move', B.LB, 'KeyQ'], ['field', 'Grenade', B.RB, 'KeyE'], ['rewind', 'Melee', B.R3, 'KeyF'], ['ult', 'Super', B.UP, 'KeyV'],
+  ['heavy', 'Heavy gun', B.RIGHT, 'Digit3'], ['wear', 'Hold: wear the find on the card. Press: next card', B.DOWN, 'KeyG'], ['gear', 'Open your gear', B.VIEW, 'Tab'],
 ];
 const DECK = !!globalThis.window?.deck;
 export const PAD_NAMES = ['A', 'B', 'X', 'Y', ...(DECK ? ['L1', 'R1', 'L2', 'R2'] : ['LB', 'RB', 'LT', 'RT']), 'View', 'Menu', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];

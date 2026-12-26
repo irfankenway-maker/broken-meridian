@@ -47,44 +47,17 @@ test('Echo Debt fires every shot again one second later', () => {
   w.leave();
 });
 
-test('while the clock is stopped shots hang, then all land', () => {
-  const w = make(), f = put(w, 'warden', 9);
-  w.p.ult = 1;
-  w.step(1 / 60, { ...STILL, ult: true });
-  const hp = f.hp;
-  run(w, 2, { ...at(w, [f.x, f.mid, f.z]), fire: true });
-  assert.ok(w.hung.length > 8);
-  assert.equal(f.hp, hp);
-  run(w, 7);
-  assert.equal(w.hung.length, 0);
-  assert.ok(f.dead || f.hp < hp || f.pane < f.b.pane.length);
-  w.leave();
+test('downed beside a mate you are helped up, alone you are not', () => {
+  const w = make({ squad: 1 }); run(w, 0.5);
+  w.harm(9999, null, null, false, [0, 0]); assert.ok(w.p.alive && w.p.down > 0); w.harm(9999, null, null, false, [0, 0]); assert.ok(w.p.alive);
+  const said = run(w, 8); assert.ok(said.some((s) => s.t === 'saved')); assert.equal(w.p.down, 0); assert.ok(w.p.hp > w.p.maxHp * 0.5); w.leave();
+  const q = make(); run(q, 0.5); q.harm(9999, null, null, false, [0, 0]); assert.ok(!q.p.alive); run(q, 4); assert.ok(q.p.alive && q.p.hp === q.p.maxHp); q.leave();
 });
 
-test('rewind brings back where you stood and the health you had', () => {
-  const w = make();
-  run(w, 1);
-  const x = w.p.x, z = w.p.z;
-  run(w, 1.2, { mx: 1 });
-  w.harm(150, null, null, false, [0, 0]);
-  assert.ok(w.p.hp + w.p.sh < w.p.maxHp + w.p.maxSh - 100);
-  run(w, 0.8, { rewind: true });
-  assert.ok(Math.hypot(w.p.x - x, w.p.z - z) < 0.6);
-  assert.ok(w.p.hp > w.p.maxHp - 1);
-  w.leave();
-});
-
-test('a deadly hit gives one slow moment to rewind, and none when the power is spent', () => {
-  const w = make();
-  run(w, 1);
-  w.harm(9999, null, null, false, [0, 0]);
-  assert.ok(w.p.brink > 0 && w.p.alive);
-  run(w, 1, { rewind: true });
-  assert.ok(w.p.alive && w.p.hp > w.p.maxHp * 0.5);
-  run(w, 1);
-  w.harm(9999, null, null, false, [0, 0]);
-  assert.ok(!w.p.alive);
-  w.leave();
+test('sustained fire makes them stagger, and a limb that lost half its glass comes off whole', () => {
+  let limbs = 0, reels = 0; for (const seed of [1, 2, 3, 4]) { const w = make({ seed }), f = put(w, 'lancer', 9); f.hp = f.max = 400; f.step = function () { this.set(); }; w.p.ammo.a = 999; const arm = f.pieces.map((P, i) => [P.bone, i]).filter(([b]) => b === 3 || b === 4 || b >= 7).map(([, i]) => i); for (const k of arm.slice(0, 40)) { if (f.piece[k] > 5) continue; if (f.dead) break; f.hp = 400; w.hurt(f, 30, { x: f.C[k * 3], y: f.C[k * 3 + 1], z: f.C[k * 3 + 2], dx: 0, dy: 0, dz: -1, piece: k, src: 'tern' }); } for (const s of w.said) { if (s.t === 'limb') { limbs++; assert.ok(['stagger'].includes(f.act)); } if (s.t === 'reel') reels++; } assert.ok((f.off ?? []).length <= 2); w.leave(); }
+  { const w = make(), f = put(w, 'prism', 9); f.hp = f.max = 250; f.step = function () { this.set(); }; for (let i = 0; i < 4; i++) w.hurt(f, 27, { x: f.x, y: f.mid + 0.3, z: f.z, dx: 0, dy: 0, dz: -1, piece: 0, src: 'tern' }); reels = w.said.filter((s) => s.t === 'reel').length; w.leave(); }
+  assert.ok(limbs > 0, 'no limb came off'); assert.ok(reels > 0, 'nobody staggered');
 });
 
 test('nobody gets past a closed barrier', () => {

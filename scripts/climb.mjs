@@ -10,7 +10,7 @@ const worth = (it) => (it.slot ? it.power + it.r : (() => { const g = tuned(it);
 for (let danger = +from; danger <= +levels; danger++) {
   const w = new World({ land, worn, danger, seed: +seed * 100 + danger, rule, first }), b = new Bot(w, +skill);
   let sim = 0;
-  while ((sim += 1 / 60) < 900 && !(w.over && !w.drops.length && w.chests.every((c) => c.open > 4))) {
+  while ((sim += 1 / 60) < 900 && !(w.over && !w.drops.length && !w.tables.length && w.chests.every((c) => c.open > 4))) {
     w.step(1 / 60, b.input(1 / 60));
     for (const s of w.said) if (s.t === 'got') {
       const it = s.item, k = it.slot && it.slot !== 'gun' ? it.slot : worth(worn.a) < worth(worn.b) ? 'a' : 'b';
