@@ -8,22 +8,24 @@ const WALKS = {
   crown: [[at(2, -44, 21), at(-20, -106, 23), at(8, -168, 23)]],
 };
 const BARS = { crown: 1 };
-// The rounds. Each is about a minute.
+// The rounds. Each is about a minute, with other players helping.
 const ROUND = {
-  clear: (r, A, S) => [{ do: 'fight', at: A, text: 'Clear them out', waves: [r.pick(FIRST[S]), ...r.shuffle(THEN[S].slice()).slice(0, 2)] }],
-  nests: (r, A, S) => [{ do: 'break', at: A, nests: 4, keep: 4, kinds: kinds(r, S), text: 'Burst the four nests' }],
-  coils: (r, A, S) => [{ do: 'break', at: A, coils: 4, keep: 4, kinds: kinds(r, S), text: 'Break the four pylons' }],
-  rift: (r, A, S) => [{ do: 'break', at: A, seeds: 4, keep: 4, kinds: kinds(r, S), text: 'Break the four seeds of the rift' }],
-  hold: (r, A, S) => [{ do: 'hold', at: { ...A, r: 13 }, secs: 32, keep: 5, kinds: kinds(r, S), text: 'Hold the circle until the beacon wakes' }],
-  carry: (r, A, S) => [{ do: 'carry', at: A, items: around(r, A, 4), keep: 4, kinds: kinds(r, S), text: 'Pick up a power cell', bring: 'Bring it to the circle' }],
-  hunt: (r, A, S) => { const c = cap(r, S); return [{ do: 'fight', at: A, text: 'Clear them out', waves: [r.pick(FIRST[S])] }, { do: 'hunt', at: A, wake: 30, big: 1.4, ...c, text: `Break ${c.name}`, adds: r.pick(FIRST[S]) }]; },
-  war: (r, A, S) => { const b = r.pick(Object.keys(SIDES).filter((q) => q !== S)); return [{ do: 'war', at: A, wake: 24, need: 15, teams: war(r, S, b).teams, text: 'Two peoples fight here. Break whoever stands' }]; },
+  clear: (r, A, S) => [{ do: 'fight', at: A, text: 'Clear them out', waves: [r.pick(FIRST[S]), ...r.shuffle(THEN[S].slice()).slice(0, 3), r.pick(THEN[S])] }],
+  nests: (r, A, S) => [{ do: 'break', at: A, nests: 6, keep: 5, kinds: kinds(r, S), text: 'Burst the six nests' }],
+  coils: (r, A, S) => [{ do: 'break', at: A, coils: 6, keep: 5, kinds: kinds(r, S), text: 'Break the six pylons' }],
+  rift: (r, A, S) => [{ do: 'break', at: A, seeds: 6, keep: 5, kinds: kinds(r, S), text: 'Break the six seeds of the rift' }],
+  hold: (r, A, S) => [{ do: 'hold', at: { ...A, r: 13 }, secs: 62, keep: 5, kinds: kinds(r, S), text: 'Hold the circle until the beacon wakes' }],
+  carry: (r, A, S) => [{ do: 'carry', at: A, items: around(r, A, 6), keep: 5, kinds: kinds(r, S), text: 'Pick up a power cell', bring: 'Bring it to the circle' }],
+  hunt: (r, A, S) => { const c = cap(r, S); return [{ do: 'fight', at: A, text: 'Clear them out', waves: [r.pick(FIRST[S]), ...r.shuffle(THEN[S].slice()).slice(0, 2)] }, { do: 'hunt', at: A, wake: 30, big: 1.4, ...c, hp: c.hp * 1.6, text: `Break ${c.name}`, adds: r.pick(FIRST[S]) }]; },
+  war: (r, A, S) => { const b = r.pick(Object.keys(SIDES).filter((q) => q !== S)); return [{ do: 'war', at: A, wake: 24, need: 34, keep: 9, teams: war(r, S, b).teams, text: 'Two peoples fight here. Break whoever stands' }]; },
 };
 export const QUICK = {
   id: 'quick', quick: 1, name: 'Quick Job', level: 1, tale: 'Three small things that need doing, and a crate at the end. Back before the kettle boils.', says: { start: [], won: [] },
   steps(r, w) {
     const id = w.land.map.id, W = r.pick(WALKS[id] ?? WALKS.tide), own = w.land.map.people ?? 'glass', bag = r.shuffle(Object.keys(ROUND)), L = [];
-    W.forEach((A, n) => { const g = bag.find((k) => !(k === 'war' && BARS[id])), S = r() < 0.6 ? own : r.pick(Object.keys(SIDES)); bag.splice(bag.indexOf(g), 1); const R = ROUND[g](r, A, S); if (!n) R[0].lines = [r.pick(['q_go1', 'q_go2', 'q_go3'])]; if (BARS[id]) R.at(-1).opens = n + 1; L.push(...R); });
+    W.forEach((A, n) => { const g = bag.find((k) => !(k === 'war' && BARS[id])), S = r() < 0.6 ? own : r.pick(Object.keys(SIDES)); bag.splice(bag.indexOf(g), 1); const R = ROUND[g](r, A, S); if (n === 2 && g !== 'hunt') { const c = cap(r, S); R.push({ do: 'hunt', at: A, wake: 30, big: 1.4, ...c, hp: c.hp * 1.5, text: `One last thing: break ${c.name}`, adds: r.pick(THEN[S]) }); } if (!n) R[0].lines = [r.pick(['q_go1', 'q_go2', 'q_go3'])]; if (BARS[id]) R.at(-1).opens = n + 1; L.push(...R); });
+    // With nobody else about there are fewer of them, and they hit less hard.
+    if (!w.opt.crowd && !w.opt.squad) { w.bite *= 0.5; for (const q of L) { if (q.keep) q.keep -= q.do === 'war' ? 2 : 1; if (q.secs) q.secs = 45; if (q.waves?.length > 3) q.waves.pop(); if (q.do === 'break') q.every = 3.4; } }
     if (!BARS[id]) w.from = entry(w, W); const E = W.at(-1); L.push({ do: 'chest', at: { ...E, r: 8 }, kind: 'quick', wait: 1, text: 'Open the crate', lines: [r.pick(['q_won1', 'q_won2', 'q_won3'])] }); return L;
   },
 };
