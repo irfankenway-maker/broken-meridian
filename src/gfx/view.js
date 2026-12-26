@@ -13,7 +13,7 @@ import { clamp, lerp, ease, smooth, dice } from '../rng.js';
 // scale: how many of the screen's dots are drawn. samples: smoothing of edges. grass, rain: share of the full amount. near: metres from which houses are drawn in their simple shape. tiny: size over distance below which something is left out.
 export const LEVELS = {
   low: { scale: 0.62, most: 900, samples: 2, shadow: false, fx: 0.6, veil: 170, grass: 0.35, rain: 0.4, near: 14, tiny: 0.0095 },
-  medium: { scale: 0.8, most: 1200, samples: 4, shadow: true, fx: 0.85, veil: 240, grass: 0.65, rain: 0.7, near: 24, tiny: 0.0065 },
+  medium: { scale: 0.85, most: 1200, samples: 2, shadow: true, fx: 0.85, veil: 240, grass: 0.65, rain: 0.7, near: 24, tiny: 0.0065 },
   high: { scale: 1, most: 1600, samples: 4, shadow: true, fx: 1, veil: 320, grass: 1, rain: 1, near: 42, tiny: 0.0035 },
 };
 
