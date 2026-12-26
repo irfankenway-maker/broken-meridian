@@ -48,6 +48,10 @@ const HOLD = {
   gannet: { at: [0.142, -0.178, -0.32], sight: 0.200, kick: [4.6, 3.2], big: 1.65, set: 900, load: 'mag', racks: false },
 };
 const LEFT = { off: V3(-0.035, -0.035, 0.055), q: Qe(0.35, -0.75, Math.PI - 0.25), elbow: V3(-0.34, -0.46, -0.02) };
+// A hand turned so that its fingers point along f and its palm looks along n, both seen from the gun.
+const turned = (f, n) => { const z = V3(...f).normalize().negate(), y = V3(...n).negate(); y.addScaledVector(z, -y.dot(z)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3().crossVectors(y, z), y, z)); };
+// Round a magazine that sits on top of the gun: the palm on its left side, the fingers up and over. And flat on the side of the gun, where the bolt is let go.
+const OVER = turned([0.22, 0.80, -0.50], [1, -0.12, 0]), SLAP = turned([0.12, 0.42, -0.90], [1, 0.05, 0]);
 const LEFT_PISTOL = { off: V3(-0.042, -0.062, 0.050), q: Qe(-0.25, -0.35, Math.PI / 2 + 0.25, 'ZXY'), elbow: V3(-0.30, -0.50, 0.1) };
 // Moves a magazine away from its place and turns it about the point where the hand holds it.
 const swing = (m, at, gone, k, x, z) => { m.rotation.set(x, 0, z); m.position.copy(at).applyEuler(m.rotation).negate().add(at).addScaledVector(gone, k); };
@@ -196,8 +200,9 @@ export class FP {
       const top = H.load === 'top', M = H.mag ? V3(...H.mag) : top ? V3(0, 0.125, -0.086) : V3(0, -0.085, -0.111), gone = top ? V3(-0.17, -0.27, 0.10) : V3(-0.12, -0.24, 0.06), out1 = span(0.24, 0.40, 0.46, 0.64, t), over = top ? Math.sin(Math.min(1, out1 * 1.6) * Math.PI) * 0.075 : 0, slap = span(0.64, 0.665, 0.67, 0.74, t);
       out.pos.set((top ? -0.02 : -0.045) * tilt, (top ? -0.048 : 0.072) * tilt + slap * 0.012 * (top ? -1 : 1), (top ? -0.045 : 0.015) * tilt); out.rot.set((top ? 0.10 : 0.30) * tilt + slap * 0.05, (top ? -0.10 : -0.22) * tilt, (top ? 0.30 : -0.62) * tilt);
       swing(g.mag, M, gone, out1, out1 * 0.5, out1 * (top ? 0.8 : -0.5)); g.mag.position.y += over; g.mag.visible = out1 < 0.985;
-      const at = M.clone().add(top ? V3(-0.030, 0.012, 0.055) : V3(-0.028, -0.055, 0.052)).add(gone.clone().multiplyScalar(out1)); at.y += over; const reach = span(0.08, 0.22, H.racks ? 0.70 : 0.78, H.racks ? 0.80 : 0.92, t); out.hand = { p: at, k: reach, q: top ? Qe(-0.5, -0.9, Math.PI / 2 + 0.6, 'YXZ') : LEFT.q, grip: top ? 'pinch' : 'under' };
-      if (H.racks) { const b = span(0.72, 0.80, 0.88, 0.96, t), pull = span(0.80, 0.86, 0.865, 0.89, t); L.rack = pull; if (b > 0) { out.hand2 = { p: V3(0.045, 0.085, g.at.port[2] + 0.02 + pull * 0.05), k: b, q: Qe(-0.6, 0.5, Math.PI / 2 + 0.3, 'YXZ'), grip: 'pinch' }; out.rot.z += b * 0.30; } }
+      const at = M.clone().add(top ? V3(-0.052, -0.062, 0.040) : V3(-0.028, -0.055, 0.052)).add(gone.clone().multiplyScalar(out1)); at.y += over; const reach = span(0.08, 0.22, H.racks ? 0.70 : 0.78, H.racks ? 0.80 : 0.92, t); out.hand = { p: at, k: reach, q: top ? OVER : LEFT.q, grip: top ? 'cup' : 'mag' };
+      if (H.racks) { // The bolt stays back until the flat of the hand lets it go, on the side you can see.
+        const b = span(0.70, 0.79, 0.88, 0.98, t), hit = span(0.80, 0.845, 0.86, 0.93, t); L.rack = span(0.05, 0.09, 0.845, 0.865, t); if (b > 0) { out.hand2 = { p: V3((g.at.wide ?? -0.03) - 0.050 + hit * 0.026, g.at.port[1] - 0.075, Math.min(g.at.port[2], -0.02) + 0.060), k: b, q: SLAP, grip: 'flat', elbow: V3(-0.46, -0.38, 0.02) }; out.pos.x += hit * 0.007; out.rot.z -= hit * 0.05; } }
     } else if (H.load === 'vent') {
       // The cover slides back, the heat goes out, the old cell drops and a cold one goes in.
       const M = V3(0, -0.040, -0.100), gone = V3(-0.09, -0.22, 0.05), o = span(0.10, 0.20, 0.76, 0.84, t), pull = span(0.30, 0.44, 0.48, 0.64, t), slap = span(0.64, 0.665, 0.67, 0.74, t), shut = span(0.82, 0.85, 0.86, 0.93, t); L.open = o; out.pos.set(-0.035 * tilt, 0.060 * tilt + slap * 0.012 - shut * 0.006, 0.01 * tilt + shut * 0.012); out.rot.set(0.26 * tilt + slap * 0.05, -0.20 * tilt, -0.55 * tilt); swing(g.mag, M, gone, pull, pull * 0.5, pull * -0.6); g.mag.visible = pull < 0.985; this.steam = o * (1 - smooth(0.2, 0.8, t)) * (L.hot ? 1 : 0.5);
@@ -248,8 +253,8 @@ export class FP {
   left(g, L, C, a, away, e) {
     const h = this.h; if (this.two.visible) { if (C.k <= 0.02 || !C.p) { h.L.bend(GRIPS.hold, e); h.put(h.L, this.two.matrix, GRIP_L.p, GRIP_L.q, LEFT_ELBOW); return; } }
     const pistol = !g.at.hold, D = pistol ? LEFT_PISTOL : LEFT, G = h.gun.matrix, base = pistol ? D.off.clone() : V3(...g.at.hold).add(D.off); if (this.shown.kind === 'grebe') base.z += this.slideZ ?? 0;
-    const P = base.applyMatrix4(G), Q = new THREE.Quaternion().setFromRotationMatrix(G).multiply(D.q); let grip = pistol ? 'hold' : 'under', elbow = D.elbow;
-    for (const s of [L.hand, L.hand2]) if (s && s.k > 0) { P.lerp(s.p.clone().applyMatrix4(G), s.k); Q.slerp(new THREE.Quaternion().setFromRotationMatrix(G).multiply(s.q), s.k); if (s.k > 0.4) grip = s.grip; }
+    const P = base.applyMatrix4(G), Q = new THREE.Quaternion().setFromRotationMatrix(G).multiply(D.q); let grip = pistol ? 'hold' : 'under', elbow = D.elbow.clone();
+    for (const s of [L.hand, L.hand2]) if (s && s.k > 0) { P.lerp(s.p.clone().applyMatrix4(G), s.k); Q.slerp(new THREE.Quaternion().setFromRotationMatrix(G).multiply(s.q), s.k); if (s.k > 0.4) grip = s.grip; if (s.elbow) elbow.lerp(s.elbow, s.k); }
     if (C.k > 0) { P.lerp(C.p, C.k); Q.slerp(C.q, C.k); if (C.k > 0.25) grip = C.grip; elbow = V3(-0.34, -0.42, 0.02); if (C.orb) this.orb.position.copy(P).add(V3(0.005, 0.035, -0.095).applyQuaternion(Q)); if (C.knife) { this.knife.position.copy(P).add(V3(-0.01, 0.015, -0.115).applyQuaternion(Q)); this.knife.quaternion.copy(Q).multiply(Qe(0.2, 1.3, 0.5)); }
       // The element of your class plays around your fingers.
       if (C.spark && Math.random() < (C.spark > 1 ? 0.9 : 0.55)) { const m = () => P.clone().add(V3((Math.random() - 0.5) * 0.10, (Math.random() - 0.4) * 0.09, -0.02 - Math.random() * 0.13).applyQuaternion(Q)).toArray(); this.arcs.add(m(), m(), this.hue, { w: 0.0035, jag: 0.012, life: 0.09, rate: 40 }); } }

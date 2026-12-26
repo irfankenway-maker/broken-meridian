@@ -6,10 +6,10 @@ export const CLASSES = {
   strider: { name: 'Strider', kind: 'Fast', element: 'Storm', tint: '#7cc4ff', hue: [0.55, 1.35, 3.4], tale: 'Never where the shot lands. Leaves the air humming.', cd: { dash: 5, field: 18, rewind: 13 }, n: 2, len: 9, jumps: 3, body: [1, 0.95, 1, 1.06],
     jump: ['Third Step', 'Jump three times in a row.'],
     ways: {
-      dash: [['Dodge', 'A quick step that nothing can hit. It also reloads the gun in your hands and mends some of your shield.'], ['Live Wire', 'Dodge right through enemies: it hurts and stuns them. It still reloads your gun and mends your shield.']],
+      dash: [['Dodge', 'A quick step that nothing can hit. It reloads your gun and mends some shield.'], ['Live Wire', 'Dodge through enemies to hurt and stun them. Reloads and mends too.']],
       field: [['Forked Grenade', 'Lightning that jumps from enemy to enemy, up to nine times.'], ['Bottled Storm', 'A ball of lightning that hangs in the air and strikes whoever comes near.']],
       rewind: [['Returning Blade', 'A thrown blade. When it kills, it comes straight back to your hand.'], ['Skipping Blade', 'The blade goes on from enemy to enemy, up to three times.']],
-      ult: [['Company of Three', 'Two copies of you step out and shoot everything you shoot, almost as hard as you do.'], ['Storm Walk', 'Your two copies strike whoever is near them, and you run faster and dodge without limit.']],
+      ult: [['Company of Three', 'Two copies of you shoot whatever you shoot, almost as hard.'], ['Storm Walk', 'Your two copies strike whoever is near them, and you run faster and dodge without limit.']],
     } },
   bulwark: { name: 'Bulwark', kind: 'Heavy', element: 'Fire', tint: '#ff9a4a', hue: [3.6, 1.35, 0.30], tale: 'Stands in the door. The door is wherever they stand.', cd: { dash: 20, field: 17, rewind: 11 }, n: 1, len: 10, jumps: 2, body: [1.2, 1.1, 1, 0.97],
     jump: ['Boost', 'Your second jump is a strong boost, and you come down with a slam.'],

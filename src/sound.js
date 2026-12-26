@@ -20,7 +20,7 @@ const MIX = { ...CRIES,
   press: [0.42, 0, 0.03, 0], tick: [0.32, 0, 0.03, 0], shut: [0.36, 0, 0.03, 0], wear: [0.65, 0, 0.05, 0], scrap: [0.6, 0, 0.05, 0], raise: [0.75, 0, 0.05, 0],
 };
 // When the hands knock against the gun while loading, as parts of the whole.
-const LOAD = { mag: [['magout', 0.27], ['magin', 0.655], ['bolt2', 0.80]], top: [['magout', 0.27], ['magin', 0.655]], wheel: [['slide2', 0.12], ['magin', 0.50], ['swap', 0.77]], shells: [['shell', 0.25], ['shell', 0.47], ['shell', 0.69], ['pump', 0.90], ['pump2', 0.97]],
+const LOAD = { mag: [['magout', 0.27], ['magin', 0.655], ['bolt2', 0.845]], top: [['magout', 0.27], ['magin', 0.655]], wheel: [['slide2', 0.12], ['magin', 0.50], ['swap', 0.77]], shells: [['shell', 0.25], ['shell', 0.47], ['shell', 0.69], ['pump', 0.90], ['pump2', 0.97]],
   vent: [['vent', 0.10], ['ventshut', 0.80]], break: [['crackopen', 0.10], ['shell', 0.44], ['shell', 0.56], ['snapshut', 0.86]], twin: [['magout', 0.18], ['magin', 0.42], ['magin', 0.66], ['bolt2', 0.86]], snap: [['magout', 0.05], ['magin', 0.42]] };
 // Unpacked first, and the deep sounds that small speakers would lose.
 const FIRST = ['press', 'tick', 'wind', 'calm', 'tern', 'step', 'pulse', 'drums', 'boss'], WARM = { heart: 0.3, hurt: 0.35, wave: 0.3, enter: 0.26, step: 0.4, dead: 0.2 };

@@ -21,7 +21,7 @@ void main() {
   vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 o = vO / min(uSize, 3.2); float K = uEmberC.r / 2.2, life = 1. - smoothstep(0., .9, uDead), seed = vI.z * 3.7;
   vec3 q = o * 26.; float big = n3(o * 7. + 3.), a = n3(q), b = n3(q * 2.3 + 11.), ridge = 1. - abs(a * 2. - 1.), pore = smoothstep(.62, .80, b);
   float e = .02; vec3 g = vec3(n3(q + vec3(.35, 0., 0.)) - a, n3(q + vec3(0., .35, 0.)) - a, n3(q + vec3(0., 0., .35)) - a); vec3 Nb = normalize(N - (g - N * dot(g, N)) * .75); float nv = max(dot(Nb, V), 0.);
-  vec3 alb, em = vec3(0.); float wet = .85, sss = .55, sh = 0., near = 1.; vec3 glow = uGlow * (.55 + .45 * K);
+  vec3 alb, em = vec3(0.); float wet = .85, sss = .55, sh = 0., near = 1.; vec3 glow = uGlow * (.55 + .45 * K) * (uDead > 0. ? .30 : 1.);
   if (vI.y < 0.) { alb = uB * 1.3; em = glow * .09 * life; wet = 1.; }
   else if (vK.x < .5) { alb = mix(uA, uB, smoothstep(.28, .75, big * .6 + a * .4)); alb *= .62 + .6 * ridge; alb = mix(alb, uC * .8, pore * .35); em = glow * pow(ridge, 14.) * smoothstep(.50, .75, big) * (.16 + .14 * sin(uTime * 2.2 + o.y * 14. + seed * .01)) * life; }
   else if (vK.x < 1.5) { float band = .5 + .5 * sin((o.y * 60. + o.z * 34. + a * 7. + big * 5.)); alb = uC * mix(.22, 1.15, band * .6 + big * .45); alb = mix(alb, uA * 1.2, smoothstep(.52, .8, n3(o * 15. + 40.)) * .55); wet = .45; sss = .22; sh = 1.; em = glow * smoothstep(.86, .93, b) * .30 * life; }
@@ -32,7 +32,7 @@ void main() {
   vec3 amb = textureLod(uEnv, Nb, 5.).rgb * (.55 + .35 * Nb.y) + uAir[8] * .25; vec3 c = alb * (amb * 1.05 + sun * wrapd * .33 * mix(vec3(1.), vec3(1.15, .85, .75), sss * (1. - max(nl, 0.))) + lamps(vP, Nb) * 1.4);
   c += alb * uSunC * lit * pow(max(dot(-V, uSun), 0.), 3.) * sss * .22 * (1. - nv);                     // light through thin flesh
   vec3 H = normalize(uSun + V); float F = .035 + .965 * pow(1. - nv, 5.); c += (textureLod(uEnv, reflect(-V, Nb), 1.5 + sh * 2.).rgb * F * wet * .8 + sun * (pow(max(dot(Nb, H), 0.), mix(160., 30., sh)) * mix(.55, .12, sh)) * wet) * (.5 + .5 * ridge);
-  c += em + alb * max(vec3(.0), vec3(.24) - amb); c += glow * pow(1. - nv, 3.) * .13 * life; float crack = clamp(vS, 0., 1.); c = mix(c, glow * .55 * life + uB * .3, crack * smoothstep(.55, .85, b + crack * .25) * .8); c += (glow * .5 + vec3(.5)) * uFlash * (.35 + pow(1. - nv, 2.)); c = mix(c, c * .55 + glow * pow(1. - nv, 2.) * 1.1, uRim * .5);
+  c += em + alb * max(vec3(.0), vec3(.24) - amb); c += glow * pow(1. - nv, 3.) * .13 * life; float crack = clamp(vS, 0., 1.); c = mix(c, glow * .55 * life + uB * .3, crack * (uDead > 0. ? .4 * smoothstep(.88, .98, ridge) : .8 * smoothstep(.55, .85, b + crack * .25))); c += (glow * .5 + vec3(.5)) * uFlash * (uDead > 0. ? .4 : 1.) * (.35 + pow(1. - nv, 2.)); c = mix(c, c * .55 + glow * pow(1. - nv, 2.) * 1.1, uRim * .5);
   gl_FragColor = vec4(haze(c, vP, cameraPosition), 1.);
 }`;
 const STONE_FS = HEAD + /* glsl */`
