@@ -6,6 +6,7 @@ export class Job {
   get S() { return this.def.steps[this.i]; }
   // Moves on to the next step. again: the same step from its start, after you broke.
   next(again) {
+    if (!again) this.w.mercy = Math.max(0, (this.w.mercy ?? 0) - 1);
     const w = this.w; this.big = null; if (!again) { if (this.S?.opens) w.lift(this.S.opens); this.i++; this.wipe(); this.st = { t: 0 }; } else this.st = { ...this.st, t: 0, begun: false, wave: Math.max(-1, (this.st.wave ?? -1) - 1), rest: 1.5 }; this.queue = []; this.links = []; const S = this.S; this.bar = null; this.count = ''; if (!S) { this.over = true; w.say('jobDone', { job: this }); return; }
     if (S.at) this.P = { r: 12, y: 0, ...S.at }; if (S.text !== undefined) this.text = S.text; if (!again) for (const id of S.lines ?? []) w.say('line', { id, told: 1 }); STEP[S.do].start?.call(this, S, again); if (!again) w.say('jobStep', { job: this, i: this.i });
   }
