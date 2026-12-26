@@ -78,26 +78,28 @@ export class Other extends Mate {
   // All of them together do no more than two of the squad would. Far from you they only keep the others busy.
   fire(f, on, dt) { if (this.mode === 'roam' && f) { const w = this.w, n = w.mates.filter((m) => m.mode === 'roam' && m.foe && m.alive).length; this.K.dmg = this.dmg * Math.min(1, 1.7 / Math.max(1, n)) * (D2(f, w.p) > 40 ? 0.12 : 1) * (f.elite || f.K.boss ? 0.7 : 1); if ((f.elite || f.K.boss) && D2(f, w.p) > 40 && f.hp < f.max * 0.6) this.K.dmg = 0.01; } super.fire(f, on, dt); }
   // Whether a point can be a goal: inside the fight where there is one, and not over the edge.
-  fine(s) { const w = this.w; return w.land.edge(s.x, s.z) < -1.5 && (w.zone || w.home || w.within(s.x, s.z) < -1); }
+  fine(s) { const w = this.w; return w.land.edge(s.x, s.z) < -1.5 && (w.zone || w.home || w.within(s.x, s.z) < -1 || w.within(this.x, this.z) > -1); }
   pick(x, z, r, y) { const L = this.w.land, k = L.free(x, z, r, y); if (k < 0) return null; const s = L.spot(k); return this.fine(s) ? s : null; }
   // A place to fight from, seen from the enemy: with a view, not in front of your gun, and not on top of somebody.
   nest(f) {
     const w = this.w, p = w.p, r = w.crew.r, [lo, hi] = this.K.reach, from = Math.atan2(this.x - f.x, this.z - f.z); let best = null, bs = -1e9; for (let i = 0; i < 7; i++) { const a = from + r.range(-1.3, 1.3), d = r.range(lo, hi), s = this.pick(f.x + Math.sin(a) * d, f.z + Math.cos(a) * d, 2, f.y); if (!s) continue; let v = r() - D2(s, this) * 0.08 - Math.max(0, D2(s, p) - 30) * 0.2; if (w.land.sees(s.x, s.y + this.eye, s.z, f.x, f.mid, f.z)) v += 2.6; const qx = s.x - p.x, qz = s.z - p.z, ahead = -qx * Math.sin(p.yaw) - qz * Math.cos(p.yaw), off = Math.abs(qx * Math.cos(p.yaw) - qz * Math.sin(p.yaw)); if (ahead > 0 && off < 2 + ahead * 0.14) v -= 4; if (D2(s, p) < 4) v -= 3; for (const m of w.mates) if (m !== this && D2(m.goal ?? m, s) < 4) v -= 2; if (v > bs) { bs = v; best = s; } } return best;
   }
   // The next piece of a longer way.
-  towards(g) { const m = D2(g, this); if (m < 28) return this.pick(g.x, g.z, 5) ?? null; const r = this.w.crew.r, a = Math.atan2(g.x - this.x, g.z - this.z); for (let i = 0; i < 8; i++) { const b = a + r.range(-0.25, 0.25) * (1 + i), s = this.pick(this.x + Math.sin(b) * 22, this.z + Math.cos(b) * 22, 4); if (s) return s; } return null; }
+  towards(g) { const m = D2(g, this); if (m < 28) return this.pick(g.x, g.z, 5) ?? null; const W = this.w.land.way(this.x, this.z, g.x, g.z, 24000, this.y); if (W?.length) { let s = null, x = this.x, z = this.z, l = 0; for (const q of W) { l += Math.hypot(q.x - x, q.z - z); if (s && l > 26) break; s = q; x = q.x; z = q.z; } if (D2(s, g) < m - 1) return s; } const r = this.w.crew.r, a = Math.atan2(g.x - this.x, g.z - this.z); for (let i = 0; i < 8; i++) { const b = a + r.range(-0.25, 0.25) * (1 + i), s = this.pick(this.x + Math.sin(b) * 22, this.z + Math.cos(b) * 22, 4); if (s) return s; } return null; }
   // What to do next when nobody is shooting.
   plan() {
     const w = this.w, p = w.p, r = w.crew.r, d = D2(this, p), J = [w.event, w.job].find((j) => j && !j.over && j.P), was = this.kindOf; this.path = null; this.pace = r.range(3.8, 5.2); let g = null, stay = r.range(2, 7);
     if (this.going) { const a = Math.atan2(this.x - p.x, this.z - p.z) + r.range(-0.8, 0.8); g = this.towards({ x: this.x + Math.sin(a) * 30, z: this.z + Math.cos(a) * 30 }); this.kindOf = 'go'; stay = 0.5; this.pace = 6.5; }
-    else if (d > 72) { g = this.towards(p); this.kindOf = 'walk'; this.pace = 8.4; stay = 0.4; }
-    else if (J && w.zone && D2(J.P, p) < 130 && (w.event ? r() < 0.85 : r() < 0.5)) { const far = D2(J.P, this) > 24, a = r() * 6.283, q = r.range(5, 13); g = this.towards(far ? J.P : { x: J.P.x + Math.sin(a) * q, z: J.P.z + Math.cos(a) * q }); this.kindOf = 'event'; this.pace = far ? 8.2 : 3.6; stay = far ? 0.2 : r.range(3, 7); }
-    else if ((r() < 0.34 && was !== 'you') || !w.zone) { const a = r() * 6.283, q = w.zone ? r.range(3.2, 5) : r.range(4, 12); g = d < 28 ? this.pick(p.x + Math.sin(a) * q, p.z + Math.cos(a) * q, 2, p.y) : this.towards(p); this.kindOf = 'you'; this.pace = d > 14 ? 7.2 : 4; stay = r.range(3, 6); }
+    else if (d > (!w.zone ? 30 : w.job ? 48 : 72)) { g = this.towards(p); this.kindOf = 'walk'; this.pace = 8.4; stay = 0.4; }
+    else if (J && w.zone && D2(J.P, p) < 130 && r() < (w.event ? 0.85 : w.job.def.quick ? 0.95 : 0.6)) { const far = D2(J.P, this) > 24, a = r() * 6.283, q = r.range(5, 13); g = this.towards(far ? J.P : { x: J.P.x + Math.sin(a) * q, z: J.P.z + Math.cos(a) * q }); this.kindOf = 'event'; this.pace = far ? 8.2 : 3.6; stay = far ? 0.2 : r.range(3, 7); }
+    else if ((r() < 0.34 && was !== 'you') || !w.zone) { const a = r() * 6.283, q = w.zone ? r.range(3.2, 5) : r.range(4, 12); g = d < 28 ? this.pick(p.x + Math.sin(a) * q, p.z + Math.cos(a) * q, 2, p.y) : this.towards(p); this.kindOf = 'you'; this.pace = this.late ? 9 : d > 14 ? 7.2 : 4; stay = w.zone ? r.range(3, 6) : r.range(0.6, 2); }
     else { const L = w.places.filter((P, i) => i && D2(P, p) < 75); const P = L.length && r() < 0.6 ? L[r.int(0, L.length - 1)] : null, a = r() * 6.283, q = P ? r() * P.r * 0.8 : r.range(14, 42), o = P ?? p; g = this.towards({ x: o.x + Math.sin(a) * q, z: o.z + Math.cos(a) * q }); this.kindOf = 'walk'; }
     this.goal = g; this.stay = stay; this.think = g ? 14 : 0.6;
   }
   roam(dt) {
     const w = this.w, p = w.p, c = w.crew, r = c.r, dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz); this.age += dt; this.kick = Math.max(0, this.kick - dt * 7); this.hurt = Math.max(0, this.hurt - dt * 5); this.calm += dt; this.life -= dt; this.met -= dt; this.think -= dt; if (this.calm > 5) this.hp = Math.min(this.max, this.hp + this.max * 0.14 * dt); if ((this.look -= dt) < 0) { this.look = 0.32 + r() * 0.15; this.choose(); }
+    // The fight has begun without it: it comes running.
+    const late = !w.zone && w.state === 'fight' && w.within(this.x, this.z) > 0; if (late && !this.late) this.think = -1; this.late = late;
     const f = this.foe && !this.foe.dead ? this.foe : (this.foe = null); let want = [0, 0], turn = this.yaw, tilt = 0; const help = c.help === this && p.down > 0;
     if (help) { if (this.kindOf !== 'help' || this.think < 0) { this.goal = { x: p.x, y: p.y, z: p.z }; this.path = null; this.think = 0.8; this.kindOf = 'help'; } if (d > 1.5) want = this.follow(this.goal, 9.6); }
     else if (f) { if (this.kindOf !== 'fight' || !this.goal || this.think < 0) { this.goal = this.nest(f) ?? this.towards(f); this.path = null; this.kindOf = 'fight'; this.think = r.range(2.8, 5.5); } if (this.goal) want = this.follow(this.goal, D2(this, f) > 24 ? 8.6 : this.K.walk * (this.burst > 0 ? 0.45 : 1)); }

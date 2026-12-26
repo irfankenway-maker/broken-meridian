@@ -170,14 +170,14 @@ export const MISSIONS = [
 // Which beacon burns after which mission. Bo sees to the one at the Slipway.
 export const BEACONS = { m1: [66, -30], m2: [0, 94], m4: [6, -66] };
 // The raid. Unlike a mission it can be done again and again, at any danger.
-export const RAID = { id: 'raid', raid: 1, name: 'The Last Bell', map: 'bell', tale: 'In the hour the ring broke, one bell began to ring and never finished. When it does, the rest of the ring falls. Go down and stop it.', steps: [
+export const RAID = { id: 'raid', raid: 1, press: 2, hard: 1.35, name: 'The Last Bell', map: 'bell', tale: 'In the hour the ring broke, one bell began to ring and never finished. When it does, the rest of the ring falls. Go down and stop it.', steps: [
   { do: 'go', at: { x: 6, z: -48, r: 22 }, r: 26, text: 'Go down the Last Stair', lines: ['r_hail', 'r_bo'] },
   { do: 'fight', at: { x: 6, z: -48, r: 22 }, text: 'Break the hunters in the Rope Yard', lines: ['r_yard'], opens: 1, waves: [{ splinter: 4 }, { prism: 3, lancer: 1 }, { splinter: 5, prism: 1 }, { warden: 1, lancer: 1, prism: 3 }] },
-  { do: 'bells', at: { x: -16, z: -110, r: 23 }, wake: 2, text: 'Break the bell that lights up', lines: ['b_bells'], good: ['b_good'], opens: 2, bells: BELLS.yard, need: 4, keep: 4, every: 3, waves: [{ splinter: 3 }, { lancer: 1, prism: 1 }, { warden: 1, splinter: 2 }] },
+  { do: 'bells', at: { x: -16, z: -110, r: 23 }, wake: 2, text: 'Break the bell that lights up', lines: ['b_bells'], good: ['b_good'], opens: 2, bells: BELLS.yard, need: 4, keep: 4, every: 3, waves: [{ splinter: 3 }, { lancer: 1, prism: 1 }, { warden: 1, splinter: 2 }, { lancer: 2, splinter: 3 }] },
   { do: 'chest', at: { x: -15, z: -117, r: 8 }, kind: 'event', wait: 1, text: 'Open the crate', lines: ['r_open'] },
   { do: 'lead', at: { x: -12, z: -124, r: 9 }, path: LEAD, speed: 1.75, ring: 6, old: 1, keep: 4, every: 2.4, kinds: ['splinter', 'prism', 'splinter', 'lancer', 'prism'], text: 'Walk with the light', lines: ['r_lamp', 'r_dark'] },
-  { do: 'fight', at: { x: 12, z: -178, r: 23 }, text: 'Break the choir in the Dark Nave', waves: [{ prism: 3, splinter: 3 }, { lancer: 2, warden: 1, splinter: 2 }] },
-  { do: 'hunt', at: { x: 12, z: -178, r: 23 }, kind: 'warden', name: 'Halm, Who Holds the Rope', hp: 11, big: 1.7, wake: 6, fury: 1, note: 'Break its pane, or get behind it', note2: 'It is angry now', text: 'Break Halm, Who Holds the Rope', lines: ['r_halm'], opens: 3, adds: { prism: 2, lancer: 1 } },
+  { do: 'fight', at: { x: 12, z: -178, r: 23 }, text: 'Break the choir in the Dark Nave', waves: [{ prism: 3, splinter: 3 }, { warden: 1, prism: 3 }, { lancer: 2, warden: 1, splinter: 2 }, { warden: 2, prism: 2, splinter: 3 }] },
+  { do: 'hunt', at: { x: 12, z: -178, r: 23 }, kind: 'warden', name: 'Halm, Who Holds the Rope', hp: 24, big: 1.7, wake: 6, fury: 1, rage: 6, note: 'Break its pane, or get behind it', note2: 'It calls spears from above. Keep moving', text: 'Break Halm, Who Holds the Rope', lines: ['r_halm'], opens: 3, adds: { prism: 2, lancer: 1 } },
   { do: 'chest', at: { x: 11, z: -190, r: 8 }, kind: 'great', wait: 1, text: 'Open the crate' },
   { do: 'toller', at: { x: 0, z: -252, r: 27 }, stand: [0, -290.5], rim: [18.3, 11.7], back: [0, -230], bells: BELLS.floor, open: 13, keep: 2, every: 5, kinds: ['splinter', 'prism', 'splinter'], text: 'Silence the Toller', lines: ['r_see'], says: ['r_toller', 'b_shut'], heart: 'r_heart', stages: ['r_two', 'b_three'] },
   { do: 'chest', at: { x: 0, z: -250, r: 8 }, kind: 'raid', wait: 1, text: 'Open the crate', lines: ['r_won', 'r_won2', 'r_won3'] } ] };

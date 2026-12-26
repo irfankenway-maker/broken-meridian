@@ -18,20 +18,22 @@ const CAPS = { reef: [['shellback', 'The Patient Wall'], ['spitter', 'Old Mother
 export const cap = (r, race) => { const [kind, name] = r.pick(CAPS[race]); return { kind, name, hp: might(kind) }; };
 export const kinds = (r, race) => r.shuffle(SIDES[race].team.slice());
 // The goals a part of a strike can have. Each takes the place and the people, and gives one or two steps.
+// Half way through, a whole wave comes at once (rush).
 const GOAL = {
-  clear: (r, at, race, o) => [{ do: 'fight', at, text: o.clear ?? 'Clear them out', waves: [r.pick(FIRST[race]), ...r.shuffle(THEN[race].slice()).slice(0, 2), r.pick(LAST[race])] }],
-  nests: (r, at, race, o) => [{ do: 'break', at, nests: 6, keep: 5, kinds: kinds(r, race), text: o.nests ?? 'Burst the six nests', lines: ['g_nests'] }],
-  coils: (r, at, race, o) => [{ do: 'break', at, coils: 6, keep: 5, kinds: kinds(r, race), text: o.coils ?? 'Break the six pylons', lines: ['g_coils'] }],
-  hold: (r, at, race, o) => [{ do: 'hold', at: { ...at, r: 13 }, secs: 60, keep: 5, kinds: kinds(r, race), text: o.hold ?? 'Hold the circle until the beacon wakes', lines: ['g_hold'] }],
-  carry: (r, at, race, o) => [{ do: 'carry', at, items: around(r, at, 4), keep: 5, kinds: kinds(r, race), text: o.carry ?? 'Pick up a power cell', bring: o.bring ?? 'Bring it to the circle', lines: ['g_carry'] }],
-  hunt: (r, at, race, o) => [{ do: 'fight', at, text: o.clear ?? 'Clear them out', waves: [r.pick(FIRST[race]), ...r.shuffle(THEN[race].slice()).slice(0, 2)] }, { do: 'hunt', at, wake: 30, big: 1.4, ...cap(r, race), text: 'Break their captain', adds: r.pick(FIRST[race]) }],
-  war: (r, at, race) => { const b = r.pick(Object.keys(SIDES).filter((q) => q !== race)), W = war(r, race, b); return [{ do: 'war', at, wake: 24, need: 20, teams: W.teams, text: 'Two peoples fight here. Break whoever stands', lines: ['g_war'] }, { do: 'hunt', at, wake: 40, sides: W.sides, text: 'Break the captain that is left' }]; },
+  clear: (r, at, race, o) => [{ do: 'fight', at, text: o.clear ?? 'Clear them out', waves: [r.pick(FIRST[race]), ...r.shuffle(THEN[race].slice()).slice(0, 3), r.pick(LAST[race])] }],
+  nests: (r, at, race, o) => [{ do: 'break', at, nests: 7, keep: 5, every: 2.4, rush: r.pick(LAST[race]), kinds: kinds(r, race), text: o.nests ?? 'Burst the seven nests', lines: ['g_nests'] }],
+  coils: (r, at, race, o) => [{ do: 'break', at, coils: 7, keep: 5, every: 2.4, rush: r.pick(LAST[race]), kinds: kinds(r, race), text: o.coils ?? 'Break the seven pylons', lines: ['g_coils'] }],
+  hold: (r, at, race, o) => [{ do: 'hold', at: { ...at, r: 13 }, secs: 80, keep: 6, every: 2.2, rush: r.pick(LAST[race]), kinds: kinds(r, race), text: o.hold ?? 'Hold the circle until the beacon wakes', lines: ['g_hold'] }],
+  carry: (r, at, race, o) => [{ do: 'carry', at, items: around(r, at, 6), keep: 6, every: 2, rush: r.pick(LAST[race]), kinds: kinds(r, race), text: o.carry ?? 'Pick up a power cell', bring: o.bring ?? 'Bring it to the circle', lines: ['g_carry'] }],
+  hunt: (r, at, race, o) => [{ do: 'fight', at, text: o.clear ?? 'Clear them out', waves: [r.pick(FIRST[race]), ...r.shuffle(THEN[race].slice()).slice(0, 3)] }, { do: 'hunt', at, wake: 30, big: 1.4, fury: 1, ...cap(r, race), text: 'Break their captain', adds: r.pick(FIRST[race]) }],
+  war: (r, at, race) => { const b = r.pick(Object.keys(SIDES).filter((q) => q !== race)), W = war(r, race, b); return [{ do: 'war', at, wake: 24, need: 34, keep: 9, teams: W.teams, text: 'Two peoples fight here. Break whoever stands', lines: ['g_war'] }, { do: 'hunt', at, wake: 40, sides: W.sides, text: 'Break the captain that is left' }]; },
 };
 // Spots for things to carry: spread around the place, far enough to be a walk and near enough to see.
 export const around = (r, at, n) => { const a = r() * 6.283, L = []; for (let i = 0; i < n; i++) { const b = a + i / n * 6.283 + r.range(-0.3, 0.3), d = Math.min(at.r * 0.8, 17) * r.range(0.8, 1); L.push([at.x + Math.sin(b) * d, at.z + Math.cos(b) * d]); } return L; };
 // Puts a run together: one goal for each part, never the same twice, then the end of it.
 function build(r, w, race, parts, end, words = {}) {
-  const k = turn(r, w, race); let bag = r.shuffle(Object.keys(GOAL)); const L = []; for (const P of parts) { const can = bag.filter((g) => !P.no?.includes(g)), g = can[0] ?? 'clear', S = GOAL[g](r, P.at, P.race ?? race, { ...words, ...P }); bag = bag.filter((q) => q !== g); if (P.lines) S[0].lines = [...P.lines, ...(S[0].lines ?? [])]; if (P.opens) S.at(-1).opens = P.opens; if (k === 'captains' && g !== 'hunt' && g !== 'war') { const o = S.at(-1), open = o.opens; delete o.opens; S.push({ do: 'hunt', at: P.at, wake: 30, big: 1.3, ...cap(r, P.race ?? race), text: 'Break their captain', ...(open ? { opens: open } : {}) }); } L.push(...S); } return [...L, ...end];
+  const k = turn(r, w, race); w.bite *= words.bite ?? 1.15; w.press = 2; // press: more of them shoot at once, and who falls again and again has less time to be helped up
+  let bag = r.shuffle(Object.keys(GOAL)); const L = []; for (const P of parts) { const can = bag.filter((g) => !P.no?.includes(g)), g = can[0] ?? 'clear', S = GOAL[g](r, P.at, P.race ?? race, { ...words, ...P }); bag = bag.filter((q) => q !== g); if (P.lines) S[0].lines = [...P.lines, ...(S[0].lines ?? [])]; if (P.opens) S.at(-1).opens = P.opens; if (k === 'captains' && g !== 'hunt' && g !== 'war') { const o = S.at(-1), open = o.opens; delete o.opens; S.push({ do: 'hunt', at: P.at, wake: 30, big: 1.3, fury: 1, ...cap(r, P.race ?? race), text: 'Break their captain', ...(open ? { opens: open } : {}) }); } L.push(...S); } return [...L, ...end];
 }
 const at = (x, z, r) => ({ x, z, r }), spoils = (x, z, lines) => ({ do: 'chest', at: at(x, z, 8), kind: 'strike', wait: 1, text: 'Open the crate', lines });
 export const STRIKES = [
@@ -41,37 +43,39 @@ export const STRIKES = [
       { at: r.pick([at(4, 18, 24), at(-76, -30, 22)]) },
       { at: at(76, -26, 22), race: r() < 0.6 ? 'stone' : 'reef' }, { at: at(0, -76, 27) },
     ], [
-      { do: 'boss', at: { ...at(0, -76, 30), y: 0 }, stand: [0, -76], back: [0, -48], kind: 'oldbloom', hp: 1.7, text: 'Break the Old Bloom', lines: ['a_near'], says: ['a_boss'], stages: ['a_half', 'a_low'] }, spoils(0, -58, ['a_won', 'a_won2']) ]) },
+      { do: 'boss', at: { ...at(0, -76, 30), y: 0 }, stand: [0, -76], back: [0, -48], kind: 'oldbloom', hp: 1.8, text: 'Break the Old Bloom', lines: ['a_near'], says: ['a_boss'], stages: ['a_half', 'a_low'] }, spoils(0, -58, ['a_won', 'a_won2']) ], { bite: 1.65 }) },
   { id: 'sCount', strike: 1, name: 'The Last Assessment', map: 'tide', start: [0, 111, 0], guns: ['kestrel', 'wren'], tale: 'Machines of a dead race have come to weigh the harbour, piece by piece. What they have weighed, they take.', says: { start: ['c_hail', 'c_bo'], won: ['c_won', 'c_won2'] },
     steps: (r, w) => build(r, w, 'stone', [
       { at: r.pick([at(-56, 48, 23), at(66, 58, 20)]), lines: ['c_first'] },
       { at: r.pick([at(6, 14, 26), at(78, -24, 20)]) },
       { at: at(-78, -34, 21), race: r() < 0.6 ? 'stone' : 'glass' }, { at: at(0, -78, 27) },
     ], [
-      { do: 'boss', at: at(0, -78, 32), stand: [2, -86], back: [0, -50], kind: 'assayer', hp: 1.7, text: 'Take the Assayer apart', lines: ['c_near'], says: ['c_boss'], stages: ['c_half', 'c_low'] }, spoils(0, -72, ['c_won', 'c_won2']) ]) },
+      { do: 'boss', at: at(0, -78, 32), stand: [2, -86], back: [0, -50], kind: 'assayer', hp: 2.5, text: 'Take the Assayer apart', lines: ['c_near'], says: ['c_boss'], stages: ['c_half', 'c_low'] }, spoils(0, -72, ['c_won', 'c_won2']) ]) },
   { id: 'sThrone', strike: 1, name: 'An Empty Chair', map: 'crown', start: [0, 5, 0], guns: ['coot'], tale: 'The Glazier is gone and the Crown stands empty. Two peoples have noticed, and neither of them likes to share.', says: { start: ['e_hail', 'e_bo'], won: ['e_won', 'e_won2'] },
     steps: (r, w) => { const [one, two] = r() < 0.5 ? ['reef', 'stone'] : ['stone', 'reef']; return build(r, w, one, [
       { at: at(2, -44, 21), opens: 1, lines: ['e_first'], no: ['war'] },
       { at: at(-20, -106, 23), opens: 2, race: r.pick([one, two]) },
       { at: at(8, -168, 23), opens: 3, race: two },
     ], [
-      { do: 'hunt', at: at(0, -236, 26), wake: 4, kind: 'hammer', name: 'The Fair Share', hp: 12, big: 1.55, fury: 1, note: 'Shoot its plates off, or get behind it', note2: 'It is angry now', text: 'Break the one who sat down', lines: ['e_near'], says: ['e_boss'], adds: { rifleman: 2, drone: 1 } },
-      { do: 'hunt', at: at(0, -236, 26), wake: 40, kind: 'brood', name: 'The Rightful Heir', hp: 11, big: 1.7, fury: 1, note: 'Keep moving. It fills the floor with small ones', note2: 'It is about to burst', text: 'And the one who came to take the chair', lines: ['e_two'], adds: { runner: 3, spitter: 1 } }, spoils(0, -236, ['e_won', 'e_won2']) ]); } },
+      { do: 'fight', at: at(0, -236, 26), text: 'Both peoples want the Crown. Empty it', lines: ['e_near'], waves: [r.pick(FIRST[one]), { ...r.pick(FIRST[one]), ...r.pick(FIRST[two]) }, { ...r.pick(THEN[one]), ...r.pick(THEN[two]) }] },
+      { do: 'hunt', at: at(0, -236, 26), wake: 4, kind: 'hammer', name: 'The Fair Share', hp: 21, big: 1.55, fury: 1, rage: 6, note: 'Shoot its plates off, or get behind it', note2: 'Two rings now. Jump twice', text: 'Break the one who sat down', says: ['e_boss'], adds: { rifleman: 2, drone: 1 } },
+      { do: 'hunt', at: at(0, -236, 26), wake: 40, kind: 'brood', name: 'The Rightful Heir', hp: 19, big: 1.7, fury: 1, rage: 5, note: 'Keep moving. It fills the floor with small ones', note2: 'It spits now. Stay off the acid', text: 'And the one who came to take the chair', lines: ['e_two'], adds: { runner: 3, spitter: 1 } }, spoils(0, -236, ['e_won', 'e_won2']) ]); } },
   { id: 'sBelow', strike: 1, name: 'What Grew Below', map: 'bell', start: [0, 5, 0], guns: ['ibis'], tale: 'Since the bell stopped ringing, something under the ring has started to grow. It likes the quiet. It also bites.', says: { start: ['u_hail', 'u_bo'], won: ['u_won', 'u_won2'] },
     steps: (r, w) => build(r, w, 'reef', [
       { at: at(6, -48, 20), opens: 1, lines: ['u_first'] },
       { at: at(-16, -110, 21), opens: 2, race: r.pick(['reef', 'glass']) },
       { at: at(12, -178, 21), opens: 3 },
     ], [
-      { do: 'hunt', at: at(0, -246, 20), wake: 5, kind: 'shellback', name: 'Grandmother Hull', hp: 20, big: 2.0, fury: 1, note: 'Let it run past you, then shoot its soft side', note2: 'She is angry now, and faster', text: 'Break Grandmother Hull', lines: ['u_near'], says: ['u_boss'], adds: { runner: 3, spitter: 1 } }, spoils(0, -244, ['u_won', 'u_won2']) ]) },
+      { do: 'fight', at: at(0, -246, 20), text: 'Clear the floor over the edge', lines: ['u_near'], waves: [r.pick(FIRST.reef), ...r.shuffle(THEN.reef.slice()).slice(0, 3), r.pick(LAST.reef)] },
+      { do: 'hunt', at: at(0, -246, 20), wake: 5, kind: 'shellback', name: 'Grandmother Hull', hp: 34, big: 2.0, fury: 1, rage: 7, note: 'Let it run past you, then shoot its soft side', note2: 'She leaks acid where she runs', text: 'Break Grandmother Hull', says: ['u_boss'], adds: { runner: 3, spitter: 1 } }, spoils(0, -244, ['u_won', 'u_won2']) ], { bite: 1.85 }) },
   { id: 'sThree', strike: 1, name: "Everybody's Harbour", map: 'tide', start: [38, 80, -0.88], guns: ['dipper'], tale: 'Glass, stone and reef have all sent someone to claim the harbour on the same evening. Bo says it is a party. It is not a party.', says: { start: ['p_hail', 'p_bo'], won: ['p_won', 'p_won2'] },
-    steps: (r, w) => { const [a, b, c] = r.shuffle(['glass', 'reef', 'stone']), W = war(r, a, b), V = war(r, r.pick([a, b]), c), big = W.sides.map((q) => ({ ...q, hp: Math.round(q.hp * 2.2 * 10) / 10 })); return build(r, w, c, [
+    steps: (r, w) => { const [a, b, c] = r.shuffle(['glass', 'reef', 'stone']), W = war(r, a, b), V = war(r, r.pick([a, b]), c), big = W.sides.map((q) => ({ ...q, hp: Math.round(q.hp * 5.6 * 10) / 10 })); return build(r, w, c, [
       { at: at(66, 58, 20), no: ['war'], lines: ['p_first'] },
       { at: r.pick([at(78, -24, 20), at(6, 14, 26)]), race: r.pick([a, b]), no: ['war'] }, { at: at(-56, 48, 23), race: r.pick([a, b, c]), no: ['war'] },
     ], [
-      { do: 'war', at: at(-78, -34, 21), wake: 24, need: 18, teams: V.teams, text: 'Two peoples fight at the Locks. Break whoever stands', lines: ['g_war'] }, { do: 'hunt', at: at(-78, -34, 21), wake: 40, sides: V.sides, text: 'Break the captain that is left' },
-      { do: 'war', at: at(0, -78, 28), wake: 24, need: 24, keep: 8, teams: W.teams, text: 'The last of them meet at the Breaker. Go and spoil it', lines: ['p_near'] },
-      { do: 'hunt', at: at(0, -78, 28), wake: 50, big: 1.7, fury: 1, sides: big, note: 'It won. Take that away from it', note2: 'It is angry now', text: 'Break whoever won', says: ['p_boss'], adds: { splinter: 2, runner: 2, rifleman: 1 } }, spoils(0, -72, ['p_won', 'p_won2']) ]); } },
+      { do: 'war', at: at(-78, -34, 21), wake: 24, need: 26, keep: 8, teams: V.teams, text: 'Two peoples fight at the Locks. Break whoever stands', lines: ['g_war'] }, { do: 'hunt', at: at(-78, -34, 21), wake: 40, sides: V.sides, text: 'Break the captain that is left' },
+      { do: 'war', at: at(0, -78, 28), wake: 24, need: 32, keep: 9, teams: W.teams, text: 'The last of them meet at the Breaker. Go and spoil it', lines: ['p_near'] },
+      { do: 'hunt', at: at(0, -78, 28), wake: 50, big: 1.7, fury: 1, rage: 5.5, sides: big, note: 'It won. Take that away from it', note2: 'It calls fire from above. Keep moving', text: 'Break whoever won', says: ['p_boss'], adds: { splinter: 2, runner: 2, rifleman: 1 } }, spoils(0, -72, ['p_won', 'p_won2']) ]); } },
 ];
 // Spoken lines of the strikes, as in LINES: id: [who, text].
 export const STRIKE_LINES = {
