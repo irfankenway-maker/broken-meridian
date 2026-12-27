@@ -64,3 +64,9 @@ Raise `version` in `package.json`, `package-lock.json`, `desktop/package.json` a
 Gun recordings: Free Firearm Sound Library (CC0) by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney. Ground surfaces: see `tools/tex.py`. Fonts: Saira (OFL). Everything else is made by the code in `tools/`.
 - `src/gfx/crowd.js` draws everything that stands in a land (houses, stalls, stones). Every copy is judged on its own: outside the picture it is skipped, far away it uses its simple shape (`housel`, `talll`, or fewer faces for big rocks), and when it is only a few dots big it is left out. `near` and `tiny` in `LEVELS` (view.js) set how early.
 - `paint(colours, { skin: 1 })` turns the steel slot into skin (used for Ilse's face).
+
+## Notes and guide in the game
+- Every release starts with a new entry at the top of `src/news.js` (a test compares it with the version in package.json). `show: 1` opens the notes by themselves once, for people who have played before. Use it for updates worth telling.
+- `src/guide.js` is the guide. When a rule, a place, a gun or an enemy changes, change it there too. The same facts stand in the guide document that the player has.
+- `python3 scripts/foes.py [names]` takes the portraits of the enemies again and prints where their light sits in the picture.
+- A reset goes through `wipe()` in save.js and `anew()` in main.js, which makes sure that the fight you were in does not write itself back.
