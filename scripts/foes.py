@@ -1,0 +1,13 @@
+# Takes the portraits of all enemies for the guide from the game itself: python3 scripts/foes.py [names]. Writes public/art/foe/*.webp and prints where the light of each sits in its picture, for src/guide.js.
+import subprocess, sys, os, re, json; from PIL import Image
+# land, x, z, which way you look, how far it is turned away, how much room is around it, and what else to set
+CROWN, TIDE = "'crown'|4|-206|0", "'tide'|10|62|.12"; J = "'jungle'|m.start.x|m.start.z|m.start.yaw"
+L = {'splinter': (CROWN, .75, 1.5, ''), 'shardling': (CROWN, .5, 1.22, ''), 'prism': (CROWN, .35, 1.2, 'f.ready=1;'), 'lancer': (CROWN, .8, 1.22, 'f.ready=1;'), 'warden': (CROWN, .55, 1.18, ''), 'glazier': (CROWN, .45, 1.22, ''),
+     'runner': (J, 2.2, 1.28, ''), 'spitter': (J, .6, 1.3, ''), 'snare': (J, .4, 1.2, 'f.up=1;f.gape=.8;'), 'brood': (J, 2.3, 1.35, ''), 'shellback': (J, 2.2, 1.4, ''), 'oldbloom': (J, 0, 1.28, 'f.up=1;f.lid=[1,0,0];f.pod=0;f.openT=3;'),
+     'rifleman': (TIDE, .5, 1.22, 'f.ready=1;'), 'guard': (TIDE, .6, 1.2, 'f.ready=1;'), 'drone': (TIDE, .5, 1.35, ''), 'siege': (TIDE, .9, 1.75, 'f.planted=1;f.dug=1;'), 'hammer': (TIDE, .45, 1.2, ''), 'assayer': (TIDE, .4, 1.4, '')}
+want, out, S = (sys.argv[1].split(',') if len(sys.argv) > 1 else list(L)), '/tmp/portraits', []
+for k in want:
+    at, turn, room, more = L[k]; m, x, z, yaw = at.split('|')
+    S.append(f"const g=bm.game; await g.travel({m}); g.fresh({{quiet:true,seed:5,twist:null,first:{{}}}}); const w=g.w,q=w.p,m=g.land.map; w.foes=[]; q.x={x};q.z={z};q.yaw={yaw};q.y=g.land.floor(q.x,q.z); g.view.fov=26; g.view.fade=1; const H=new Foe(w,'{k}',q.x,q.y,q.z,{{}}).b.h, D=H*{room}/2/Math.tan(13*Math.PI/180), x=q.x-Math.sin(q.yaw)*D, z=q.z-Math.cos(q.yaw)*D, f=new Foe(w,'{k}',x,g.land.floor(x,z,q.y+1),z,{{}}); w.foes=[f]; f.form=0;f.wait=99;f.idle=false; {more} f.yaw=Math.atan2(q.x-x,q.z-z)+{turn}; f.gait=1.1; f.set(); q.y=f.y+(f.K.fly?f.air:0)+H*.48-1.65+D*.12; q.pitch=-Math.atan(.12); for(let i=0;i<30;i++){{f.age+=.03;f.set();g.view.update(.03,w,[0,0]);}} document.querySelectorAll('#app > *').forEach((e)=>{{if(e.id!=='c')e.style.display='none'}}); g.view.paint(undefined,false); const v=new (g.view.cam.position.constructor)(...f.ember).project(g.view.cam); return ['{k}',Math.round(50+v.x*50),Math.round(50-v.y*50)]")
+r = subprocess.run(['node', 'scripts/shots.mjs', out, ';;'.join(S), '480', '480', 'keys'], capture_output=True, text=True).stdout; print(r); os.makedirs('public/art/foe', exist_ok=True)
+for i, k in enumerate(want): Image.open(f'{out}/{i:02d}.png').convert('RGB').resize((400, 400), Image.LANCZOS).save(f'public/art/foe/{k}.webp', quality=78, method=6)

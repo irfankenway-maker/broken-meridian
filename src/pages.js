@@ -6,7 +6,7 @@ import { TWISTS } from './sim/world.js';
 import { CLASSES, ORDER, SLOTS, SLOT, OPENS } from './sim/classes.js';
 import { MISSIONS, LINES } from './sim/story.js'; import { STRIKES } from './sim/strikes.js';
 import * as gear from './gear.js'; import * as book from './book.js'; import { today, waiting } from './goals.js';
-import { arrow, thing } from './hud.js'; import { PAD_NAMES } from './binds.js'; import { clamp } from './rng.js'; import { named } from './files.js';
+import { arrow, thing } from './hud.js'; import { PAD_NAMES, JOBS, label } from './binds.js'; import { GUIDE, DOES, BRIEF as BRIEF_K } from './guide.js'; import { NEWS, unread } from './news.js'; import { HERE } from './update.js'; import { clamp } from './rng.js'; import { named } from './files.js';
 
 export const art = (n) => '/' + named(`art/${n}.webp`), clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 // Pages with sheets. LB and RB turn them.
@@ -21,8 +21,39 @@ const pic = (K) => (K.run ? 'fall' : K.job === 'raid' ? 'bell' : K.job && K.job 
 // The same tale in a few words, for the small cards.
 const BRIEF = { m1: 'Light a beacon over the drowned harbour.', m2: 'Find out who pulls at the falling tower.', m3: 'Something up there sings. Make it stop.', m4: 'Something is coming down the wave.', sGarden: 'Free the heart of the old garden.', sCount: 'Machines weigh the harbour.', sThrone: 'Two peoples want the empty Crown.', sBelow: 'Something grows down there. It bites.', sThree: 'Everyone wants the harbour at once.' };
 // Cards of every size: as many whole lines as there is room for, never half a line.
-export function fit(page) { for (const p of page.querySelectorAll('.spot p, .pw p')) { p.style.webkitLineClamp = ''; const h = parseFloat(getComputedStyle(p).lineHeight); if (h && p.scrollHeight > p.clientHeight + 1) p.style.webkitLineClamp = Math.max(1, Math.floor((p.clientHeight + 2) / h)); } }
+export function fit(page) { for (const p of page.querySelectorAll('.spot p, .pw p')) { p.style.webkitLineClamp = ''; const h = parseFloat(getComputedStyle(p).lineHeight); if (h && p.scrollHeight > p.clientHeight + 1) p.style.webkitLineClamp = Math.max(1, Math.floor((p.clientHeight + 2) / h)); } const T = page.querySelector('.text'); if (T) { const more = () => T.classList.toggle('more', T.scrollTop + T.clientHeight < T.scrollHeight - 6); T.onscroll = more; more(); } }
+// Words with {fire} and the like in them: the button it is on right now, whatever you play with.
+// On a phone the button for a find has no name, only its picture.
+const say = (t, dev) => t.replace(/\{(\w+)\}/g, (_, k) => `<kbd>${dev === 'touch' && k === 'wear' ? `${icon('wear')} button` : label(k, dev)}</kbd>`);
+const rowsOf = (L, dev, c = '') => `<div class="rl ${c}">${L.map(([i, b, t]) => `<div>${icon(i)}<p><b>${b}</b>${say(t, dev)}</p></div>`).join('')}</div>`;
+// The kinds of blocks the guide is made of.
+const BLOCK = {
+  p: (b, dev) => `<p class="say">${say(b.p, dev)}</p>`, h: (b) => `<h4>${b.h}</h4>`, L: (b, dev) => rowsOf(b.L, dev), steps: (b, dev) => rowsOf(b.steps, dev, 'steps'),
+  cards: (b) => `<div class="gc">${b.cards.map(([pic, small, n, t]) => `<div><img alt="" src="${art(pic)}"><p><small>${small}</small><b>${n}</b>${t}</p></div>`).join('')}</div>`,
+  foes: (b) => `<div class="gf">${b.foes.map(([id, n, t, x, y, pic]) => (!id ? `<p class="say">${t}</p>` : `<div><span class="${pic ? 'wide' : ''}"><img alt="" src="${art(pic ?? `foe/${id}`)}">${x ? `<i style="left:${x}%;top:${y}%"></i>` : ''}</span><p><b>${n}</b>${t}</p></div>`)).join('')}</div>`,
+  kls: (b, dev) => `<div class="gk">${ORDER.map((c) => { const C = CLASSES[c]; return `<div style="--el:${C.tint}"><h4>${icon(`c_${c}`)}<span>${C.name}<small>${C.kind}, ${C.element.toLowerCase()}</small></span></h4>${SLOTS.map((s) => { const n = C.ways[s][0][0], t = BRIEF_K[c][s]; return `<p>${icon(`${c}_${s}`)}<span><b>${n}</b>${dev === 'touch' ? '' : `<kbd>${label(s, dev)}</kbd>`}<br>${t}</span></p>`; }).join('')}<p>${icon('jump')}<span><b>${C.jump[0]}</b><br>${BRIEF_K[c].jump}</span></p></div>`; }).join('')}</div>`,
+  keys: (b, dev, cls) => { const touch = dev === 'touch', two = touch ? [['Move', save.set.lefty ? 'Right thumb' : 'Left thumb', 'Anywhere on that half. Push it far up to sprint.'], ['Look', save.set.lefty ? 'Left thumb' : 'Right thumb', 'You can also look by dragging Fire or Aim.']] : dev === 'pad' ? [['Move', save.set.sticks ? 'Right stick' : 'Left stick', ''], ['Look', save.set.sticks ? 'Left stick' : 'Right stick', 'Aim help slows it down over enemies.']] : [['Move', 'W A S D', ''], ['Look', 'Mouse', '']], pic = (k) => (SLOTS.includes(k) ? `${cls}_${k}` : k), row = (i, n, key, t) => `<div>${icon(i)}<p><b>${n}</b>${t}</p>${key ? `<kbd>${key}</kbd>` : ''}</div>`; return `<div class="gb">${two.map(([n, k, t]) => row(n === 'Move' ? 'move' : 'look', n, k, t)).join('')}${JOBS.filter(([k]) => !(touch && k === 'run')).map(([k, n]) => row(pic(k), n.startsWith('Hold: wear') ? 'Wear a find' : n.split('.')[0], touch ? '' : label(k, dev), touch && k === 'fire' && save.set.fireAims ? 'Aims first, then shoots, for as long as you hold it.' : DOES[k])).join('')}${row('pause', 'Pause', touch ? '' : dev === 'pad' ? PAD_NAMES[9] : 'Escape', 'Everything waits, and your place is kept.')}</div><p class="say">${touch ? 'Every button can be moved and made bigger: Settings, Controls, Move buttons.' : 'Every button can be changed: Settings, Buttons.'}</p>`; },
+};
+// Something to read since the last time you looked? The dot on the title page.
+export const unseen = () => save.read !== HERE && unread(save.read).length > 0;
+export const chapters = (page) => (page === 'guide' ? GUIDE.map((c) => c.id) : NEWS.map((n) => n.v));
 export const PAGES = {
+  // --- Pages to read: the guide, and what came with every update. Chapters on the left, the text on the right. ---
+  reader(page, head, names, low = '') { const dev = this.app.input.dev, on = this.sheet[page]; return `<div class="hd"><h2>${head}</h2>${dev === 'pad' ? `<p class="how"><kbd>${PAD_NAMES[4]}</kbd><kbd>${PAD_NAMES[5]}</kbd>Next page<kbd>Right stick</kbd>Read on</p>` : ''}</div>${this.shut()}<div class="cols"><nav class="chaps">${names.map(([v, n, s]) => `<button class="btn ${v === on ? 'on' : ''}" data-do="chap" data-v="${v}" ${v === on && !(page === 'news' && this.fresh) ? 'data-first' : ''}>${n}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav><div class="text scroll" tabindex="-1">${this.words(page)}</div></div>${low}`; },
+  words(page) {
+    const v = this.sheet[page], dev = this.app.input.dev; if (page === 'guide') { const C = GUIDE.find((c) => c.id === v) ?? GUIDE[0]; return `<h3>${C.h}</h3>${C.B.map((b) => BLOCK[Object.keys(b)[0]](b, dev, prof().cls)).join('')}`; }
+    const N = NEWS.find((n) => n.v === v) ?? NEWS[0]; return `<div class="top3"><img alt="" src="${art(N.pic)}"><div><small>Version ${N.v}, ${N.d}</small><h3>${N.h}</h3></div></div>${N.L.map(([h, L]) => `<h4>${h}</h4><ul>${L.map((t) => `<li>${t}</li>`).join('')}</ul>`).join('')}`;
+  },
+  guide() { this.sheet.guide ??= GUIDE[0].id; return this.reader('guide', 'Guide', GUIDE.map((c) => [c.id, c.n])); },
+  // The first time after an update that is worth telling: what is new, and how you want to go on. Somebody who never played has nothing to catch up on.
+  greet() { if (save.read === HERE) return; if (!save.climb.runs && !save.free.runs) { save.read = HERE; store(); return; } if (unread(save.read).some((n) => n.show)) { this.fresh = 1; this.act2('news'); } },
+  // fresh: it opened by itself after an update, so it asks how you want to go on.
+  news() { if (!NEWS.some((n) => n.v === this.sheet.news)) this.sheet.news = NEWS[0].v; const f = this.fresh; return this.reader('news', 'What\'s new', NEWS.map((n) => [n.v, n.v, n.d.replace(/ \d{4}$/, '')]), `<div class="low">${f ? '<p>You can go on as you are, or start again from nothing with everything new.</p>' : '<p>Lost track of it all? You can start again from nothing.</p>'}<button class="btn" data-do="reset">Reset progress</button><button class="btn ${f ? 'main' : ''}" data-do="${f ? 'back' : 'guide'}" ${f ? 'data-first' : ''}>${f ? 'Keep my progress' : 'Guide'}</button></div>`); },
+  // Turns to another chapter without drawing the whole page again. On the one you are reading already, it reads on.
+  read(v, on) {
+    const e = this.pages[this.now], T = e.querySelector('.text'), L = chapters(this.now); if (on && v === this.sheet[this.now]) { if (T.scrollTop + T.clientHeight < T.scrollHeight - 6) { T.scrollBy({ top: T.clientHeight * 0.8, behavior: 'smooth' }); return; } v = L[(L.indexOf(v) + 1) % L.length]; }
+    this.sheet[this.now] = v; for (const b of e.querySelectorAll('.chaps .btn')) b.classList.toggle('on', b.dataset.v === v); T.innerHTML = this.words(this.now); T.scrollTop = 0; T.classList.remove('turn'); void T.offsetWidth; T.classList.add('turn'); fit(e); this.focus(e.querySelector(`.chaps [data-v="${v}"]`), true);
+  },
   tabbar(page) { const on = this.sheet[page], pad = this.app.input.dev === 'pad'; return `<nav class="tabs">${pad ? `<kbd>${PAD_NAMES[4]}</kbd>` : ''}${TABS[page].map(([k, n]) => `<button class="btn ${k === on ? 'on' : ''}" data-do="sheet" data-v="${k}">${n}</button>`).join('')}${pad ? `<kbd>${PAD_NAMES[5]}</kbd>` : ''}</nav>`; },
   shut() { return `<button class="btn close" data-do="back" aria-label="Back">${icon('back')}</button>`; },
   // --- Where to? ---
@@ -84,6 +115,7 @@ export const PAGES = {
   },
   // What the buttons of these pages do. Returns false for anything else.
   act2(what, v) {
+    if (what === 'chap') { this.read(v, this.app.input.dev !== 'touch'); return true; } if (what === 'guide' || what === 'news') { if (what === 'news') { this.sheet.news = NEWS[0].v; save.read = HERE; store(); } this.go(what, true); return true; }
     const P = prof(), A = this.app, sound = (k) => A.sound?.(k), ranked = (n, who) => { if (n) this.toast(`${book.FOLK[who].name} knows you better now: rank ${n}. A crate waits at the station.`, 7); };
     switch (what) {
       case 'sheet': if (this.now === 'cls') { if (P.cls !== v) { P.cls = v; store(); A.turned?.(); sound('wear'); } } else this.sheet[this.now] = v; this.draw(); { const s = this.pages[this.now].querySelector('.scroll'); if (s) s.scrollTop = 0; } if (A.input.dev !== 'touch') this.focus(this.pages[this.now].querySelector('[data-first]') ?? this.items()[0], true); return true;
