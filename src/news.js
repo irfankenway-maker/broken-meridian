@@ -2,7 +2,7 @@
 // v: version, d: the day it came out, h: what it is about, pic: a picture from public/art, L: groups of [heading, lines]. show: opens by itself once for someone who has played before.
 export const NEWS = [
   { v: '0.7.1', d: '27 December 2026', h: 'A guide, patch notes and a fresh start', pic: 'station', show: 1, L: [
-    ['New', ['The guide: how everything works, with a picture of every enemy and where to shoot it. It is on the title page and in the pause menu.', 'This page. It keeps what came with every update since the first.', 'Settings, Progress: see what you have, and reset all of it to start fresh. Your settings stay.']],
+    ['New', ['The guide: how everything works, with pictures of the enemies and where to shoot them. It is on the title page and in the pause menu.', 'This page. It keeps what came with every update since the first.', 'Settings, Progress: see what you have, and reset all of it to start fresh. Your settings stay.']],
     ['Fixed', ['A reset from the pause menu now really starts from nothing. Before, the fight you were in came along.']],
   ] },
   { v: '0.7.0', d: '27 December 2026', h: 'The big one', pic: 'jungle', L: [
@@ -35,7 +35,7 @@ export const NEWS = [
     ['New', ['The Steam Deck version, which updates itself.']],
   ] },
   { v: '0.1.0', d: '24 December 2026', h: 'The first version', pic: 'm3', L: [
-    ['It began with', ['The climb to the Crown: four fights, and the Glazier at the top.', 'Glass hunters that crack and shatter, seven guns, armour, perks, and danger levels without end.', 'Free Play, difficulty, and buttons you can move.']],
+    ['It began with', ['The climb to the Crown: three fights, and the Glazier at the top.', 'Glass hunters that crack and shatter, six guns, armour, perks, and danger levels without end.', 'Free Play, difficulty, and buttons you can move.']],
   ] },
 ];
 // Is there something the player has not read? was: the newest version whose notes they have seen.

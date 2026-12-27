@@ -37,5 +37,5 @@ const START0 = Date.UTC(2026, 0, 1); export const relist = () => { seen(Math.max
 relist();
 let t = 0; const write = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
 export const store = (now) => { clearTimeout(t); if (now) write(); else t = setTimeout(write, 250); }; globalThis.addEventListener?.('pagehide', write);
-// Clears both sets of progress and the hints. Settings stay.
-export function wipe() { const B = BASE(); save.climb = B.climb; save.free = B.free; save.tips = {}; save.mode = 'climb'; write(); }
+// Clears both sets of progress and the hints, in the spare copy too. Settings stay.
+export function wipe() { const B = BASE(); save.climb = B.climb; save.free = B.free; save.tips = {}; save.mode = 'climb'; write(); try { localStorage.setItem(`${KEY}-good`, JSON.stringify(save)); } catch { /* no room, or no storage */ } }

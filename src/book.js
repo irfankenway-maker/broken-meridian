@@ -12,7 +12,7 @@ const HOME = Object.fromEntries(STRIKES.flatMap((s) => (s.guns ?? []).map((b) =>
 export const BOOK = [...Object.keys(GUNS).filter((b) => !GUNS[b].own && !GUNS[b].heavy && !HOMED.includes(b)), ...HOMED, ...HEAVY, ...SINGULAR];
 export const home = (base) => HOME[base]?.id ?? null;
 export function whereIs(base) {
-  if (HOME[base]) return `Its home is the strike ${HOME[base].name}.`; if (base === 'echo') return 'In the crate after the fourth fight on the way up the Crown, for certain.';
+  if (HOME[base]) return `Its home is the strike ${HOME[base].name}.`; if (base === 'echo') return 'In the crate after the third fight on the way up the Crown, for certain.';
   if (GUNS[base].own) return 'With luck in the last crate of a strike, the raid, the Crown or the Long Fall. Every crate without one makes the next likelier.'; if (GUNS[base].heavy) return 'Seldom, from bosses and big crates. Bo can make one.'; return 'From bosses, big enemies and crates, wherever you go.';
 }
 export const known = (P, base) => !!P.guns?.[base], found = (P) => BOOK.filter((b) => known(P, b)).length;

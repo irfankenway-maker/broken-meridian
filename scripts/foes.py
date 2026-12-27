@@ -2,7 +2,7 @@
 import subprocess, sys, os, re, json; from PIL import Image
 # land, x, z, which way you look, how far it is turned away, how much room is around it, and what else to set
 CROWN, TIDE = "'crown'|4|-206|0", "'tide'|10|62|.12"; J = "'jungle'|m.start.x|m.start.z|m.start.yaw"
-L = {'splinter': (CROWN, .75, 1.5, ''), 'shardling': (CROWN, .5, 1.22, ''), 'prism': (CROWN, .35, 1.2, 'f.ready=1;'), 'lancer': (CROWN, .8, 1.22, 'f.ready=1;'), 'warden': (CROWN, .55, 1.18, ''), 'glazier': (CROWN, .45, 1.22, ''),
+L = {'splinter': (CROWN, .75, 1.5, ''), 'shardling': (CROWN, .5, 1.9, ''), 'prism': (CROWN, .35, 1.36, 'f.ready=1;'), 'lancer': (CROWN, 1.05, 1.16, 'f.ready=1;'), 'warden': (CROWN, .55, 1.18, ''), 'glazier': (CROWN, .45, 1.22, ''),
      'runner': (J, 2.2, 1.28, ''), 'spitter': (J, .6, 1.3, ''), 'snare': (J, .4, 1.2, 'f.up=1;f.gape=.8;'), 'brood': (J, 2.3, 1.35, ''), 'shellback': (J, 2.2, 1.4, ''), 'oldbloom': (J, 0, 1.28, 'f.up=1;f.lid=[1,0,0];f.pod=0;f.openT=3;'),
      'rifleman': (TIDE, .5, 1.22, 'f.ready=1;'), 'guard': (TIDE, .6, 1.2, 'f.ready=1;'), 'drone': (TIDE, .5, 1.35, ''), 'siege': (TIDE, .9, 1.75, 'f.planted=1;f.dug=1;'), 'hammer': (TIDE, .45, 1.2, ''), 'assayer': (TIDE, .4, 1.4, '')}
 want, out, S = (sys.argv[1].split(',') if len(sys.argv) > 1 else list(L)), '/tmp/portraits', []
